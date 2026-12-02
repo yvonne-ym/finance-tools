@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){if(location.hostname&&location.hostname!=='crfimc.com'){location.replace('https://crfimc.com'+location.pathname+location.search+location.hash);}})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工资个税计算器_2026累计预扣法 - XYZ金融工具</title>
+  <meta name="description" content="2026年最新个人工资所得税计算器，采用累计预扣法，支持五险一金、专项附加扣除自定义，一键计算每月个税与税后到手工资。">
+  <meta name="keywords" content="个税计算器,工资个税,累计预扣法,五险一金,专项附加扣除,税后工资,7级超额累进税率">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?ddb2a367616507f5d10060abfa0e6fe8";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#invest">理财计算</a>
+        <a href="../index.html#tax">财税计算</a>
+        <a href="../index.html#financing">投融资测算</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <h1>个人工资个税计算器</h1>
+        <p>采用累计预扣预缴法，按 7 级超额累进税率表计算每月应缴个税与税后到手工资。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+        <div class="form-grid">
+          <!-- 月税前工资 -->
+          <div class="form-item">
+            <label for="salary">月税前工资</label>
+            <div class="input-wrap">
+              <input type="number" id="salary" value="15000" min="0" step="500" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">含税前各项工资薪金收入</div>
+          </div>
+
+          <!-- 五险一金个人缴纳 -->
+          <div class="form-item">
+            <label for="insurance">每月五险一金（个人缴纳）</label>
+            <div class="input-wrap">
+              <input type="number" id="insurance" value="2000" min="0" step="100" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">养老、医疗、失业、公积金等个人部分合计</div>
+          </div>
+
+          <!-- 专项附加扣除 -->
+          <div class="form-item">
+            <label for="deduction">每月专项附加扣除</label>
+            <div class="input-wrap">
+              <input type="number" id="deduction" value="1000" min="0" step="100" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">子女教育、房贷利息、赡养老人等合计</div>
+          </div>
+
+          <!-- 计算月份：累计预扣法与月份相关，必填 -->
+          <div class="form-item">
+            <label for="month">计算月份</label>
+            <div class="input-wrap">
+              <select id="month">
+                <option value="1">第 1 个月</option>
+                <option value="2">第 2 个月</option>
+                <option value="3">第 3 个月</option>
+                <option value="4">第 4 个月</option>
+                <option value="5">第 5 个月</option>
+                <option value="6">第 6 个月</option>
+                <option value="7">第 7 个月</option>
+                <option value="8">第 8 个月</option>
+                <option value="9">第 9 个月</option>
+                <option value="10">第 10 个月</option>
+                <option value="11">第 11 个月</option>
+                <option value="12" selected>第 12 个月</option>
+              </select>
+            </div>
+            <div class="hint">累计预扣法下，不同月份个税可能不同</div>
+          </div>
+        </div>
+
+        <div class="note">
+          计算逻辑：<code>累计应纳税所得额 = 累计收入 − 累计五险一金 − 累计专项附加扣除 − 5000 × 月份数</code>，
+          据此查税率表得累计个税，<code>当月个税 = 本月累计个税 − 上月累计个税</code>。起征点 5000 元/月。
+        </div>
+      </section>
+
+      <!-- ========== 结果展示区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">计算结果</h2>
+        <div class="result-grid">
+          <div class="result-item primary">
+            <div class="label">每月应缴个税（<span id="labelMonth">第 12</span> 个月）</div>
+            <div class="value"><span id="outMonthTax">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item primary">
+            <div class="label">每月税后到手工资</div>
+            <div class="value"><span id="outNetSalary">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">全年累计个税</div>
+            <div class="value"><span id="outYearTax">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">全年税后收入</div>
+            <div class="value"><span id="outYearNet">0.00</span><span class="suffix">元</span></div>
+          </div>
+        </div>
+
+        <!-- 逐月明细表：可直观看到「每月个税 / 每月到手」 -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>月份</th>
+                <th>累计应纳税所得额(元)</th>
+                <th>适用税率</th>
+                <th>速算扣除数(元)</th>
+                <th>当月个税(元)</th>
+                <th>当月到手工资(元)</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyTableBody">
+              <!-- 由 JS 动态渲染 -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note">
+          税后到手工资 = 月税前工资 − 五险一金个人缴纳 − 当月个税。本工具按月度收入全年不变测算，未含年终奖、劳务报酬及其他综合所得，年度汇算清缴结果可能存在差异。
+        </div>
+      </section>
+
+      <!-- ========== 税率表（便于核对） ========== -->
+      <section class="panel">
+        <h2 class="panel-title">个人所得税税率表（年度累计预扣，7 级超额累进）</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>级数</th>
+                <th>累计应纳税所得额(元)</th>
+                <th>税率</th>
+                <th>速算扣除数(元)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>不超过 36,000</td><td>3%</td><td>0</td></tr>
+              <tr><td>2</td><td>36,000 ~ 144,000</td><td>10%</td><td>2,520</td></tr>
+              <tr><td>3</td><td>144,000 ~ 300,000</td><td>20%</td><td>16,920</td></tr>
+              <tr><td>4</td><td>300,000 ~ 420,000</td><td>25%</td><td>31,920</td></tr>
+              <tr><td>5</td><td>420,000 ~ 660,000</td><td>30%</td><td>52,920</td></tr>
+              <tr><td>6</td><td>660,000 ~ 960,000</td><td>35%</td><td>85,920</td></tr>
+              <tr><td>7</td><td>超过 960,000</td><td>45%</td><td>181,920</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    <!-- ========== 科普说明（结果展示区下方） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">关于工资个税累计预扣法</h2>
+      <p>个人工资薪金所得采用累计预扣法计算个人所得税，以纳税人本年度截至当前月份的累计收入，减除累计免税收入、累计减除费用、累计专项扣除、累计专项附加扣除和累计依法确定的其他扣除后的余额为累计预扣预缴应纳税所得额，对照综合所得税率表计算累计应预扣预缴税额，再减除累计已预扣预缴税额，余额即为当期应预扣预缴税额。</p>
+      <p>本计算器支持自定义五险一金个人缴纳部分与专项附加扣除金额，可快速测算每月税后到手工资，结果仅供参考，实际扣缴以单位申报为准。</p>
+    </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-tax">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="year-end-bonus-tax.html">
+            <h3>年终奖个税对比计算器</h3>
+            <p>单独计税与合并计税对比</p>
+          </a>
+          <a class="related-card" href="labor-remuneration-tax.html">
+            <h3>劳务报酬个税计算器</h3>
+            <p>按次收入算预扣预缴个税</p>
+          </a>
+          <a class="related-card" href="rental-tax-calculator.html">
+            <h3>房屋租金税费计算器</h3>
+            <p>出租住房的综合税费测算</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
+    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * 个人工资个税计算器（累计预扣法）—— 业务逻辑
+   * 结构：税率表 → 取 DOM → 计算函数 → 绑定实时计算 → 初始化
+   * 后续调整税率/起征点，只需改 TAX_BRACKETS 与 BASIC_DEDUCTION。
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    // ---------- 1. 税率表：7 级超额累进（按累计应纳税所得额） ----------
+    // min/max 为累计应纳税所得额区间上限（含），taxRate 税率，quickDeduction 速算扣除数
+    var TAX_BRACKETS = [
+      { min: 0,       max: 36000,   taxRate: 0.03, quickDeduction: 0 },
+      { min: 36000,   max: 144000,  taxRate: 0.10, quickDeduction: 2520 },
+      { min: 144000,  max: 300000,  taxRate: 0.20, quickDeduction: 16920 },
+      { min: 300000,  max: 420000,  taxRate: 0.25, quickDeduction: 31920 },
+      { min: 420000,  max: 660000,  taxRate: 0.30, quickDeduction: 52920 },
+      { min: 660000,  max: 960000,  taxRate: 0.35, quickDeduction: 85920 },
+      { min: 960000,  max: Infinity, taxRate: 0.45, quickDeduction: 181920 }
+    ];
+
+    var BASIC_DEDUCTION = 5000; // 起征点：5000 元/月
+
+    /**
+     * 根据累计应纳税所得额，返回适用税率与速算扣除数
+     * @param {number} taxable 累计应纳税所得额（小于 0 时按 0 处理）
+     * @returns {{taxRate:number, quickDeduction:number}}
+     */
+    function getBracket(taxable) {
+      var amount = taxable > 0 ? taxable : 0;
+      for (var i = 0; i < TAX_BRACKETS.length; i++) {
+        // 区间判断：大于下限且不超过上限
+        if (amount > TAX_BRACKETS[i].min && amount <= TAX_BRACKETS[i].max) {
+          return TAX_BRACKETS[i];
+        }
+      }
+      return { taxRate: 0, quickDeduction: 0 }; // 应税所得为 0 时不纳税
+    }
+
+    /**
+     * 计算第 month 个月的累计应纳税额
+     * 累计应纳税所得额 = 累计收入 - 累计五险一金 - 累计专项附加扣除 - 5000 × 月份数
+     * 累计个税 = 累计应纳税所得额 × 税率 - 速算扣除数
+     */
+    function calcCumulativeTax(salary, insurance, deduction, month) {
+      var taxable = salary * month - insurance * month - deduction * month - BASIC_DEDUCTION * month;
+      var bracket = getBracket(taxable);
+      var tax = (taxable > 0 ? taxable : 0) * bracket.taxRate - bracket.quickDeduction;
+      return {
+        taxable: taxable > 0 ? taxable : 0,
+        taxRate: bracket.taxRate,
+        quickDeduction: bracket.quickDeduction,
+        tax: tax > 0 ? tax : 0
+      };
+    }
+
+    // ---------- 2. 获取页面元素 ----------
+    var inputSalary = document.getElementById('salary');       // 月税前工资
+    var inputInsurance = document.getElementById('insurance'); // 每月五险一金
+    var inputDeduction = document.getElementById('deduction'); // 每月专项附加扣除
+    var inputMonth = document.getElementById('month');         // 计算月份
+
+    var labelMonth = document.getElementById('labelMonth');
+    var outMonthTax = document.getElementById('outMonthTax');       // 每月应缴个税
+    var outNetSalary = document.getElementById('outNetSalary');     // 每月税后到手工资
+    var outYearTax = document.getElementById('outYearTax');         // 全年累计个税
+    var outYearNet = document.getElementById('outYearNet');         // 全年税后收入
+    var tableBody = document.getElementById('monthlyTableBody');    // 逐月明细表
+
+    // ---------- 3. 核心计算与渲染 ----------
+    function calculate() {
+      var salary = Math.max(0, FT.toNumber(inputSalary.value, 0));
+      var insurance = Math.max(0, FT.toNumber(inputInsurance.value, 0));
+      var deduction = Math.max(0, FT.toNumber(inputDeduction.value, 0));
+      var month = Math.min(12, Math.max(1, parseInt(inputMonth.value, 10) || 1));
+
+      // 逐月计算（假设每月收入不变）
+      var rows = [];
+      var prevTax = 0;   // 上月累计个税
+      var monthTax = 0;  // 指定月份的当月个税
+      var yearTax = 0;   // 全年累计个税
+      var yearNet = 0;   // 全年税后收入
+
+      for (var m = 1; m <= 12; m++) {
+        var cum = calcCumulativeTax(salary, insurance, deduction, m);
+        var currentTax = cum.tax - prevTax;              // 当月个税 = 本月累计 - 上月累计
+        if (currentTax < 0) currentTax = 0;
+        var netSalary = salary - insurance - currentTax;  // 当月到手工资
+
+        rows.push({
+          month: m,
+          taxable: cum.taxable,
+          taxRate: cum.taxRate,
+          quickDeduction: cum.quickDeduction,
+          tax: currentTax,
+          netSalary: netSalary
+        });
+
+        if (m === month) monthTax = currentTax;
+        yearTax += currentTax;
+        yearNet += netSalary;
+        prevTax = cum.tax;
+      }
+
+      // ---------- 渲染顶部结果卡片 ----------
+      labelMonth.textContent = '第 ' + month;
+      outMonthTax.textContent = FT.formatMoney(monthTax);
+      outNetSalary.textContent = FT.formatMoney(salary - insurance - monthTax);
+      outYearTax.textContent = FT.formatMoney(yearTax);
+      outYearNet.textContent = FT.formatMoney(yearNet);
+
+      // ---------- 渲染逐月明细表 ----------
+      var html = '';
+      rows.forEach(function (r) {
+        html += '<tr>'
+          + '<td>第 ' + r.month + ' 月</td>'
+          + '<td>' + FT.formatMoney(r.taxable) + '</td>'
+          + '<td>' + (r.taxRate * 100).toFixed(0) + '%</td>'
+          + '<td>' + FT.formatMoney(r.quickDeduction, 0) + '</td>'
+          + '<td>' + FT.formatMoney(r.tax) + '</td>'
+          + '<td>' + FT.formatMoney(r.netSalary) + '</td>'
+          + '</tr>';
+      });
+      tableBody.innerHTML = html;
+    }
+
+    // ---------- 4. 绑定实时计算：输入即算，无需点按钮 ----------
+    [inputSalary, inputInsurance, inputDeduction, inputMonth].forEach(function (el) {
+      FT.bindLiveCalc(el, calculate);
+    });
+
+    // ---------- 5. 页面加载后先算一次 ----------
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：仅保存/恢复输入值，不参与计算逻辑（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(document.querySelectorAll('input[type="number"], select'));
+    if (!els.length) return;
+
+    // 保存：输入/选择变化时实时保存
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.id) data[el.id] = el.value;
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    // 页面卸载前兜底保存
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    // 恢复：填充上次数值后派发 input/change 事件，自动触发原有实时计算
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){if(location.hostname&&location.hostname!=='crfimc.com'){location.replace('https://crfimc.com'+location.pathname+location.search+location.hash);}})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>货币时间价值计算器_复利现值终值换算 - XYZ金融工具</title>
+  <meta name="description" content="货币时间价值在线换算工具，支持复利终值与复利现值两种计算模式，输入本金、利率与年限，完成资金的时间价值换算。">
+  <meta name="keywords" content="货币时间价值,复利终值,复利现值,FV,PV,折现率,现值换算,年金">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?ddb2a367616507f5d10060abfa0e6fe8";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#invest">理财计算</a>
+        <a href="../index.html#tax">财税计算</a>
+        <a href="../index.html#financing">投融资测算</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <h1>货币时间价值计算器</h1>
+        <p>支持「算终值」与「算现值」两种模式切换，快速完成复利终值与复利现值的换算。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+
+        <!-- 模式切换：算终值 / 算现值 -->
+        <div class="form-grid" style="margin-bottom:18px;">
+          <div class="form-item">
+            <label for="mode">计算模式</label>
+            <div class="input-wrap">
+              <select id="mode">
+                <option value="fv" selected>算终值（已知现在，求未来）</option>
+                <option value="pv">算现值（已知未来，求现在）</option>
+              </select>
+            </div>
+            <div class="hint">切换模式会自动显示对应输入项</div>
+          </div>
+        </div>
+
+        <!-- 模式一：算终值 -->
+        <div class="form-grid" id="fvInputs">
+          <div class="form-item">
+            <label for="principal">初始本金</label>
+            <div class="input-wrap">
+              <input type="number" id="principal" value="100000" min="0" step="10000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">当前投入的金额</div>
+          </div>
+          <div class="form-item">
+            <label for="fvRate">年化利率</label>
+            <div class="input-wrap">
+              <input type="number" id="fvRate" value="5" min="0" max="100" step="0.1" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint">预期年化利率，如 5 表示 5%</div>
+          </div>
+          <div class="form-item">
+            <label for="fvYears">投资年限</label>
+            <div class="input-wrap">
+              <input type="number" id="fvYears" value="10" min="0" max="50" step="1" inputmode="numeric">
+              <span class="unit">年</span>
+            </div>
+            <div class="hint">资金持有的年数</div>
+          </div>
+        </div>
+
+        <!-- 模式二：算现值（默认隐藏，切换模式后显示） -->
+        <div class="form-grid" id="pvInputs" hidden>
+          <div class="form-item">
+            <label for="futureValue">未来目标金额</label>
+            <div class="input-wrap">
+              <input type="number" id="futureValue" value="200000" min="0" step="10000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">未来某一年可收到的金额</div>
+          </div>
+          <div class="form-item">
+            <label for="pvRate">年化折现率</label>
+            <div class="input-wrap">
+              <input type="number" id="pvRate" value="5" min="0" max="100" step="0.1" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint">折现用的年化收益率，如 5 表示 5%</div>
+          </div>
+          <div class="form-item">
+            <label for="pvYears">年限</label>
+            <div class="input-wrap">
+              <input type="number" id="pvYears" value="10" min="0" max="50" step="1" inputmode="numeric">
+              <span class="unit">年</span>
+            </div>
+            <div class="hint">距离收到该金额的年数</div>
+          </div>
+        </div>
+
+        <div class="note">
+          计算公式：<code>复利终值 FV = 本金 × (1 + 年利率) ^ 年限</code>；
+          <code>复利现值 PV = 未来金额 ÷ (1 + 折现率) ^ 年限</code>。切换模式可查看逐年明细。
+        </div>
+      </section>
+
+      <!-- ========== 结果展示区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">计算结果</h2>
+        <div class="result-grid">
+          <div class="result-item primary">
+            <div class="label" id="labelMain">复利终值（本息合计）</div>
+            <div class="value"><span id="outMain">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label" id="labelSecond">累计利息收益</div>
+            <div class="value"><span id="outSecond">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label" id="labelBase">投入本金</div>
+            <div class="value"><span id="outBase">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label" id="labelRatio">累计收益率</div>
+            <div class="value"><span id="outRatio">0.00</span><span class="suffix">%</span></div>
+          </div>
+        </div>
+
+        <!-- 逐年明细（表头随模式切换） -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr id="detailHead"></tr>
+            </thead>
+            <tbody id="detailBody">
+              <!-- 由 JS 动态渲染 -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 动态提示 -->
+        <div class="note" id="tipNote">请选择计算模式并填写对应参数。</div>
+      </section>
+
+    <!-- ========== 科普说明（结果展示区下方） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">货币时间价值说明</h2>
+      <p>货币时间价值是财务管理的基础概念，指当前持有的货币比未来等额货币具有更高的价值，核心源于机会成本与复利效应。</p>
+      <p>终值是当前资金按复利计算在未来某一时点的价值；现值是未来资金按折现率折算到当前的价值。本计算器支持终值与现值双向换算，适用于理财规划、项目评估等多种财务场景。</p>
+    </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-financing">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="irr-calculator.html">
+            <h3>IRR 内部收益率计算器</h3>
+            <p>迭代求解项目年化内部收益率</p>
+          </a>
+          <a class="related-card" href="npv-calculator.html">
+            <h3>NPV 净现值计算器</h3>
+            <p>按折现率算项目净现值</p>
+          </a>
+          <a class="related-card" href="payback-period-calculator.html">
+            <h3>静态投资回收期测算器</h3>
+            <p>逐年累计现金流算回本周期</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
+    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * 货币时间价值计算器 —— 业务逻辑
+   * 结构：取 DOM → 模式切换 → 计算函数 → 绑定实时计算 → 初始化
+   * 模式：fv 算终值（FV = PV × (1+r)^n）；pv 算现值（PV = FV ÷ (1+r)^n）
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    // ---------- 1. 获取页面元素 ----------
+    var selectMode = document.getElementById('mode');       // 计算模式：fv / pv
+    var fvInputs = document.getElementById('fvInputs');     // 算终值输入区
+    var pvInputs = document.getElementById('pvInputs');     // 算现值输入区
+
+    var inputPrincipal = document.getElementById('principal');   // 初始本金
+    var inputFvRate = document.getElementById('fvRate');         // 年化利率(%)
+    var inputFvYears = document.getElementById('fvYears');       // 投资年限
+
+    var inputFutureValue = document.getElementById('futureValue'); // 未来目标金额
+    var inputPvRate = document.getElementById('pvRate');           // 年化折现率(%)
+    var inputPvYears = document.getElementById('pvYears');         // 年限
+
+    var labelMain = document.getElementById('labelMain');       // 主结果标题
+    var labelSecond = document.getElementById('labelSecond');   // 次结果标题
+    var labelBase = document.getElementById('labelBase');       // 基准金额标题
+    var labelRatio = document.getElementById('labelRatio');     // 比率标题
+
+    var outMain = document.getElementById('outMain');     // 主结果（终值/现值）
+    var outSecond = document.getElementById('outSecond'); // 次结果（利息/折现扣减）
+    var outBase = document.getElementById('outBase');     // 基准金额（本金/未来金额）
+    var outRatio = document.getElementById('outRatio');   // 比率(%)
+
+    var detailHead = document.getElementById('detailHead'); // 明细表头
+    var detailBody = document.getElementById('detailBody'); // 明细表体
+    var tipNote = document.getElementById('tipNote');       // 动态提示
+
+    // ---------- 2. 模式切换：显示对应输入区 ----------
+    function syncMode() {
+      var mode = selectMode.value;
+      fvInputs.hidden = (mode !== 'fv');
+      pvInputs.hidden = (mode !== 'pv');
+    }
+
+    // ---------- 3. 核心计算 ----------
+    function calculate() {
+      var mode = selectMode.value; // 当前模式
+
+      // 输入校验：空值/负数一律按 0 处理，不报错
+      var years = Math.max(0, FT.toNumber(mode === 'fv' ? inputFvYears.value : inputPvYears.value, 0));
+      var ratePercent = Math.max(0, FT.toNumber(mode === 'fv' ? inputFvRate.value : inputPvRate.value, 0));
+      var rate = ratePercent / 100; // 年利率/折现率（小数）
+
+      var main;       // 主结果：终值(FV) 或 现值(PV)
+      var second;     // 次结果：累计利息 或 折现扣减额
+      var base;       // 基准金额：本金 或 未来金额
+      var ratio;      // 比率：累计收益率 或 现值占未来金额比例
+
+      if (mode === 'fv') {
+        // 算终值：FV = 本金 × (1 + 年利率) ^ 年限
+        base = Math.max(0, FT.toNumber(inputPrincipal.value, 0));
+        main = base * Math.pow(1 + rate, years);
+        second = main - base;                                 // 累计利息收益
+        ratio = base > 0 ? second / base * 100 : 0;           // 累计收益率(%)
+
+        // 标题随模式变化
+        labelMain.textContent = '复利终值（本息合计）';
+        labelSecond.textContent = '累计利息收益';
+        labelBase.textContent = '投入本金';
+        labelRatio.textContent = '累计收益率';
+      } else {
+        // 算现值：PV = 未来金额 ÷ (1 + 折现率) ^ 年限
+        base = Math.max(0, FT.toNumber(inputFutureValue.value, 0));
+        main = base / Math.pow(1 + rate, years);
+        second = base - main;                                 // 折现扣减额
+        ratio = base > 0 ? main / base * 100 : 0;             // 现值占未来金额比例(%)
+
+        labelMain.textContent = '复利现值';
+        labelSecond.textContent = '折现扣减额';
+        labelBase.textContent = '未来目标金额';
+        labelRatio.textContent = '现值占未来金额比例';
+      }
+
+      // ---------- 4. 渲染结果（金额 2 位小数，负值自动标红）----------
+      FT.renderNumber(outMain, main, 'money');
+      FT.renderNumber(outSecond, second, 'money');
+      FT.renderNumber(outBase, base, 'money');
+      FT.renderNumber(outRatio, ratio, 'percent');
+
+      // ---------- 5. 渲染逐年明细 ----------
+      renderDetail(mode, base, rate, years);
+
+      // ---------- 6. 动态提示 ----------
+      if (base <= 0) {
+        tipNote.textContent = mode === 'fv'
+          ? '请输入大于 0 的初始本金。'
+          : '请输入大于 0 的未来目标金额。';
+      } else if (mode === 'fv') {
+        tipNote.textContent = '本金 ' + FT.formatMoney(base) + ' 元按年化 '
+          + FT.formatPercent(ratePercent) + '% 计息 ' + years + ' 年后终值 '
+          + FT.formatMoney(main) + ' 元。未考虑税费、手续费与收益波动。';
+      } else {
+        tipNote.textContent = '未来 ' + years + ' 年后的 ' + FT.formatMoney(base)
+          + ' 元，按折现率 ' + FT.formatPercent(ratePercent) + '% 折算，现值约 '
+          + FT.formatMoney(main) + ' 元。';
+      }
+    }
+
+    /**
+     * 渲染逐年明细表
+     * fv 模式：年份 | 期初余额 | 当年利息 | 期末余额
+     * pv 模式：年份 | 折现系数 | 该年收到金额的现值
+     */
+    function renderDetail(mode, base, rate, years) {
+      var totalYears = Math.min(50, Math.round(years)); // 最多展示 50 行
+      var html = '';
+
+      if (mode === 'fv') {
+        detailHead.innerHTML = '<th>年份</th><th>期初余额(元)</th><th>当年利息(元)</th><th>期末余额(元)</th>';
+        var balance = base;
+        for (var t = 1; t <= totalYears; t++) {
+          var interest = balance * rate;   // 当年利息
+          var ending = balance + interest; // 期末余额
+          html += '<tr>'
+            + '<td>第 ' + t + ' 年</td>'
+            + '<td>' + FT.formatMoney(balance) + '</td>'
+            + '<td>' + FT.formatMoney(interest) + '</td>'
+            + '<td>' + FT.formatMoney(ending) + '</td>'
+            + '</tr>';
+          balance = ending;
+        }
+      } else {
+        detailHead.innerHTML = '<th>年份</th><th>折现系数</th><th>该年收到金额的现值(元)</th>';
+        for (var n = 1; n <= totalYears; n++) {
+          var factor = Math.pow(1 + rate, n); // 折现系数
+          var pv = base / factor;             // 该年收到金额的现值
+          html += '<tr>'
+            + '<td>第 ' + n + ' 年</td>'
+            + '<td>' + factor.toFixed(4) + '</td>'
+            + '<td>' + FT.formatMoney(pv) + '</td>'
+            + '</tr>';
+        }
+      }
+
+      // 年限为 0 时给出占位提示
+      detailBody.innerHTML = html || '<tr><td colspan="4">请填写大于 0 的年限</td></tr>';
+    }
+
+    // ---------- 7. 绑定事件：模式切换 + 输入即算 ----------
+    FT.bindLiveCalc(selectMode, function () {
+      syncMode();
+      calculate();
+    });
+    [inputPrincipal, inputFvRate, inputFvYears, inputFutureValue, inputPvRate, inputPvYears].forEach(function (el) {
+      FT.bindLiveCalc(el, calculate);
+    });
+
+    // ---------- 8. 页面加载后先同步模式并算一次 ----------
+    syncMode();
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：仅保存/恢复输入值，不参与计算逻辑（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(document.querySelectorAll('input[type="number"], select'));
+    if (!els.length) return;
+
+    // 保存：输入/选择变化时实时保存
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.id) data[el.id] = el.value;
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    // 页面卸载前兜底保存
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    // 恢复：填充上次数值后派发 input/change 事件，自动触发原有实时计算
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){if(location.hostname&&location.hostname!=='crfimc.com'){location.replace('https://crfimc.com'+location.pathname+location.search+location.hash);}})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>五险一金计算器_社保公积金个人缴费明细测算 - XYZ金融工具</title>
+  <meta name="description" content="免费在线五险一金计算器，按税前工资与缴费比例测算养老、医疗、失业、住房公积金个人缴纳明细，以及个税税前扣除总额。">
+  <meta name="keywords" content="五险一金计算器,社保计算器,公积金计算器,个人缴费比例,社保缴费基数,个税税前扣除">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?ddb2a367616507f5d10060abfa0e6fe8";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#invest">理财计算</a>
+        <a href="../index.html#tax">财税计算</a>
+        <a href="../index.html#financing">投融资测算</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <h1>五险一金计算器</h1>
+        <p>按税前工资与缴费比例，测算养老、医疗、失业、住房公积金个人缴纳明细与个税税前扣除额。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+        <div class="form-grid">
+          <!-- 月税前工资 -->
+          <div class="form-item">
+            <label for="salary">月税前工资</label>
+            <div class="input-wrap">
+              <input type="number" id="salary" value="10000" min="0" step="500" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">缴纳社保、公积金前的月工资</div>
+          </div>
+
+          <!-- 养老保险个人比例 -->
+          <div class="form-item">
+            <label for="pensionRate">养老保险个人比例</label>
+            <div class="input-wrap">
+              <input type="number" id="pensionRate" value="8" min="0" max="100" step="0.5" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint">如 8 表示 8%</div>
+          </div>
+
+          <!-- 医疗保险个人比例 -->
+          <div class="form-item">
+            <label for="medicalRate">医疗保险个人比例</label>
+            <div class="input-wrap">
+              <input type="number" id="medicalRate" value="2" min="0" max="100" step="0.5" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint">如 2 表示 2%</div>
+          </div>
+
+          <!-- 失业保险个人比例 -->
+          <div class="form-item">
+            <label for="unemploymentRate">失业保险个人比例</label>
+            <div class="input-wrap">
+              <input type="number" id="unemploymentRate" value="0.5" min="0" max="100" step="0.1" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint">如 0.5 表示 0.5%</div>
+          </div>
+
+          <!-- 住房公积金个人比例 -->
+          <div class="form-item">
+            <label for="fundRate">住房公积金个人比例</label>
+            <div class="input-wrap">
+              <input type="number" id="fundRate" value="12" min="0" max="100" step="0.5" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint">常见区间 5% ~ 12%</div>
+          </div>
+
+          <!-- 社保缴费基数 -->
+          <div class="form-item">
+            <label for="socialBase">社保缴费基数</label>
+            <div class="input-wrap">
+              <input type="number" id="socialBase" min="0" step="100" inputmode="decimal" placeholder="默认同税前工资">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">留空时默认与月税前工资一致，可按当地基数上下限修改</div>
+          </div>
+
+          <!-- 公积金缴费基数 -->
+          <div class="form-item">
+            <label for="fundBase">公积金缴费基数</label>
+            <div class="input-wrap">
+              <input type="number" id="fundBase" min="0" step="100" inputmode="decimal" placeholder="默认同税前工资">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">留空时默认与月税前工资一致，可按当地基数上下限修改</div>
+          </div>
+        </div>
+
+        <div class="note">
+          计算口径：<code>个人缴纳金额 = 缴费基数 × 个人缴费比例</code>。社保缴费基数用于养老、医疗、失业保险，公积金缴费基数单独用于住房公积金；两项基数留空时自动取月税前工资。
+        </div>
+      </section>
+
+      <!-- ========== 结果展示区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">计算结果</h2>
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="label">养老保险个人缴纳</div>
+            <div class="value"><span id="outPension">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">医疗保险个人缴纳</div>
+            <div class="value"><span id="outMedical">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">失业保险个人缴纳</div>
+            <div class="value"><span id="outUnemployment">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">住房公积金个人缴纳</div>
+            <div class="value"><span id="outFund">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item primary">
+            <div class="label">五险一金个人缴纳合计</div>
+            <div class="value"><span id="outTotal">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">个税税前可扣除总额</div>
+            <div class="value"><span id="outDeductible">0.00</span><span class="suffix">元</span></div>
+          </div>
+        </div>
+
+        <!-- 缴费明细表：核对基数与比例 -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>缴费项目</th>
+                <th>缴费基数(元)</th>
+                <th>个人比例</th>
+                <th>个人缴纳(元)</th>
+              </tr>
+            </thead>
+            <tbody id="detailTableBody">
+              <!-- 由 JS 动态渲染 -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note">
+          五险一金个人缴纳部分可在个人所得税税前全额扣除。本工具仅测算个人缴纳部分，未含单位缴纳部分与补充公积金。
+        </div>
+      </section>
+
+    <!-- ========== 科普说明（结果展示区下方） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">关于五险一金个人缴费</h2>
+      <p>五险一金中的养老保险、医疗保险、失业保险与住房公积金由个人与单位共同缴纳，个人缴纳部分可在个人所得税税前全额扣除。社保与公积金缴费基数通常以上年度月平均工资为准，设有上下限，不同城市缴费比例与基数范围略有差异。本计算器按通用比例设置，实际缴费以当地社保部门与单位政策为准。</p>
+    </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-tax">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="salary-tax.html">
+            <h3>工资个税计算器</h3>
+            <p>累计预扣法算每月到手工资</p>
+          </a>
+          <a class="related-card" href="year-end-bonus-tax.html">
+            <h3>年终奖个税对比计算器</h3>
+            <p>单独计税与合并计税对比</p>
+          </a>
+          <a class="related-card" href="labor-remuneration-tax.html">
+            <h3>劳务报酬个税计算器</h3>
+            <p>按次收入算预扣预缴个税</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
+    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * 五险一金计算器（个人缴纳部分）—— 业务逻辑
+   * 结构：取 DOM → 计算函数 → 绑定实时计算 → 初始化
+   * 后续调整只需改动 calculate() 内的比例/基数处理。
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    // ---------- 1. 获取页面元素 ----------
+    var inputSalary = document.getElementById('salary');                   // 月税前工资
+    var inputPensionRate = document.getElementById('pensionRate');         // 养老个人比例(%)
+    var inputMedicalRate = document.getElementById('medicalRate');         // 医疗个人比例(%)
+    var inputUnemploymentRate = document.getElementById('unemploymentRate'); // 失业个人比例(%)
+    var inputFundRate = document.getElementById('fundRate');               // 公积金个人比例(%)
+    var inputSocialBase = document.getElementById('socialBase');           // 社保缴费基数
+    var inputFundBase = document.getElementById('fundBase');               // 公积金缴费基数
+
+    var outPension = document.getElementById('outPension');
+    var outMedical = document.getElementById('outMedical');
+    var outUnemployment = document.getElementById('outUnemployment');
+    var outFund = document.getElementById('outFund');
+    var outTotal = document.getElementById('outTotal');
+    var outDeductible = document.getElementById('outDeductible');
+    var tableBody = document.getElementById('detailTableBody');
+
+    // 比例输入限制在 0~100，避免误输入导致异常结果
+    function readRate(el) {
+      var rate = FT.toNumber(el.value, 0);
+      return Math.min(100, Math.max(0, rate));
+    }
+
+    // 基数留空时取月税前工资
+    function readBase(el, salary) {
+      var raw = el.value === null ? '' : String(el.value).trim();
+      if (raw === '') return salary;
+      return Math.max(0, FT.toNumber(raw, 0));
+    }
+
+    // ---------- 2. 核心计算 ----------
+    function calculate() {
+      var salary = Math.max(0, FT.toNumber(inputSalary.value, 0));
+
+      var socialBase = readBase(inputSocialBase, salary); // 社保基数
+      var fundBase = readBase(inputFundBase, salary);     // 公积金基数
+
+      var pensionRate = readRate(inputPensionRate);
+      var medicalRate = readRate(inputMedicalRate);
+      var unemploymentRate = readRate(inputUnemploymentRate);
+      var fundRate = readRate(inputFundRate);
+
+      // 各险种个人缴纳金额 = 缴费基数 × 个人比例
+      var pension = socialBase * pensionRate / 100;
+      var medical = socialBase * medicalRate / 100;
+      var unemployment = socialBase * unemploymentRate / 100;
+      var fund = fundBase * fundRate / 100;
+      var total = pension + medical + unemployment + fund;
+
+      // ---------- 3. 渲染结果卡片（统一 2 位小数） ----------
+      FT.renderNumber(outPension, pension, 'money');
+      FT.renderNumber(outMedical, medical, 'money');
+      FT.renderNumber(outUnemployment, unemployment, 'money');
+      FT.renderNumber(outFund, fund, 'money');
+      FT.renderNumber(outTotal, total, 'money');
+      FT.renderNumber(outDeductible, total, 'money'); // 个税税前可扣除总额 = 五险一金合计
+
+      // ---------- 4. 渲染缴费明细表 ----------
+      var rows = [
+        { name: '养老保险', base: socialBase, rate: pensionRate, amount: pension },
+        { name: '医疗保险', base: socialBase, rate: medicalRate, amount: medical },
+        { name: '失业保险', base: socialBase, rate: unemploymentRate, amount: unemployment },
+        { name: '住房公积金', base: fundBase, rate: fundRate, amount: fund }
+      ];
+
+      var html = '';
+      rows.forEach(function (r) {
+        html += '<tr>'
+          + '<td>' + r.name + '</td>'
+          + '<td>' + FT.formatMoney(r.base) + '</td>'
+          + '<td>' + FT.formatMoney(r.rate, 2) + '%</td>'
+          + '<td>' + FT.formatMoney(r.amount) + '</td>'
+          + '</tr>';
+      });
+      tableBody.innerHTML = html;
+    }
+
+    // ---------- 5. 绑定实时计算：输入即算，无需点按钮 ----------
+    [inputSalary, inputPensionRate, inputMedicalRate, inputUnemploymentRate,
+      inputFundRate, inputSocialBase, inputFundBase].forEach(function (el) {
+      FT.bindLiveCalc(el, calculate);
+    });
+
+    // ---------- 6. 页面加载后先算一次 ----------
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：仅保存/恢复输入值，不参与计算逻辑（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(document.querySelectorAll('input[type="number"], select'));
+    if (!els.length) return;
+
+    // 保存：输入/选择变化时实时保存
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.id) data[el.id] = el.value;
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    // 页面卸载前兜底保存
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    // 恢复：填充上次数值后派发 input/change 事件，自动触发原有实时计算
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

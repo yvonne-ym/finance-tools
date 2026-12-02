@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){if(location.hostname&&location.hostname!=='crfimc.com'){location.replace('https://crfimc.com'+location.pathname+location.search+location.hash);}})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>房屋出租税费计算器_个人房东租金个税测算 - XYZ金融工具</title>
+  <meta name="description" content="个人房屋出租综合税费计算器，支持住房与非住房两种类型，自动计算增值税、房产税、个税，测算每月综合税费与税后到手租金。">
+  <meta name="keywords" content="房屋租金税费,个人出租住房,房租个税,房产税,增值税1.5%,租赁税费计算器,税后到手租金">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?ddb2a367616507f5d10060abfa0e6fe8";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#invest">理财计算</a>
+        <a href="../index.html#tax">财税计算</a>
+        <a href="../index.html#financing">投融资测算</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <h1>房屋租金税费计算器</h1>
+        <p>个人房东出租房屋的综合税费测算：增值税、房产税、个人所得税一次算清。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+        <div class="form-grid">
+          <!-- 月租金收入（含税） -->
+          <div class="form-item">
+            <label for="monthlyRent">月租金收入（含税）</label>
+            <div class="input-wrap">
+              <input type="number" id="monthlyRent" value="5000" min="0" step="100" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">合同约定月租金（含增值税）</div>
+          </div>
+
+          <!-- 出租类型 -->
+          <div class="form-item">
+            <label for="rentType">出租类型</label>
+            <div class="input-wrap">
+              <select id="rentType">
+                <option value="housing" selected>出租住房</option>
+                <option value="nonHousing">出租非住房</option>
+              </select>
+            </div>
+            <div class="hint">住房与非住房适用不同税率</div>
+          </div>
+
+          <!-- 每月修缮费用（可选，上限 800 元） -->
+          <div class="form-item">
+            <label for="repairCost">每月修缮费用（可选）</label>
+            <div class="input-wrap">
+              <input type="number" id="repairCost" value="800" min="0" step="100" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">税前可扣除，上限 800 元/月</div>
+          </div>
+        </div>
+
+        <div class="note">
+          计算规则（个人出租，按月）：<br>
+          ① 增值税：住房按 1.5% 征收、非住房按 5% 征收，<strong>月租金 ≤ 10 万元免征增值税</strong>；<br>
+          ② 房产税：住房按不含税租金 4% 征收（减半后 2%）、非住房按 12% 征收（减半后 6%）；<br>
+          ③ 个人所得税：住房按 10%、非住房按 20%，
+          <code>应纳税所得额 = 不含税租金 − 税费 − 修缮费用</code>。
+        </div>
+      </section>
+
+      <!-- ========== 结果展示区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">计算结果</h2>
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="label">月应纳增值税</div>
+            <div class="value"><span id="outVat">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">月应纳房产税</div>
+            <div class="value"><span id="outPropertyTax">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">月应纳个人所得税</div>
+            <div class="value"><span id="outIncomeTax">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item primary">
+            <div class="label">每月综合税费合计</div>
+            <div class="value"><span id="outTotalTax">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item primary">
+            <div class="label">税后到手租金</div>
+            <div class="value"><span id="outNetRent">0.00</span><span class="suffix">元</span></div>
+          </div>
+        </div>
+
+        <!-- 计算明细 -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>明细项目</th>
+                <th>金额(元)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>不含税租金</td><td id="outExclusiveRent">0.00</td></tr>
+              <tr><td>修缮费用扣除（上限 800 元）</td><td id="outRepair">0.00</td></tr>
+              <tr><td>个税应纳税所得额</td><td id="outTaxable">0.00</td></tr>
+              <tr><td>适用个税税率</td><td id="outIncomeTaxRate">—</td></tr>
+              <tr><td>综合税负率（税费 ÷ 含税租金）</td><td id="outTaxBurden">0.00%</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 动态提示 -->
+        <div class="note" id="tipNote">请输入月租金收入并选择出租类型。</div>
+      </section>
+
+    <!-- ========== 科普说明（结果展示区下方） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">个人出租住房税费说明</h2>
+      <p>个人出租住房主要涉及增值税、城市维护建设税及附加、房产税、个人所得税等税种，现行政策针对住房租赁设有多项减免优惠。</p>
+      <p>增值税按5%征收率减按1.5%计算缴纳，月租金收入不超过10万元且开具普通发票的，可享受免征增值税政策；房产税按租金收入的4%税率征收，现行政策可享受减半征收优惠；个人所得税按财产租赁所得计征，对个人出租住房取得的所得减按10%的税率征收，税前可依次扣除租赁过程中缴纳的税费、修缮费用与法定费用扣除标准。</p>
+      <p>各地税费征收细则与减免政策存在差异，本计算器为通用口径测算，实际应缴税费以当地税务部门核定为准。</p>
+    </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-tax">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="salary-tax.html">
+            <h3>工资个税计算器</h3>
+            <p>累计预扣法算每月到手工资</p>
+          </a>
+          <a class="related-card" href="labor-remuneration-tax.html">
+            <h3>劳务报酬个税计算器</h3>
+            <p>按次收入算预扣预缴个税</p>
+          </a>
+          <a class="related-card" href="business-income-tax.html">
+            <h3>经营所得个税计算器</h3>
+            <p>五级超额累进税率算经营所得个税</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
+    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * 房屋租金税费计算器（个人出租）—— 业务逻辑
+   * 结构：税率参数 → 取 DOM → 计算函数 → 绑定实时计算 → 初始化
+   * 口径：住房/非住房两套参数，按月计算；月租金 ≤ 10 万免征增值税。
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    // ---------- 1. 税率参数 ----------
+    var VAT_FREE_LIMIT = 100000;  // 月租金 ≤ 10 万元免征增值税
+    var REPAIR_LIMIT = 800;       // 修缮费用扣除上限：800 元/月
+
+    // 出租类型对应参数
+    var RULES = {
+      housing: {                 // 出租住房
+        vatRate: 0.015,          // 增值税征收率 1.5%
+        propertyTaxRate: 0.02,   // 房产税 4% 减半后 2%
+        incomeTaxRate: 0.10      // 个人所得税 10%
+      },
+      nonHousing: {              // 出租非住房
+        vatRate: 0.05,           // 增值税征收率 5%
+        propertyTaxRate: 0.06,   // 房产税 12% 减半后 6%
+        incomeTaxRate: 0.20      // 个人所得税 20%
+      }
+    };
+
+    // ---------- 2. 获取页面元素 ----------
+    var inputRent = document.getElementById('monthlyRent');   // 月租金收入（含税）
+    var selectType = document.getElementById('rentType');     // 出租类型
+    var inputRepair = document.getElementById('repairCost');  // 每月修缮费用
+
+    var outVat = document.getElementById('outVat');                   // 月应纳增值税
+    var outPropertyTax = document.getElementById('outPropertyTax');   // 月应纳房产税
+    var outIncomeTax = document.getElementById('outIncomeTax');       // 月应纳个税
+    var outTotalTax = document.getElementById('outTotalTax');         // 综合税费合计
+    var outNetRent = document.getElementById('outNetRent');           // 税后到手租金
+
+    var outExclusiveRent = document.getElementById('outExclusiveRent'); // 不含税租金
+    var outRepair = document.getElementById('outRepair');               // 修缮费用扣除
+    var outTaxable = document.getElementById('outTaxable');             // 个税应纳税所得额
+    var outIncomeTaxRate = document.getElementById('outIncomeTaxRate'); // 适用个税税率
+    var outTaxBurden = document.getElementById('outTaxBurden');         // 综合税负率
+    var tipNote = document.getElementById('tipNote');                   // 动态提示
+
+    // ---------- 3. 核心计算 ----------
+    function calculate() {
+      // 输入校验：空值/负数一律按 0 处理，不报错
+      var rent = Math.max(0, FT.toNumber(inputRent.value, 0));
+      var rule = RULES[selectType.value] || RULES.housing;                  // 取对应税率参数
+      var repair = Math.min(REPAIR_LIMIT, Math.max(0, FT.toNumber(inputRepair.value, 0))); // 修缮费用封顶 800
+
+      // ① 增值税：月租金 ≤ 10 万元免征；否则按不含税租金 × 征收率
+      var vat = 0;
+      var exclusiveRent = rent; // 不含税租金
+      if (rent > VAT_FREE_LIMIT) {
+        exclusiveRent = rent / (1 + rule.vatRate);
+        vat = exclusiveRent * rule.vatRate;
+      }
+
+      // ② 房产税：不含税租金 × 房产税率（已按减半后口径）
+      var propertyTax = exclusiveRent * rule.propertyTaxRate;
+
+      // ③ 个人所得税：应纳税所得额 = 不含税租金 − 税费 − 修缮费用
+      var taxable = exclusiveRent - vat - propertyTax - repair;
+      if (taxable < 0) taxable = 0;
+      var incomeTax = taxable * rule.incomeTaxRate;
+
+      var totalTax = vat + propertyTax + incomeTax; // 综合税费合计
+      var netRent = rent - totalTax;                // 税后到手租金
+      var taxBurden = rent > 0 ? totalTax / rent * 100 : 0; // 综合税负率(%)
+
+      // ---------- 4. 渲染结果（金额 2 位小数，负值自动标红）----------
+      FT.renderNumber(outVat, vat, 'money');
+      FT.renderNumber(outPropertyTax, propertyTax, 'money');
+      FT.renderNumber(outIncomeTax, incomeTax, 'money');
+      FT.renderNumber(outTotalTax, totalTax, 'money');
+      FT.renderNumber(outNetRent, netRent, 'money');
+
+      // ---------- 5. 渲染计算明细 ----------
+      outExclusiveRent.textContent = FT.formatMoney(exclusiveRent);
+      outRepair.textContent = FT.formatMoney(repair);
+      outTaxable.textContent = FT.formatMoney(taxable);
+      outIncomeTaxRate.textContent = (rule.incomeTaxRate * 100).toFixed(0) + '%';
+      outTaxBurden.textContent = FT.formatPercent(taxBurden) + '%';
+
+      // ---------- 6. 动态提示 ----------
+      if (rent <= 0) {
+        tipNote.textContent = '请输入大于 0 的月租金收入。';
+      } else {
+        tipNote.textContent = '本结果按个人出租口径测算，未含城建税及教育费附加、地方附加与 800 元/20% 费用扣除等差异；各地执行口径与优惠政策不同，实际以税务机关申报为准。';
+      }
+    }
+
+    // ---------- 7. 绑定实时计算：输入即算，无需点按钮 ----------
+    [inputRent, selectType, inputRepair].forEach(function (el) {
+      FT.bindLiveCalc(el, calculate);
+    });
+
+    // ---------- 8. 页面加载后先算一次 ----------
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：仅保存/恢复输入值，不参与计算逻辑（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(document.querySelectorAll('input[type="number"], select'));
+    if (!els.length) return;
+
+    // 保存：输入/选择变化时实时保存
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.id) data[el.id] = el.value;
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    // 页面卸载前兜底保存
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    // 恢复：填充上次数值后派发 input/change 事件，自动触发原有实时计算
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

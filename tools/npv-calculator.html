@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){if(location.hostname&&location.hostname!=='crfimc.com'){location.replace('https://crfimc.com'+location.pathname+location.search+location.hash);}})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NPV净现值计算器_项目投资现值测算 - XYZ金融工具</title>
+  <meta name="description" content="在线NPV净现值测算工具，输入初始投资、折现率与各期现金流，自动计算项目净现值，辅助投资项目决策。">
+  <meta name="keywords" content="NPV,净现值,现金流折现,折现率,投资决策,项目测算,资本预算">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?ddb2a367616507f5d10060abfa0e6fe8";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#invest">理财计算</a>
+        <a href="../index.html#tax">财税计算</a>
+        <a href="../index.html#financing">投融资测算</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <h1>NPV 净现值计算器</h1>
+        <p>按给定折现率将各年现金流折算到当前时点，衡量项目是否创造价值。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+        <div class="form-grid">
+          <!-- 初始投资金额 -->
+          <div class="form-item">
+            <label for="invest">初始投资金额</label>
+            <div class="input-wrap">
+              <input type="number" id="invest" value="100000" min="0" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">第 0 期投入，填正数</div>
+          </div>
+
+          <!-- 折现率 -->
+          <div class="form-item">
+            <label for="discountRate">折现率</label>
+            <div class="input-wrap">
+              <input type="number" id="discountRate" value="8" min="-99" max="100" step="0.1" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint">资金成本或基准收益率，如 8 表示 8%</div>
+          </div>
+        </div>
+
+        <!-- 第 1~10 年现金流：留空按 0 计算 -->
+        <h2 class="panel-title" style="margin-top:24px;">各年现金流回款（留空按 0 计算）</h2>
+        <div class="form-grid">
+          <div class="form-item">
+            <label for="cf1">第 1 年</label>
+            <div class="input-wrap">
+              <input type="number" id="cf1" value="25000" min="0" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+          </div>
+          <div class="form-item">
+            <label for="cf2">第 2 年</label>
+            <div class="input-wrap">
+              <input type="number" id="cf2" value="30000" min="0" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+          </div>
+          <div class="form-item">
+            <label for="cf3">第 3 年</label>
+            <div class="input-wrap">
+              <input type="number" id="cf3" value="30000" min="0" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+          </div>
+          <div class="form-item">
+            <label for="cf4">第 4 年</label>
+            <div class="input-wrap">
+              <input type="number" id="cf4" value="30000" min="0" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+          </div>
+          <div class="form-item">
+            <label for="cf5">第 5 年</label>
+            <div class="input-wrap">
+              <input type="number" id="cf5" value="30000" min="0" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+          </div>
+          <div class="form-item">
+            <label for="cf6">第 6 年</label>
+            <div class="input-wrap">
+              <input type="number" id="cf6" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+          </div>
+          <div class="form-item">
+            <label for="cf7">第 7 年</label>
+            <div class="input-wrap">
+              <input type="number" id="cf7" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+          </div>
+          <div class="form-item">
+            <label for="cf8">第 8 年</label>
+            <div class="input-wrap">
+              <input type="number" id="cf8" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+          </div>
+          <div class="form-item">
+            <label for="cf9">第 9 年</label>
+            <div class="input-wrap">
+              <input type="number" id="cf9" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+          </div>
+          <div class="form-item">
+            <label for="cf10">第 10 年</label>
+            <div class="input-wrap">
+              <input type="number" id="cf10" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="note">
+          计算公式：<code>NPV = Σ[第 n 年现金流 ÷ (1 + 折现率) ^ n] − 初始投资</code>（n = 1…10）；
+          <code>累计现金流总额 = Σ 各年现金流回款</code>。NPV &gt; 0 通常说明项目收益高于折现率对应的基准。
+        </div>
+      </section>
+
+      <!-- ========== 结果展示区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">计算结果</h2>
+        <div class="result-grid">
+          <div class="result-item primary">
+            <div class="label">项目净现值（NPV）</div>
+            <div class="value"><span id="outNpv">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">累计现金流总额</div>
+            <div class="value"><span id="outTotalCashflow">0.00</span><span class="suffix">元</span></div>
+          </div>
+        </div>
+
+        <!-- 现金流折现明细 -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>年份</th>
+                <th>现金流(元)</th>
+                <th>折现系数</th>
+                <th>折现值(元)</th>
+              </tr>
+            </thead>
+            <tbody id="cashflowTableBody">
+              <!-- 由 JS 动态渲染 -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 动态提示 -->
+        <div class="note" id="tipNote">请输入初始投资金额、折现率与各年现金流。</div>
+      </section>
+
+    <!-- ========== 科普说明（结果展示区下方） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">净现值（NPV）投资决策说明</h2>
+      <p>净现值是项目投资决策的核心评价指标，指将项目未来各期现金流按折现率折算到投资期初的现值之和，减去初始投资后的净额。</p>
+      <p>净现值大于0，说明项目收益高于预期折现率，具备投资可行性；净现值小于0则说明项目达不到预期收益水平。本计算器支持10年期现金流测算，适用于项目投资、创业规划等场景的可行性评估。</p>
+    </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-financing">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="irr-calculator.html">
+            <h3>IRR 内部收益率计算器</h3>
+            <p>迭代求解项目年化内部收益率</p>
+          </a>
+          <a class="related-card" href="payback-period-calculator.html">
+            <h3>静态投资回收期测算器</h3>
+            <p>逐年累计现金流算回本周期</p>
+          </a>
+          <a class="related-card" href="break-even-calculator.html">
+            <h3>盈亏平衡点测算器</h3>
+            <p>按成本与售价测算保本销量</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
+    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * NPV 净现值计算器 —— 业务逻辑
+   * 结构：取 DOM → 定义计算函数 → 绑定实时计算 → 初始化
+   * 约定：第 1~10 年现金流可留空（按 0 计算）；折现率不能 ≤ -100%，
+   *      否则 (1+r) 为 0 或负数，无法折现，结果展示为 "--"。
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    // ---------- 1. 获取页面元素 ----------
+    var inputInvest = document.getElementById('invest');           // 初始投资金额
+    var inputDiscountRate = document.getElementById('discountRate'); // 折现率(%)
+
+    // 第 1~10 年现金流输入框
+    var cfInputs = [];
+    for (var i = 1; i <= 10; i++) {
+      cfInputs.push(document.getElementById('cf' + i));
+    }
+
+    var outNpv = document.getElementById('outNpv');                     // 项目净现值
+    var outTotalCashflow = document.getElementById('outTotalCashflow'); // 累计现金流总额
+    var tableBody = document.getElementById('cashflowTableBody');       // 折现明细表
+    var tipNote = document.getElementById('tipNote');                   // 动态提示
+
+    // ---------- 2. 核心计算 ----------
+    function calculate() {
+      // 输入校验：空值/负数一律按 0 处理，不报错
+      var invest = Math.max(0, FT.toNumber(inputInvest.value, 0));
+      var ratePercent = FT.toNumber(inputDiscountRate.value, 0);
+      var rate = ratePercent / 100; // 折现率（小数）
+
+      // 折现率 ≤ -100% 时无法折现，返回 null（页面显示 "--"）
+      if (rate <= -0.9999) {
+        FT.renderNumber(outNpv, null, 'money');
+        FT.renderNumber(outTotalCashflow, null, 'money');
+        tableBody.innerHTML = '<tr><td colspan="4">折现率不能小于或等于 -100%，请调整折现率。</td></tr>';
+        tipNote.textContent = '折现率不能小于或等于 -100%，请填写合理的折现率（如 8 表示 8%）。';
+        return;
+      }
+
+      // 读取各年现金流（留空 → 0，负数 → 0）
+      var cashflows = cfInputs.map(function (el) {
+        return Math.max(0, FT.toNumber(el.value, 0));
+      });
+
+      var npv = -invest;        // 净现值：先扣初始投资
+      var totalCashflow = 0;    // 累计现金流总额（未折现）
+      var presentTotal = 0;     // 折现值合计
+      var html = '';
+
+      cashflows.forEach(function (cf, index) {
+        var year = index + 1;
+        var factor = Math.pow(1 + rate, year); // 折现系数（分母）
+        var present = cf / factor;             // 折现值
+        npv += present;
+        totalCashflow += cf;
+        presentTotal += present;
+
+        var cellClass = present < 0 ? ' class="is-negative"' : ''; // 负值标红
+        html += '<tr>'
+          + '<td>第 ' + year + ' 年</td>'
+          + '<td>' + FT.formatMoney(cf) + '</td>'
+          + '<td>' + factor.toFixed(4) + '</td>'
+          + '<td' + cellClass + '>' + FT.formatMoney(present) + '</td>'
+          + '</tr>';
+      });
+
+      // 合计行
+      var npvClass = npv < 0 ? ' class="is-negative"' : '';
+      html += '<tr>'
+        + '<td><strong>合计（NPV）</strong></td>'
+        + '<td><strong>' + FT.formatMoney(totalCashflow) + '</strong></td>'
+        + '<td>—</td>'
+        + '<td' + npvClass + '><strong>' + FT.formatMoney(npv) + '</strong></td>'
+        + '</tr>';
+      tableBody.innerHTML = html;
+
+      // ---------- 3. 渲染结果（NPV 为负自动标红）----------
+      FT.renderNumber(outNpv, npv, 'money');
+      FT.renderNumber(outTotalCashflow, totalCashflow, 'money');
+
+      // ---------- 4. 动态提示 ----------
+      if (invest <= 0 && totalCashflow <= 0) {
+        tipNote.textContent = '请输入初始投资金额与至少一年的现金流回款。';
+      } else if (npv > 0) {
+        tipNote.textContent = 'NPV 为正（' + FT.formatMoney(npv)
+          + ' 元），说明在 ' + FT.formatPercent(ratePercent)
+          + '% 的折现率下项目收益高于基准，通常具备可行性。';
+      } else {
+        tipNote.textContent = 'NPV 为负（' + FT.formatMoney(npv)
+          + ' 元），说明在 ' + FT.formatPercent(ratePercent)
+          + '% 的折现率下项目收益未达基准，需谨慎评估。';
+      }
+    }
+
+    // ---------- 5. 绑定实时计算：输入即算，无需点按钮 ----------
+    var allInputs = [inputInvest, inputDiscountRate].concat(cfInputs);
+    allInputs.forEach(function (el) {
+      FT.bindLiveCalc(el, calculate);
+    });
+
+    // ---------- 6. 页面加载后先算一次 ----------
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：仅保存/恢复输入值，不参与计算逻辑（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(document.querySelectorAll('input[type="number"], select'));
+    if (!els.length) return;
+
+    // 保存：输入/选择变化时实时保存
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.id) data[el.id] = el.value;
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    // 页面卸载前兜底保存
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    // 恢复：填充上次数值后派发 input/change 事件，自动触发原有实时计算
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

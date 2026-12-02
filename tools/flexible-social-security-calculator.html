@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){if(location.hostname&&location.hostname!=='crfimc.com'){location.replace('https://crfimc.com'+location.pathname+location.search+location.hash);}})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>灵活就业社保缴费计算器_养老医保月缴测算 - XYZ金融工具</title>
+  <meta name="description" content="免费在线灵活就业社保缴费计算器，内置15个主流城市默认参数，支持缴费档次与自定义基数，测算养老、医保月缴费与全年缴费总额。">
+  <meta name="keywords" content="灵活就业社保,灵活就业缴费,社保缴费计算器,养老保险,医疗保险,缴费基数,缴费档次">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* 单选 / 复选按钮组：沿用全站输入框的尺寸/圆角/配色（仅本页使用） */
+    .form-item .radio-group,
+    .form-item .check-group {
+      display: flex;
+      gap: 10px;
+    }
+    .form-item .radio-option,
+    .form-item .check-option {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 0;
+      min-width: 0;
+      height: 46px;
+      padding: 0 12px;
+      font-size: 15px;
+      color: var(--color-text);
+      background: #fff;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color var(--transition), background-color var(--transition),
+        color var(--transition), box-shadow var(--transition);
+    }
+    .form-item .radio-option:hover,
+    .form-item .check-option:hover {
+      border-color: var(--color-primary);
+    }
+    .form-item .radio-option input[type="radio"],
+    .form-item .check-option input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      margin: 0 8px 0 0;
+      border: none;
+      background: transparent;
+      accent-color: var(--color-primary);
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .form-item .radio-option.is-checked,
+    .form-item .check-option.is-checked {
+      border-color: var(--color-primary);
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+      font-weight: 600;
+      box-shadow: 0 0 0 3px rgba(43, 87, 154, 0.10);
+    }
+    /* 其他城市参数分组标题（跨满整行） */
+    .form-item.group-label {
+      grid-column: 1 / -1;
+      margin-top: 4px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--color-border);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--color-primary);
+    }
+    /* 超出基数范围的提示（红色） */
+    .form-item .hint.is-warn {
+      color: #C62828;
+    }
+    /* 缴费档次行：下拉框 + 实时养老基数说明 */
+    .form-item .level-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .form-item .level-row select {
+      flex: 0 0 128px;
+      width: 128px;
+    }
+    .form-item .level-base {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 13px;
+      color: var(--color-text-sub);
+      line-height: 1.5;
+    }
+    .form-item .level-base strong {
+      color: var(--color-primary);
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .form-item .level-base .unit-text {
+      color: var(--color-muted);
+      font-size: 12px;
+      margin-left: 2px;
+    }
+    /* 当地缴费标准信息卡 */
+    .city-standard {
+      grid-column: 1 / -1;
+      padding: 14px 16px;
+      background: var(--color-primary-light);
+      border: 1px solid rgba(43, 87, 154, 0.15);
+      border-radius: var(--radius);
+    }
+    .city-standard-title {
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--color-primary);
+    }
+    .city-standard-row {
+      font-size: 13px;
+      color: var(--color-text-sub);
+      line-height: 1.9;
+    }
+    .city-standard-row b {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+    /* 结果区计算依据小字 */
+    .basis {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--color-muted);
+      line-height: 1.7;
+    }
+    @media (max-width: 520px) {
+      .form-item .level-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .form-item .level-row select {
+        flex: none;
+        width: 100%;
+      }
+    }
+    @media (max-width: 768px) {
+      .form-item .radio-option,
+      .form-item .check-option {
+        height: 44px;
+        font-size: 14px;
+      }
+    }
+  </style>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?ddb2a367616507f5d10060abfa0e6fe8";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#financing">投资测算</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <h1>灵活就业社保缴费计算器</h1>
+        <p>内置 15 个主流城市默认参数，支持缴费档次与自定义基数，测算养老、医保的月缴费与全年缴费总额。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+        <div class="form-grid">
+          <!-- 参保城市 -->
+          <div class="form-item">
+            <label for="citySelect">参保城市</label>
+            <select id="citySelect">
+              <option value="北京" selected>北京</option>
+              <option value="上海">上海</option>
+              <option value="广州">广州</option>
+              <option value="深圳">深圳</option>
+              <option value="杭州">杭州</option>
+              <option value="成都">成都</option>
+              <option value="重庆">重庆</option>
+              <option value="武汉">武汉</option>
+              <option value="西安">西安</option>
+              <option value="苏州">苏州</option>
+              <option value="南京">南京</option>
+              <option value="青岛">青岛</option>
+              <option value="长沙">长沙</option>
+              <option value="郑州">郑州</option>
+              <option value="东莞">东莞</option>
+              <option value="其他">其他（自定义参数）</option>
+            </select>
+            <div class="hint">城市参数按当地公开标准整理，可直接切换</div>
+          </div>
+
+          <!-- 当地缴费标准信息卡（随城市切换实时刷新，选择「其他」时隐藏） -->
+          <div class="city-standard" id="cityStandard">
+            <div class="city-standard-title">当地缴费标准（2026年）</div>
+            <div class="city-standard-row" id="cityStandardPension">—</div>
+            <div class="city-standard-row" id="cityStandardMedical">—</div>
+          </div>
+
+          <!-- 参保险种 -->
+          <div class="form-item">
+            <label>参保险种</label>
+            <div class="check-group">
+              <label class="check-option">
+                <input type="checkbox" id="pensionCheck" checked>
+                <span>养老保险</span>
+              </label>
+              <label class="check-option">
+                <input type="checkbox" id="medicalCheck" checked>
+                <span>医疗保险</span>
+              </label>
+            </div>
+            <div class="hint">可单独勾选，未勾选的险种不计入合计</div>
+          </div>
+
+          <!-- 基数设置模式 -->
+          <div class="form-item">
+            <label>基数设置模式</label>
+            <div class="radio-group" role="radiogroup" aria-label="基数设置模式">
+              <label class="radio-option">
+                <input type="radio" name="baseMode" value="level" checked>
+                <span>按档次选择</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="baseMode" value="custom">
+                <span>自定义基数</span>
+              </label>
+            </div>
+            <div class="hint">按档次模式自动换算基数，自定义模式手动填写</div>
+          </div>
+
+          <!-- 缴费档次 -->
+          <div class="form-item" id="levelItem">
+            <label for="levelSelect">缴费档次</label>
+            <div class="level-row">
+              <select id="levelSelect">
+                <option value="60">60%</option>
+                <option value="80">80%</option>
+                <option value="100" selected>100%</option>
+                <option value="150">150%</option>
+                <option value="200">200%</option>
+                <option value="300">300%</option>
+              </select>
+              <div class="level-base">当前档次对应养老基数：<strong id="levelBaseValue">0</strong><span class="unit-text">元/月</span></div>
+            </div>
+            <div class="hint">按当地社平工资的 60% ~ 300% 选择</div>
+          </div>
+
+          <!-- 自定义养老基数 -->
+          <div class="form-item" id="customPensionItem" hidden>
+            <label for="customPensionBase">自定义养老基数</label>
+            <div class="input-wrap">
+              <input type="number" id="customPensionBase" value="8000" min="0" step="100" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint" id="pensionRangeHint">—</div>
+          </div>
+
+          <!-- 自定义医保基数 -->
+          <div class="form-item" id="customMedicalItem" hidden>
+            <label for="customMedicalBase">自定义医保基数</label>
+            <div class="input-wrap">
+              <input type="number" id="customMedicalBase" value="8000" min="0" step="100" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint" id="medicalRangeHint">—</div>
+          </div>
+
+          <!-- ===== 其他城市参数（仅选择「其他」时显示） ===== -->
+          <div class="form-item group-label other-only" hidden>其他城市参数</div>
+
+          <div class="form-item other-only" hidden>
+            <label for="otherPensionMin">养老基数下限</label>
+            <div class="input-wrap">
+              <input type="number" id="otherPensionMin" value="4000" min="0" step="100" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">当地社平工资的 60% 对应金额</div>
+          </div>
+
+          <div class="form-item other-only" hidden>
+            <label for="otherPensionMax">养老基数上限</label>
+            <div class="input-wrap">
+              <input type="number" id="otherPensionMax" value="20000" min="0" step="100" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">当地社平工资的 300% 对应金额</div>
+          </div>
+
+          <div class="form-item other-only" hidden>
+            <label for="otherPensionRate">养老缴费比例</label>
+            <div class="input-wrap">
+              <input type="number" id="otherPensionRate" value="20" min="0" max="100" step="0.5" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint">灵活就业人员常见为 20%</div>
+          </div>
+
+          <div class="form-item other-only" hidden>
+            <label for="otherMedicalMode">医保缴费模式</label>
+            <select id="otherMedicalMode">
+              <option value="ratio" selected>按基数比例</option>
+              <option value="fixed">按固定额</option>
+            </select>
+            <div class="hint">固定额模式直接按金额缴纳</div>
+          </div>
+
+          <div class="form-item other-only" hidden>
+            <label for="otherMedicalBase">医保基数 / 固定额</label>
+            <div class="input-wrap">
+              <input type="number" id="otherMedicalBase" value="4000" min="0" step="100" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">比例模式填缴费基数，固定额模式填每月金额</div>
+          </div>
+
+          <div class="form-item other-only" hidden>
+            <label for="otherMedicalRate">医保缴费比例</label>
+            <div class="input-wrap">
+              <input type="number" id="otherMedicalRate" value="8" min="0" max="100" step="0.5" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint">仅在按比例模式下参与计算</div>
+          </div>
+        </div>
+
+        <div class="note">
+          计算口径：按档次模式下 <code>养老基数 = 养老基数下限 ÷ 0.6 × 档次比例</code>，并自动限定在上下限之间；
+          自定义模式按填写基数计算，超出当地上下限时会给出提示。医保按各城市固定额或基数比例计算，未勾选的险种不计入合计。
+        </div>
+
+        <div class="note" id="rangeHint" hidden></div>
+      </section>
+
+      <!-- ========== 结果展示区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">计算结果</h2>
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="label">养老保险月缴费</div>
+            <div class="value"><span id="outPension">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">医疗保险月缴费</div>
+            <div class="value"><span id="outMedical">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item primary">
+            <div class="label">社保月缴费合计</div>
+            <div class="value"><span id="outMonthly">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">社保全年缴费总额</div>
+            <div class="value"><span id="outYearly">0.00</span><span class="suffix">元</span></div>
+          </div>
+        </div>
+
+        <div class="basis" id="basisText">—</div>
+
+        <div class="note">
+          以上为灵活就业人员个人全额承担部分，各地政策有差异，实际缴费以当地社保部门核定为准。
+        </div>
+      </section>
+
+    <!-- ========== 科普说明（结果展示区下方） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">灵活就业人员社保参保说明</h2>
+      <p>灵活就业人员可自愿参加职工基本养老保险与职工基本医疗保险，费用由个人全额承担。养老保险缴费基数通常在当地社平工资的60%-300%区间自主选择，缴费比例一般为20%，其中8%计入个人账户。医疗保险各地政策差异较大，部分城市按固定额征收，部分城市按基数比例征收。社保缴费遵循「多缴多得、长缴多得」原则，缴费基数越高、缴费年限越长，退休后养老待遇越高。本计算器按2026年各地通用标准测算，实际缴费以当地社保、医保部门公布政策为准。</p>
+    </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-tax">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="salary-tax.html">
+            <h3>工资个税计算器</h3>
+            <p>累计预扣法算每月到手工资</p>
+          </a>
+          <a class="related-card" href="social-security-calculator.html">
+            <h3>五险一金计算器</h3>
+            <p>测算个人缴费明细与税前扣除额</p>
+          </a>
+          <a class="related-card" href="annual-tax-calculator.html">
+            <h3>个税年度汇算计算器</h3>
+            <p>全年综合所得汇算补退税测算</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
+    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * 灵活就业社保缴费计算器 —— 业务逻辑
+   * 结构：城市参数表 → 取 DOM → 显隐控制 → 计算函数 → 绑定 → 初始化
+   * 说明：按档次模式由基数下限反推基数，自定义模式按填写值计算。
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    // ---------- 1. 城市默认参数（2026 年通用标准，仅供参考） ----------
+    // medicalMode：fixed = 固定额；ratio = 按基数比例
+    var CITIES = [
+      { name: '北京', pensionMin: 7270, pensionMax: 36348, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 593.68, medicalMin: 0, medicalMax: 0, medicalRate: 0 },
+      { name: '上海', pensionMin: 7546, pensionMax: 37731, pensionRate: 20, medicalMode: 'ratio', medicalMin: 7546, medicalMax: 37731, medicalRate: 8 },
+      { name: '广州', pensionMin: 5521, pensionMax: 27603, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5521, medicalMax: 27603, medicalRate: 8 },
+      { name: '深圳', pensionMin: 5521, pensionMax: 27603, pensionRate: 20, medicalMode: 'ratio', medicalMin: 6727, medicalMax: 33633, medicalRate: 8 },
+      { name: '杭州', pensionMin: 5122, pensionMax: 25611, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5122, medicalMax: 25611, medicalRate: 8 },
+      { name: '成都', pensionMin: 4699, pensionMax: 23493, pensionRate: 20, medicalMode: 'ratio', medicalMin: 7831, medicalMax: 7831, medicalRate: 8 },
+      { name: '重庆', pensionMin: 4553, pensionMax: 22765, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4553, medicalMax: 22765, medicalRate: 8 },
+      { name: '武汉', pensionMin: 4552, pensionMax: 22761, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4552, medicalMax: 22761, medicalRate: 8 },
+      { name: '西安', pensionMin: 4737, pensionMax: 23685, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4737, medicalMax: 4737, medicalRate: 8 },
+      { name: '苏州', pensionMin: 5025, pensionMax: 25127, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 407, medicalMin: 0, medicalMax: 0, medicalRate: 0 },
+      { name: '南京', pensionMin: 5025, pensionMax: 25127, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5025, medicalMax: 25127, medicalRate: 8 },
+      { name: '青岛', pensionMin: 4800, pensionMax: 24000, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4800, medicalMax: 4800, medicalRate: 9 },
+      { name: '长沙', pensionMin: 4106, pensionMax: 20529, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4106, medicalMax: 20529, medicalRate: 8 },
+      { name: '郑州', pensionMin: 4500, pensionMax: 22500, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4500, medicalMax: 22500, medicalRate: 8 },
+      { name: '东莞', pensionMin: 5521, pensionMax: 27603, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5521, medicalMax: 27603, medicalRate: 8 }
+    ];
+
+    var CITY_MAP = {};
+    CITIES.forEach(function (c) { CITY_MAP[c.name] = c; });
+
+    // ---------- 2. 获取页面元素 ----------
+    var citySelect = document.getElementById('citySelect');
+    var pensionCheck = document.getElementById('pensionCheck');
+    var medicalCheck = document.getElementById('medicalCheck');
+    var levelSelect = document.getElementById('levelSelect');
+    var customPensionBase = document.getElementById('customPensionBase');
+    var customMedicalBase = document.getElementById('customMedicalBase');
+
+    var levelItem = document.getElementById('levelItem');
+    var customPensionItem = document.getElementById('customPensionItem');
+    var customMedicalItem = document.getElementById('customMedicalItem');
+    var otherItems = Array.prototype.slice.call(document.querySelectorAll('.other-only'));
+
+    var otherPensionMin = document.getElementById('otherPensionMin');
+    var otherPensionMax = document.getElementById('otherPensionMax');
+    var otherPensionRate = document.getElementById('otherPensionRate');
+    var otherMedicalMode = document.getElementById('otherMedicalMode');
+    var otherMedicalBase = document.getElementById('otherMedicalBase');
+    var otherMedicalRate = document.getElementById('otherMedicalRate');
+
+    var cityStandard = document.getElementById('cityStandard');
+    var cityStandardPension = document.getElementById('cityStandardPension');
+    var cityStandardMedical = document.getElementById('cityStandardMedical');
+    var levelBaseValue = document.getElementById('levelBaseValue');
+    var basisText = document.getElementById('basisText');
+    var pensionRangeHint = document.getElementById('pensionRangeHint');
+    var medicalRangeHint = document.getElementById('medicalRangeHint');
+    var rangeHint = document.getElementById('rangeHint');
+
+    var outPension = document.getElementById('outPension');
+    var outMedical = document.getElementById('outMedical');
+    var outMonthly = document.getElementById('outMonthly');
+    var outYearly = document.getElementById('outYearly');
+
+    var radioModes = Array.prototype.slice.call(document.querySelectorAll('input[name="baseMode"]'));
+
+    // ---------- 3. 工具函数 ----------
+    function getRadioValue(nodes) {
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].checked) return nodes[i].value;
+      }
+      return '';
+    }
+
+    function refreshOptionStyles() {
+      Array.prototype.slice.call(document.querySelectorAll('.radio-option, .check-option')).forEach(function (label) {
+        var input = label.querySelector('input');
+        label.classList.toggle('is-checked', !!(input && input.checked));
+      });
+    }
+
+    function clamp(value, min, max) {
+      if (max > 0 && value > max) return max;
+      if (value < min) return min;
+      return value;
+    }
+
+    // 读取当前生效的城市参数（「其他」取自定义参数）
+    function getCityParams() {
+      var name = citySelect.value;
+      if (name === '其他') {
+        var medBase = Math.max(0, FT.toNumber(otherMedicalBase.value, 0));
+        return {
+          isOther: true,
+          pensionMin: Math.max(0, FT.toNumber(otherPensionMin.value, 0)),
+          pensionMax: Math.max(0, FT.toNumber(otherPensionMax.value, 0)),
+          pensionRate: Math.max(0, FT.toNumber(otherPensionRate.value, 0)),
+          medicalMode: otherMedicalMode.value || 'ratio',
+          medicalMin: medBase,
+          medicalMax: medBase,
+          medicalRate: Math.max(0, FT.toNumber(otherMedicalRate.value, 0)),
+          medicalFixed: medBase
+        };
+      }
+      return CITY_MAP[name] || CITY_MAP['北京'];
+    }
+
+    // 根据模式 / 城市切换输入项显隐与范围提示
+    function refreshVisibility(city) {
+      var isCustom = getRadioValue(radioModes) === 'custom';
+      var isOther = citySelect.value === '其他';
+
+      levelItem.hidden = isCustom;
+      customPensionItem.hidden = !isCustom;
+      // 自定义医保基数：仅自定义模式且医保按比例；「其他」城市在自定义参数中填写医保基数
+      customMedicalItem.hidden = !(isCustom && city.medicalMode === 'ratio' && !isOther);
+
+      otherItems.forEach(function (el) { el.hidden = !isOther; });
+
+      renderCityStandard(city);
+
+      pensionRangeHint.textContent = '当前养老基数范围：'
+        + FT.formatMoney(city.pensionMin) + ' ~ ' + FT.formatMoney(city.pensionMax) + ' 元';
+
+      if (city.medicalMode === 'fixed') {
+        medicalRangeHint.textContent = '当前城市医保按固定额缴纳，无需填写基数';
+      } else if (isOther) {
+        medicalRangeHint.textContent = '医保基数请在「其他城市参数」中填写';
+      } else {
+        medicalRangeHint.textContent = '当前医保基数范围：'
+          + FT.formatMoney(city.medicalMin) + ' ~ ' + FT.formatMoney(city.medicalMax) + ' 元';
+      }
+    }
+
+    // 渲染「当地缴费标准」信息卡（数据取自城市参数表，「其他」时隐藏）
+    function renderCityStandard(city) {
+      if (citySelect.value === '其他') {
+        cityStandard.hidden = true;
+        return;
+      }
+      cityStandard.hidden = false;
+      cityStandardPension.innerHTML = '养老保险：缴费基数下限 <b>' + FT.formatMoney(city.pensionMin, 0)
+        + '</b> 元 ~ 上限 <b>' + FT.formatMoney(city.pensionMax, 0)
+        + '</b> 元；个人缴费比例 <b>' + FT.formatMoney(city.pensionRate, 0) + '%</b>';
+
+      if (city.medicalMode === 'fixed') {
+        cityStandardMedical.innerHTML = '医疗保险：固定缴费 <b>' + FT.formatMoney(city.medicalFixed, 2) + '</b> 元/月';
+      } else if (Math.round(city.medicalMin) === Math.round(city.medicalMax)) {
+        cityStandardMedical.innerHTML = '医疗保险：缴费基数 <b>' + FT.formatMoney(city.medicalMin, 0)
+          + '</b> 元，比例 <b>' + FT.formatMoney(city.medicalRate, 0) + '%</b>';
+      } else {
+        cityStandardMedical.innerHTML = '医疗保险：缴费基数 <b>' + FT.formatMoney(city.medicalMin, 0)
+          + '</b> 元 ~ <b>' + FT.formatMoney(city.medicalMax, 0) + '</b> 元，比例 <b>'
+          + FT.formatMoney(city.medicalRate, 0) + '%</b>';
+      }
+    }
+
+    // ---------- 4. 核心计算 ----------
+    function calculate() {
+      var city = getCityParams();
+      var isCustom = getRadioValue(radioModes) === 'custom';
+      var levelRate = Math.max(0, FT.toNumber(levelSelect.value, 100)) / 100;
+
+      refreshVisibility(city);
+      refreshOptionStyles();
+
+      // 养老缴费基数
+      var pensionBase;
+      if (isCustom) {
+        pensionBase = Math.max(0, FT.toNumber(customPensionBase.value, 0));
+      } else if (city.pensionMin > 0) {
+        pensionBase = clamp(city.pensionMin / 0.6 * levelRate, city.pensionMin, city.pensionMax);
+      } else {
+        pensionBase = 0;
+      }
+
+      // 医保缴费基数 / 金额
+      var medicalBase = 0;
+      var medicalAmount = 0;
+      if (city.medicalMode === 'fixed') {
+        medicalAmount = Math.max(0, city.medicalFixed);
+      } else {
+        if (city.isOther) {
+          medicalBase = city.medicalMin; // 「其他」城市直接用填写的医保基数
+        } else if (isCustom) {
+          medicalBase = Math.max(0, FT.toNumber(customMedicalBase.value, 0));
+        } else if (city.medicalMin > 0) {
+          medicalBase = clamp(city.medicalMin / 0.6 * levelRate, city.medicalMin, city.medicalMax);
+        }
+        medicalAmount = medicalBase * city.medicalRate / 100;
+      }
+
+      // 未勾选的险种不计入
+      var pensionAmount = pensionCheck.checked ? pensionBase * city.pensionRate / 100 : 0;
+      if (!medicalCheck.checked) medicalAmount = 0;
+
+      var monthlyTotal = pensionAmount + medicalAmount;
+      var yearlyTotal = monthlyTotal * 12;
+
+      // 档次模式实时展示对应养老基数（整数）
+      levelBaseValue.textContent = FT.formatMoney(pensionBase, 0);
+
+      // ---------- 范围校验提示 ----------
+      var warnings = [];
+      if (isCustom) {
+        if (pensionBase > 0 && (pensionBase < city.pensionMin || (city.pensionMax > 0 && pensionBase > city.pensionMax))) {
+          warnings.push('养老基数 ' + FT.formatMoney(pensionBase) + ' 元超出当前城市范围（'
+            + FT.formatMoney(city.pensionMin) + ' ~ ' + FT.formatMoney(city.pensionMax) + ' 元）');
+        }
+        if (!city.isOther && city.medicalMode === 'ratio' && medicalBase > 0
+          && (medicalBase < city.medicalMin || (city.medicalMax > 0 && medicalBase > city.medicalMax))) {
+          warnings.push('医保基数 ' + FT.formatMoney(medicalBase) + ' 元超出当前城市范围（'
+            + FT.formatMoney(city.medicalMin) + ' ~ ' + FT.formatMoney(city.medicalMax) + ' 元）');
+        }
+      }
+      if (city.isOther && city.pensionMax > 0 && city.pensionMax < city.pensionMin) {
+        warnings.push('养老基数上限小于下限，请检查「其他城市参数」');
+      }
+
+      if (warnings.length) {
+        rangeHint.hidden = false;
+        rangeHint.textContent = '提示：' + warnings.join('；') + '。仍按填写数值测算，实际以当地社保部门核定为准。';
+      } else {
+        rangeHint.hidden = true;
+        rangeHint.textContent = '';
+      }
+
+      // ---------- 渲染结果（统一 2 位小数） ----------
+      FT.renderNumber(outPension, pensionAmount, 'money');
+      FT.renderNumber(outMedical, medicalAmount, 'money');
+      FT.renderNumber(outMonthly, monthlyTotal, 'money');
+      FT.renderNumber(outYearly, yearlyTotal, 'money');
+
+      // ---------- 计算依据（勾选的险种才展示） ----------
+      var basisParts = [];
+      if (pensionCheck.checked) {
+        basisParts.push('养老基数 ' + FT.formatMoney(pensionBase, 0) + ' 元、比例 '
+          + FT.formatMoney(city.pensionRate, 0) + '%');
+      }
+      if (medicalCheck.checked) {
+        if (city.medicalMode === 'fixed') {
+          basisParts.push('医保固定缴费 ' + FT.formatMoney(medicalAmount) + ' 元/月');
+        } else {
+          basisParts.push('医保基数 ' + FT.formatMoney(medicalBase, 0) + ' 元、比例 '
+            + FT.formatMoney(city.medicalRate, 0) + '%');
+        }
+      }
+      basisText.textContent = basisParts.length
+        ? '本次按' + basisParts.join('，') + '测算。'
+        : '当前未勾选任何险种，暂不计费。';
+    }
+
+    // ---------- 5. 绑定实时计算：任何输入变化即算，无需点按钮 ----------
+    [citySelect, levelSelect, otherMedicalMode, pensionCheck, medicalCheck,
+      customPensionBase, customMedicalBase, otherPensionMin, otherPensionMax,
+      otherPensionRate, otherMedicalBase, otherMedicalRate]
+      .concat(radioModes)
+      .forEach(function (el) {
+        FT.bindLiveCalc(el, calculate);
+      });
+
+    // ---------- 6. 页面加载后先算一次 ----------
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：保存/恢复数字、下拉、单选与复选，恢复后触发原有实时计算（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(document.querySelectorAll(
+      'input[type="number"], input[type="radio"], input[type="checkbox"], select'
+    ));
+    if (!els.length) return;
+
+    // 保存：数字/下拉按 id，单选按 name，复选按 id 记录勾选状态
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.type === 'radio') {
+          if (!el.name) return;
+          var key = 'radio:' + el.name;
+          if (el.checked) data[key] = el.value;
+          else if (!Object.prototype.hasOwnProperty.call(data, key)) data[key] = '';
+        } else if (el.type === 'checkbox') {
+          if (el.id) data['check:' + el.id] = el.checked ? '1' : '0';
+        } else if (el.id) {
+          data[el.id] = el.value;
+        }
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    // 页面卸载前兜底保存
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    // 恢复：填充上次输入值后派发 input/change 事件，自动触发原有实时计算
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.type === 'radio') {
+        var key = 'radio:' + el.name;
+        if (!Object.prototype.hasOwnProperty.call(saved, key)) return;
+        if (saved[key] === el.value) {
+          el.checked = true;
+          restored = true;
+        } else if (saved[key] !== '') {
+          el.checked = false;
+        }
+      } else if (el.type === 'checkbox') {
+        var ckey = 'check:' + el.id;
+        if (el.id && Object.prototype.hasOwnProperty.call(saved, ckey)) {
+          el.checked = saved[ckey] === '1';
+          restored = true;
+        }
+      } else if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

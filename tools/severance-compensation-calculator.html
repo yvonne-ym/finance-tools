@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){if(location.hostname&&location.hostname!=='crfimc.com'){location.replace('https://crfimc.com'+location.pathname+location.search+location.hash);}})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>离职经济补偿金计算器_N/2N与代通知金测算 - XYZ金融工具</title>
+  <meta name="description" content="免费在线离职经济补偿金计算器，按《劳动合同法》测算经济补偿 N、违法解除赔偿金 2N 与代通知金，自动处理三倍社平工资封顶与 12 年年限上限。">
+  <meta name="keywords" content="经济补偿金,N+1,2N赔偿金,代通知金,离职补偿,劳动合同法第47条,三倍社平工资">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* 单选 / 复选按钮：沿用全站输入框的尺寸/圆角/配色（仅本页使用） */
+    .form-item .radio-group {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .form-item .radio-option,
+    .form-item .check-option {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      min-width: 0;
+      height: 46px;
+      padding: 0 14px;
+      font-size: 14px;
+      color: var(--color-text);
+      background: #fff;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color var(--transition), background-color var(--transition),
+        color var(--transition), box-shadow var(--transition);
+    }
+    .form-item .check-option {
+      display: inline-flex;
+      width: auto;
+    }
+    .form-item .radio-option:hover,
+    .form-item .check-option:hover {
+      border-color: var(--color-primary);
+    }
+    .form-item .radio-option input[type="radio"],
+    .form-item .check-option input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      margin: 0 8px 0 0;
+      border: none;
+      background: transparent;
+      accent-color: var(--color-primary);
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .form-item .radio-option.is-checked,
+    .form-item .check-option.is-checked {
+      border-color: var(--color-primary);
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+      font-weight: 600;
+      box-shadow: 0 0 0 3px rgba(43, 87, 154, 0.10);
+    }
+    /* 解除情形：独占整行，避免长文案挤压 */
+    .form-item.full {
+      grid-column: 1 / -1;
+    }
+    /* 高薪封顶提示条 */
+    .cap-alert {
+      margin-bottom: 18px;
+      padding: 12px 16px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--color-negative);
+      background: #FDF2F2;
+      border: 1px solid rgba(198, 40, 40, 0.20);
+      border-radius: var(--radius);
+    }
+    .cap-alert strong {
+      font-weight: 700;
+    }
+    @media (max-width: 640px) {
+      .form-item .radio-group {
+        grid-template-columns: 1fr;
+      }
+      .form-item .radio-option {
+        height: 44px;
+      }
+    }
+  </style>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?ddb2a367616507f5d10060abfa0e6fe8";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#financing">投资测算</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <h1>离职经济补偿金计算器</h1>
+        <p>根据解除情形、工龄与工资水平，测算法定经济补偿 N、违法解除赔偿金 2N 与代通知金。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+        <div class="form-grid">
+          <!-- 离职前12个月平均工资 -->
+          <div class="form-item">
+            <label for="avgSalary">离职前12个月平均工资</label>
+            <div class="input-wrap">
+              <input type="number" id="avgSalary" value="10000" min="0" step="100" inputmode="decimal">
+              <span class="unit">元/月</span>
+            </div>
+            <div class="hint">按应得工资口径计算，含奖金、津贴等</div>
+          </div>
+
+          <!-- 工作年限 -->
+          <div class="form-item">
+            <label for="workYears">在本单位工作年限</label>
+            <div class="input-wrap">
+              <input type="number" id="workYears" value="3" min="0" max="50" step="1" inputmode="numeric">
+              <span class="unit">年</span>
+            </div>
+            <div class="hint">填写整数年，剩余月数在下方填写</div>
+          </div>
+
+          <!-- 不满整年月份 -->
+          <div class="form-item">
+            <label for="extraMonths">不满整年的月数</label>
+            <div class="input-wrap">
+              <input type="number" id="extraMonths" value="0" min="0" max="11" step="1" inputmode="numeric">
+              <span class="unit">月</span>
+            </div>
+            <div class="hint">满 6 个月按 1 年计，不满 6 个月按 0.5 个月计</div>
+          </div>
+
+          <!-- 当地社平工资 -->
+          <div class="form-item">
+            <label for="socialAvg">当地上年度职工月平均工资</label>
+            <div class="input-wrap">
+              <input type="number" id="socialAvg" value="12000" min="0" step="100" inputmode="decimal">
+              <span class="unit">元/月</span>
+            </div>
+            <div class="hint">用于判定三倍社平工资封顶</div>
+          </div>
+
+          <!-- 解除情形 -->
+          <div class="form-item full">
+            <label>解除情形</label>
+            <div class="radio-group" role="radiogroup" aria-label="解除情形">
+              <label class="radio-option">
+                <input type="radio" name="terminationType" value="n" checked>
+                <span>协商解除（N）</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="terminationType" value="n">
+                <span>经济性裁员（N）</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="terminationType" value="n">
+                <span>合同到期单位不续签（N）</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="terminationType" value="2n">
+                <span>违法解除 / 非法辞退（2N）</span>
+              </label>
+            </div>
+            <div class="hint">违法解除按经济补偿标准的二倍支付赔偿金</div>
+          </div>
+
+          <!-- 代通知金 -->
+          <div class="form-item">
+            <label>代通知金</label>
+            <label class="check-option">
+              <input type="checkbox" id="noticePay">
+              <span>未提前30日书面通知，+1个月工资</span>
+            </label>
+            <div class="hint">代通知金按实际月平均工资计算，不参与封顶</div>
+          </div>
+        </div>
+
+        <div class="note">
+          计算口径：<code>工龄折算月数 = 整年 + 剩余月数折算（≥6 个月计 1 个月，&lt;6 个月计 0.5 个月）</code>；
+          月工资高于当地上年度职工月平均工资 3 倍时，<code>基数按 3 倍社平封顶、年限最高按 12 年</code>。
+          经济补偿 <code>N = 基数 × 折算月数</code>，违法解除 <code>2N = N × 2</code>。
+        </div>
+      </section>
+
+      <!-- ========== 结果展示区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">计算结果</h2>
+
+        <!-- 高薪封顶提示（动态显示） -->
+        <div class="cap-alert" id="capAlert" hidden></div>
+
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="label">工龄折算补偿月数</div>
+            <div class="value"><span id="outMonths">0.0</span><span class="suffix">个月</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label" id="baseLabel">采用的计算基数</div>
+            <div class="value"><span id="outBase">0.00</span><span class="suffix">元/月</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">经济补偿 N</div>
+            <div class="value"><span id="outN">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item" id="doubleItem" hidden>
+            <div class="label">违法解除赔偿金（2N）</div>
+            <div class="value"><span id="outDouble">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item" id="noticeItem" hidden>
+            <div class="label">代通知金</div>
+            <div class="value"><span id="outNotice">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item primary">
+            <div class="label">合计应得补偿金额</div>
+            <div class="value"><span id="outTotal">0.00</span><span class="suffix">元</span></div>
+          </div>
+        </div>
+
+        <div class="note">
+          测算依据《劳动合同法》第 47 条、第 87 条；个案可能涉及绩效奖金、补贴折算等细节，实际金额以双方协议或劳动仲裁 / 法院认定为准。
+        </div>
+      </section>
+
+    <!-- ========== 科普说明（结果展示区下方） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">经济补偿金 N 与赔偿金 2N 的区别</h2>
+      <p>依据《劳动合同法》，用人单位提出协商解除、经济性裁员、或劳动合同到期单位不续签的，按劳动者在本单位工作年限支付经济补偿：每满一年支付一个月工资，六个月以上不满一年按一年计算，不满六个月支付半个月工资。用人单位违法解除劳动合同的，需按经济补偿标准的二倍支付赔偿金。月工资高于当地上年度职工月平均工资三倍的，补偿基数按三倍封顶，补偿年限最高不超过十二年。未提前三十日书面通知的，部分情形需额外支付一个月工资作为代通知金。</p>
+    </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-tax">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="severance-pay-tax-calculator.html">
+            <h3>离职补偿金个税计算器</h3>
+            <p>补偿金个税与税后到手测算</p>
+          </a>
+          <a class="related-card" href="salary-tax.html">
+            <h3>工资个税计算器</h3>
+            <p>累计预扣法算每月到手工资</p>
+          </a>
+          <a class="related-card" href="labor-remuneration-tax.html">
+            <h3>劳务报酬个税计算器</h3>
+            <p>按次收入算预扣预缴个税</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
+    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * 离职经济补偿金计算器 —— 业务逻辑
+   * 结构：取 DOM → 工龄折算 → 封顶判定 → 计算 → 渲染 → 初始化
+   * 说明：经济补偿 N = 基数 × 折算月数；违法解除为 2N。
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    var SOCIETY_MULTIPLE = 3; // 三倍社平工资封顶
+    var MAX_YEARS = 12;       // 封顶后年限上限
+
+    // ---------- 1. 获取页面元素 ----------
+    var inputAvgSalary = document.getElementById('avgSalary');     // 月平均工资
+    var inputWorkYears = document.getElementById('workYears');     // 整年
+    var inputExtraMonths = document.getElementById('extraMonths'); // 剩余月数
+    var inputSocialAvg = document.getElementById('socialAvg');     // 当地社平月工资
+    var inputNoticePay = document.getElementById('noticePay');     // 代通知金
+
+    var capAlert = document.getElementById('capAlert');
+    var baseLabel = document.getElementById('baseLabel');
+    var doubleItem = document.getElementById('doubleItem');
+    var noticeItem = document.getElementById('noticeItem');
+
+    var outMonths = document.getElementById('outMonths');
+    var outBase = document.getElementById('outBase');
+    var outN = document.getElementById('outN');
+    var outDouble = document.getElementById('outDouble');
+    var outNotice = document.getElementById('outNotice');
+    var outTotal = document.getElementById('outTotal');
+
+    var radioTypes = Array.prototype.slice.call(document.querySelectorAll('input[name="terminationType"]'));
+
+    // ---------- 2. 工具函数 ----------
+    function getRadioValue(nodes) {
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].checked) return nodes[i].value;
+      }
+      return 'n';
+    }
+
+    function refreshOptionStyles() {
+      Array.prototype.slice.call(document.querySelectorAll('.radio-option, .check-option')).forEach(function (label) {
+        var input = label.querySelector('input');
+        label.classList.toggle('is-checked', !!(input && input.checked));
+      });
+    }
+
+    // 工龄折算：满 6 个月不满 1 年按 1 年，不满 6 个月按 0.5 个月
+    function convertMonths(years, months) {
+      var extra = 0;
+      if (months >= 6) extra = 1;
+      else if (months > 0) extra = 0.5;
+      return years + extra;
+    }
+
+    // ---------- 3. 核心计算 ----------
+    function calculate() {
+      var avgSalary = Math.max(0, FT.toNumber(inputAvgSalary.value, 0));
+      var years = Math.floor(Math.max(0, FT.toNumber(inputWorkYears.value, 0)));
+      var months = Math.floor(FT.toNumber(inputExtraMonths.value, 0));
+      if (months < 0) months = 0;
+      if (months > 11) months = 11;
+      var socialAvg = Math.max(0, FT.toNumber(inputSocialAvg.value, 0));
+      var isIllegal = getRadioValue(radioTypes) === '2n';
+      var hasNotice = !!inputNoticePay.checked;
+
+      refreshOptionStyles();
+
+      // 工龄折算月数
+      var converted = convertMonths(years, months);
+
+      // 高薪封顶判定：严格大于 3 倍社平
+      var capBase = socialAvg * SOCIETY_MULTIPLE;
+      var isCapped = socialAvg > 0 && avgSalary > capBase;
+
+      var base = isCapped ? capBase : avgSalary;
+      var payMonths = isCapped ? Math.min(converted, MAX_YEARS) : converted;
+
+      var n = base * payMonths;
+      var doubleN = n * 2;
+      var notice = hasNotice ? avgSalary : 0;
+      var payable = isIllegal ? doubleN : n;
+      var total = payable + notice;
+
+      // ---------- 4. 封顶提示 ----------
+      if (isCapped) {
+        capAlert.hidden = false;
+        capAlert.innerHTML = '<strong>工资高于当地社平 3 倍，基数与年限已封顶：</strong>'
+          + '补偿基数按 ' + FT.formatMoney(capBase) + ' 元/月（3 倍社平）计算，补偿年限最高按 12 年计算'
+          + (converted > MAX_YEARS ? '（当前折算 ' + converted.toFixed(1) + ' 个月，已按 12 个月计）' : '')
+          + '。';
+      } else {
+        capAlert.hidden = true;
+        capAlert.innerHTML = '';
+      }
+
+      // ---------- 5. 渲染结果 ----------
+      outMonths.textContent = payMonths.toFixed(1);
+      baseLabel.textContent = isCapped ? '采用的计算基数（已封顶）' : '采用的计算基数';
+      FT.renderNumber(outBase, base, 'money');
+      FT.renderNumber(outN, n, 'money');
+      doubleItem.hidden = !isIllegal;
+      FT.renderNumber(outDouble, doubleN, 'money');
+      noticeItem.hidden = !hasNotice;
+      FT.renderNumber(outNotice, notice, 'money');
+      FT.renderNumber(outTotal, total, 'money');
+    }
+
+    // ---------- 6. 绑定实时计算：输入/切换即算，无需点按钮 ----------
+    [inputAvgSalary, inputWorkYears, inputExtraMonths, inputSocialAvg, inputNoticePay]
+      .concat(radioTypes)
+      .forEach(function (el) {
+        FT.bindLiveCalc(el, calculate);
+      });
+
+    // ---------- 7. 页面加载后先算一次 ----------
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：保存/恢复数字、单选与复选，恢复后触发原有实时计算（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(
+      document.querySelectorAll('input[type="number"], input[type="radio"], input[type="checkbox"], select')
+    );
+    if (!els.length) return;
+
+    // 保存：数字按 id，单选按 name，复选按 id 记录勾选状态
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.type === 'radio') {
+          if (!el.name) return;
+          var key = 'radio:' + el.name;
+          if (el.checked) data[key] = el.value;
+          else if (!Object.prototype.hasOwnProperty.call(data, key)) data[key] = '';
+        } else if (el.type === 'checkbox') {
+          if (el.id) data['check:' + el.id] = el.checked ? '1' : '0';
+        } else if (el.id) {
+          data[el.id] = el.value;
+        }
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    // 页面卸载前兜底保存
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    // 恢复：填充上次输入值后派发 input/change 事件，自动触发原有实时计算
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.type === 'radio') {
+        var key = 'radio:' + el.name;
+        if (!Object.prototype.hasOwnProperty.call(saved, key)) return;
+        if (saved[key] === el.value) {
+          el.checked = true;
+          restored = true;
+        } else if (saved[key] !== '') {
+          el.checked = false;
+        }
+      } else if (el.type === 'checkbox') {
+        var ckey = 'check:' + el.id;
+        if (el.id && Object.prototype.hasOwnProperty.call(saved, ckey)) {
+          el.checked = saved[ckey] === '1';
+          restored = true;
+        }
+      } else if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

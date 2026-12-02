@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){if(location.hostname&&location.hostname!=='crfimc.com'){location.replace('https://crfimc.com'+location.pathname+location.search+location.hash);}})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IRR内部收益率计算器_项目投资年化收益测算 - XYZ金融工具</title>
+  <meta name="description" content="在线IRR内部收益率计算器，通过迭代法计算项目年化内部收益率，支持输入初始投资与各年现金流，同步测算静态回本年限。">
+  <meta name="keywords" content="IRR,内部收益率,现金流折现,项目收益率,回本年限,投资决策">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?ddb2a367616507f5d10060abfa0e6fe8";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#invest">理财计算</a>
+        <a href="../index.html#tax">财税计算</a>
+        <a href="../index.html#financing">投融资测算</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <h1>IRR 内部收益率计算器</h1>
+        <p>通过迭代法求解使各期现金流现值之和为 0 的折现率，用于衡量项目的年化收益水平。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+        <div class="form-grid">
+          <!-- 初始投资金额 -->
+          <div class="form-item">
+            <label for="invest">初始投资金额</label>
+            <div class="input-wrap">
+              <input type="number" id="invest" value="100000" min="0" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">第 0 期投入，填正数（现金流为负）</div>
+          </div>
+
+          <!-- 每年现金流回款 -->
+          <div class="form-item">
+            <label for="cashflow">每年现金流回款</label>
+            <div class="input-wrap">
+              <input type="number" id="cashflow" value="25000" min="0" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">每年年末收到的净现金流（正数为回款）</div>
+          </div>
+
+          <!-- 项目年限 -->
+          <div class="form-item">
+            <label for="years">项目年限</label>
+            <div class="input-wrap">
+              <input type="number" id="years" value="5" min="1" max="10" step="1" inputmode="numeric">
+              <span class="unit">年</span>
+            </div>
+            <div class="hint">最多支持 10 年</div>
+          </div>
+        </div>
+
+        <div class="note">
+          计算逻辑：<code>NPV(r) = −初始投资 + Σ(每年现金流 ÷ (1 + r) ^ t)</code>，t = 1…年限；
+          用二分迭代法求解 <code>NPV(r) = 0</code> 的折现率 r，即为 IRR（年化）。
+          静态回本年限 = <code>初始投资 ÷ 每年现金流回款</code>（不考虑资金时间价值）。
+        </div>
+      </section>
+
+      <!-- ========== 结果展示区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">计算结果</h2>
+        <div class="result-grid">
+          <div class="result-item primary">
+            <div class="label">内部收益率（IRR，年化）</div>
+            <div class="value"><span id="outIrr">0.00</span><span class="suffix">%</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">静态回本年限</div>
+            <div class="value"><span id="outPayback">0.00</span><span class="suffix">年</span></div>
+          </div>
+        </div>
+
+        <!-- 现金流明细：按 IRR 折现，便于核对 -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>期数</th>
+                <th>现金流(元)</th>
+                <th>折现系数</th>
+                <th>折现值(元)</th>
+              </tr>
+            </thead>
+            <tbody id="cashflowTableBody">
+              <!-- 由 JS 动态渲染 -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 输入不完整或无法求解时的提示 -->
+        <div class="note" id="tipNote">请输入初始投资金额、每年现金流回款与项目年限。</div>
+      </section>
+
+    <!-- ========== 科普说明（结果展示区下方） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">IRR内部收益率说明</h2>
+      <p>内部收益率（IRR）是使项目净现值等于零时的折现率，是衡量项目投资回报率的核心指标。IRR越高，说明项目的盈利能力越强；当IRR高于投资者要求的最低收益率时，项目具备投资可行性。</p>
+      <p>本计算器通过迭代法求解年化内部收益率，适用于项目投资、理财收益、保险产品等多场景的真实收益率测算。</p>
+    </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-financing">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="npv-calculator.html">
+            <h3>NPV 净现值计算器</h3>
+            <p>按折现率算项目净现值</p>
+          </a>
+          <a class="related-card" href="payback-period-calculator.html">
+            <h3>静态投资回收期测算器</h3>
+            <p>逐年累计现金流算回本周期</p>
+          </a>
+          <a class="related-card" href="break-even-calculator.html">
+            <h3>盈亏平衡点测算器</h3>
+            <p>算保本销量与保本销售额</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
+    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * IRR 内部收益率计算器 —— 业务逻辑
+   * 结构：取 DOM → NPV/IRR 求解函数 → 渲染 → 绑定实时计算 → 初始化
+   * 说明：现金流假定为「第 0 期投入、第 1~n 期每年等额回款」。
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    // ---------- 1. 获取页面元素 ----------
+    var inputInvest = document.getElementById('invest');     // 初始投资金额
+    var inputCashflow = document.getElementById('cashflow'); // 每年现金流回款
+    var inputYears = document.getElementById('years');       // 项目年限
+
+    var outIrr = document.getElementById('outIrr');         // IRR（%）
+    var outPayback = document.getElementById('outPayback'); // 静态回本年限
+    var tableBody = document.getElementById('cashflowTableBody'); // 现金流明细表
+    var tipNote = document.getElementById('tipNote');       // 动态提示
+
+    /**
+     * 计算净现值 NPV
+     * @param {number} rate 折现率（小数，如 0.08 表示 8%）
+     * @param {number} invest 初始投资金额（正数）
+     * @param {number} cf 每年现金流回款
+     * @param {number} years 项目年限
+     * @returns {number} 净现值
+     */
+    function calcNPV(rate, invest, cf, years) {
+      var npv = -invest; // 第 0 期：现金流出
+      for (var t = 1; t <= years; t++) {
+        npv += cf / Math.pow(1 + rate, t); // 第 t 期现金流折现
+      }
+      return npv;
+    }
+
+    /**
+     * 用二分迭代法求解 IRR（使 NPV = 0 的折现率）
+     * @returns {number|null} IRR（小数）；无解时返回 null
+     */
+    function calcIRR(invest, cf, years) {
+      var low = -0.9999; // 下界：-99.99%（折现率不能等于 -100%）
+      var high = 1;      // 上界：从 100% 起步，不够再扩大
+      var fLow = calcNPV(low, invest, cf, years);
+
+      // 扩大上界，直到两端异号（存在根）或超出合理范围
+      var fHigh = calcNPV(high, invest, cf, years);
+      while (fLow * fHigh > 0 && high < 1e6) {
+        high = high * 2;
+        fHigh = calcNPV(high, invest, cf, years);
+      }
+
+      // 两端同号：不存在 IRR（例如回款为 0 或现金流不足以覆盖投资）
+      if (fLow * fHigh > 0) return null;
+
+      // 二分迭代：最多 200 次，精度足够
+      for (var i = 0; i < 200; i++) {
+        var mid = (low + high) / 2;
+        var fMid = calcNPV(mid, invest, cf, years);
+        if (Math.abs(fMid) < 1e-8) {
+          return mid;
+        }
+        if (fLow * fMid <= 0) {
+          high = mid;
+          fHigh = fMid;
+        } else {
+          low = mid;
+          fLow = fMid;
+        }
+      }
+      return (low + high) / 2;
+    }
+
+    // ---------- 2. 核心计算与渲染 ----------
+    function calculate() {
+      // 输入校验：空值/负数一律按 0 处理，不报错
+      var invest = Math.max(0, FT.toNumber(inputInvest.value, 0));
+      var cf = Math.max(0, FT.toNumber(inputCashflow.value, 0));
+      var years = Math.min(10, Math.max(0, Math.round(FT.toNumber(inputYears.value, 0)))); // 最多 10 年
+
+      var irr = (invest > 0 && cf > 0 && years > 0) ? calcIRR(invest, cf, years) : null;
+
+      // ---------- 渲染 IRR ----------
+      if (irr === null) {
+        outIrr.textContent = '--'; // 无法求解
+      } else {
+        outIrr.textContent = FT.formatPercent(irr * 100); // 转为百分比，保留 2 位小数
+      }
+
+      // ---------- 渲染静态回本年限 ----------
+      if (cf > 0 && invest > 0) {
+        outPayback.textContent = FT.formatMoney(invest / cf);
+      } else {
+        outPayback.textContent = '--'; // 无回款则无法回本
+      }
+
+      // ---------- 渲染现金流明细表 ----------
+      var rate = irr === null ? 0 : irr; // 无解时按 0 折现展示现金流
+      var html = '';
+      // 第 0 期
+      html += '<tr><td>第 0 年（初始投入）</td><td>' + FT.formatMoney(-invest)
+        + '</td><td>1.0000</td><td>' + FT.formatMoney(-invest) + '</td></tr>';
+      for (var t = 1; t <= years; t++) {
+        var factor = Math.pow(1 + rate, t);              // 折现系数分母
+        var present = cf / factor;                       // 折现值
+        html += '<tr><td>第 ' + t + ' 年</td><td>' + FT.formatMoney(cf)
+          + '</td><td>' + factor.toFixed(4) + '</td><td>' + FT.formatMoney(present) + '</td></tr>';
+      }
+      // 合计行
+      var sumCf = -invest + cf * years;                  // 现金流合计（未折现）
+      html += '<tr><td><strong>合计</strong></td><td><strong>' + FT.formatMoney(sumCf)
+        + '</strong></td><td>—</td><td><strong>'
+        + FT.formatMoney(calcNPV(rate, invest, cf, years)) + '</strong></td></tr>';
+      tableBody.innerHTML = html;
+
+      // ---------- 动态提示 ----------
+      if (invest <= 0 || cf <= 0 || years <= 0) {
+        tipNote.textContent = '请填写大于 0 的初始投资金额、每年现金流回款与项目年限（1~10 年）。';
+      } else if (irr === null) {
+        tipNote.textContent = '当前现金流组合下未求得 IRR（可能为每年回款为 0，或累计回款无法覆盖初始投资），请检查输入。';
+      } else if (cf > 0 && invest / cf > years) {
+        tipNote.textContent = '静态回本年限 ' + FT.formatMoney(invest / cf)
+          + ' 年已超过项目年限 ' + years + ' 年，请关注项目周期内的现金回收风险。';
+      } else {
+        tipNote.textContent = 'IRR 为 ' + FT.formatPercent(irr * 100)
+          + '%，可与资金成本或预期收益率对比：高于基准则项目通常具备可行性。';
+      }
+    }
+
+    // ---------- 3. 绑定实时计算：输入即算，无需点按钮 ----------
+    [inputInvest, inputCashflow, inputYears].forEach(function (el) {
+      FT.bindLiveCalc(el, calculate);
+    });
+
+    // ---------- 4. 页面加载后先算一次 ----------
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：仅保存/恢复输入值，不参与计算逻辑（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(document.querySelectorAll('input[type="number"], select'));
+    if (!els.length) return;
+
+    // 保存：输入/选择变化时实时保存
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.id) data[el.id] = el.value;
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    // 页面卸载前兜底保存
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    // 恢复：填充上次数值后派发 input/change 事件，自动触发原有实时计算
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

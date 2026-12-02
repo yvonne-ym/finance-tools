@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){if(location.hostname&&location.hostname!=='crfimc.com'){location.replace('https://crfimc.com'+location.pathname+location.search+location.hash);}})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>目标储蓄计算器_每月存钱金额规划 - XYZ金融工具</title>
+  <meta name="description" content="在线目标储蓄规划工具，输入目标金额、储蓄年限与预期收益率，反推每月需要存入的金额，帮助制定合理的存钱计划。">
+  <meta name="keywords" content="储蓄规划,目标储蓄计算器,每月存多少,年金终值,教育金,养老金测算">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?ddb2a367616507f5d10060abfa0e6fe8";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#invest">理财计算</a>
+        <a href="../index.html#tax">财税计算</a>
+        <a href="../index.html#financing">投融资测算</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <h1>目标储蓄规划器</h1>
+        <p>已知目标金额，反推在给定年限和收益率下，每月需要存入多少钱。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+        <div class="form-grid">
+          <!-- 目标总金额 -->
+          <div class="form-item">
+            <label for="goalAmount">目标总金额</label>
+            <div class="input-wrap">
+              <input type="number" id="goalAmount" value="1000000" min="0" step="10000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">到期希望攒到的总金额</div>
+          </div>
+
+          <!-- 计划储蓄年限 -->
+          <div class="form-item">
+            <label for="years">计划存多少年</label>
+            <div class="input-wrap">
+              <input type="number" id="years" value="10" min="0" max="60" step="1" inputmode="numeric">
+              <span class="unit">年</span>
+            </div>
+            <div class="hint">储蓄计划的持续时间</div>
+          </div>
+
+          <!-- 预期年化收益率 -->
+          <div class="form-item">
+            <label for="annualRate">预期年化收益率</label>
+            <div class="input-wrap">
+              <input type="number" id="annualRate" value="3" min="0" max="100" step="0.1" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint">储蓄/理财的预期年化收益，如 3 表示 3%</div>
+          </div>
+        </div>
+
+        <div class="note">
+          计算公式：<code>月利率 = 年化收益率 ÷ 12 ÷ 100</code>，<code>期数 = 年限 × 12</code>，
+          <code>每月需存金额 = 目标金额 × 月利率 ÷ [(1 + 月利率) ^ 期数 − 1]</code>；
+          收益率为 0 时退化为 <code>目标金额 ÷ 期数</code>。
+        </div>
+      </section>
+
+      <!-- ========== 结果展示区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">计算结果</h2>
+        <div class="result-grid">
+          <div class="result-item primary">
+            <div class="label">每月需存入金额</div>
+            <div class="value"><span id="outMonthlySave">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">累计总投入金额</div>
+            <div class="value"><span id="outTotalInvest">0.00</span><span class="suffix">元</span></div>
+          </div>
+        </div>
+
+        <!-- 收益部分提示（动态文案） -->
+        <div class="note" id="tipNote">请填写目标金额与储蓄年限。</div>
+      </section>
+
+    <!-- ========== 科普说明（结果展示区下方） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">目标储蓄规划说明</h2>
+      <p>目标储蓄是基于复利效应的反向规划，在已知目标储蓄金额、储蓄期限与预期收益率的前提下，反推每月需要固定存入的金额，帮助用户制定清晰的储蓄计划。</p>
+      <p>定期定额储蓄长期坚持可通过复利效应积累可观财富，是实现购房、教育、养老等中长期财务目标的常用规划方式。测算结果为理论值，实际收益受市场利率波动影响。</p>
+    </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-invest">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="compound-calculator.html">
+            <h3>复利定投计算器</h3>
+            <p>每月定投的期末总资产与收益测算</p>
+          </a>
+          <a class="related-card" href="one-time-finance.html">
+            <h3>一次性理财到期收益计算器</h3>
+            <p>按本金、年化收益率与持有天数算到期本息</p>
+          </a>
+          <a class="related-card" href="loan-calculator.html">
+            <h3>贷款月供计算器</h3>
+            <p>等额本息与等额本金月供对比</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
+    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * 目标储蓄规划器 —— 业务逻辑
+   * 结构：取 DOM → 定义计算函数 → 绑定实时计算 → 初始化
+   * 由「目标终值」反推「每期投入」，是年金终值公式的逆运算。
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    // ---------- 1. 获取页面元素 ----------
+    var inputGoal = document.getElementById('goalAmount');   // 目标总金额
+    var inputYears = document.getElementById('years');       // 计划储蓄年限
+    var inputRate = document.getElementById('annualRate');   // 预期年化收益率(%)
+
+    var outMonthlySave = document.getElementById('outMonthlySave'); // 每月需存入金额
+    var outTotalInvest = document.getElementById('outTotalInvest'); // 累计总投入金额
+    var tipNote = document.getElementById('tipNote');               // 动态提示文案
+
+    // ---------- 2. 核心计算 ----------
+    function calculate() {
+      // 输入校验：空值/负数一律按 0 处理，不报错
+      var goal = Math.max(0, FT.toNumber(inputGoal.value, 0));
+      var years = Math.max(0, FT.toNumber(inputYears.value, 0));
+      var annualRate = Math.max(0, FT.toNumber(inputRate.value, 0));
+
+      var periods = Math.round(years * 12);       // 期数（月）
+      var monthlyRate = annualRate / 100 / 12;    // 月利率
+
+      var monthlySave; // 每月需存入金额
+      if (periods <= 0) {
+        monthlySave = 0; // 年限为 0，无法分摊，显示 0
+      } else if (monthlyRate === 0) {
+        monthlySave = goal / periods; // 收益率为 0：等额分摊
+      } else {
+        monthlySave = goal * monthlyRate / (Math.pow(1 + monthlyRate, periods) - 1);
+      }
+
+      var totalInvest = monthlySave * periods; // 累计总投入
+
+      // ---------- 3. 渲染结果 ----------
+      outMonthlySave.textContent = FT.formatMoney(monthlySave);
+      outTotalInvest.textContent = FT.formatMoney(totalInvest);
+
+      // ---------- 4. 动态提示：区分「年限为 0」「收益部分」两种场景 ----------
+      if (periods <= 0) {
+        tipNote.textContent = '请填写大于 0 的储蓄年限，以便计算每月需存入金额。';
+      } else {
+        var profit = goal - totalInvest; // 收益部分 = 目标金额 - 累计投入
+        tipNote.textContent = '累计总投入 ' + FT.formatMoney(totalInvest)
+          + ' 元，其中收益部分约 ' + FT.formatMoney(profit)
+          + ' 元（目标金额 − 累计总投入）。';
+      }
+    }
+
+    // ---------- 5. 绑定实时计算：输入即算，无需点按钮 ----------
+    [inputGoal, inputYears, inputRate].forEach(function (el) {
+      FT.bindLiveCalc(el, calculate);
+    });
+
+    // ---------- 6. 页面加载后先算一次 ----------
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：仅保存/恢复输入值，不参与计算逻辑（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(document.querySelectorAll('input[type="number"], select'));
+    if (!els.length) return;
+
+    // 保存：输入/选择变化时实时保存
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.id) data[el.id] = el.value;
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    // 页面卸载前兜底保存
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    // 恢复：填充上次数值后派发 input/change 事件，自动触发原有实时计算
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

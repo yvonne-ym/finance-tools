@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){if(location.hostname&&location.hostname!=='crfimc.com'){location.replace('https://crfimc.com'+location.pathname+location.search+location.hash);}})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>经营所得个税计算器_个体工商户个税测算 - XYZ金融工具</title>
+  <meta name="description" content="个体工商户经营所得个人所得税计算器，适用五级超额累进税率，输入全年应纳税所得额，快速计算应缴个税与实际税负率。">
+  <meta name="keywords" content="经营所得个税,个体工商户个税,五级超额累进税率,个人独资企业,合伙企业,税负率">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?ddb2a367616507f5d10060abfa0e6fe8";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#invest">理财计算</a>
+        <a href="../index.html#tax">财税计算</a>
+        <a href="../index.html#financing">投融资测算</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <h1>经营所得个税计算器</h1>
+        <p>适用于个体工商户、个人独资企业及合伙企业合伙人的经营所得个税测算（五级超额累进）。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+        <div class="form-grid">
+          <!-- 全年应纳税所得额 -->
+          <div class="form-item">
+            <label for="taxableIncome">全年应纳税所得额</label>
+            <div class="input-wrap">
+              <input type="number" id="taxableIncome" value="200000" min="0" step="10000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">全年收入减除成本、费用及损失后的余额</div>
+          </div>
+        </div>
+
+        <div class="note">
+          计税规则：<code>应纳税额 = 应纳税所得额 × 适用税率 − 速算扣除数</code>，
+          适用五级超额累进税率（5% ~ 35%），<code>实际税负率 = 应纳税额 ÷ 应纳税所得额 × 100%</code>。
+        </div>
+      </section>
+
+      <!-- ========== 结果展示区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">计算结果</h2>
+        <div class="result-grid">
+          <div class="result-item primary">
+            <div class="label">应缴个人所得税金额</div>
+            <div class="value"><span id="outTax">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">实际税负率</div>
+            <div class="value"><span id="outTaxBurden">0.00</span><span class="suffix">%</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">适用税率</div>
+            <div class="value" id="outTaxRate" style="font-size:20px;">—</div>
+          </div>
+          <div class="result-item">
+            <div class="label">税后经营所得</div>
+            <div class="value"><span id="outNetIncome">0.00</span><span class="suffix">元</span></div>
+          </div>
+        </div>
+
+        <!-- 动态提示 -->
+        <div class="note" id="tipNote">请输入全年应纳税所得额。</div>
+      </section>
+
+      <!-- ========== 税率表（便于核对） ========== -->
+      <section class="panel">
+        <h2 class="panel-title">经营所得税率表（五级超额累进）</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>级数</th>
+                <th>全年应纳税所得额(元)</th>
+                <th>税率</th>
+                <th>速算扣除数(元)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>不超过 30,000</td><td>5%</td><td>0</td></tr>
+              <tr><td>2</td><td>30,000 ~ 90,000</td><td>10%</td><td>1,500</td></tr>
+              <tr><td>3</td><td>90,000 ~ 300,000</td><td>20%</td><td>10,500</td></tr>
+              <tr><td>4</td><td>300,000 ~ 500,000</td><td>30%</td><td>40,500</td></tr>
+              <tr><td>5</td><td>超过 500,000</td><td>35%</td><td>65,500</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    <!-- ========== 科普说明（结果展示区下方） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">经营所得个税说明</h2>
+      <p>经营所得个人所得税适用于个体工商户、个人独资企业投资者、合伙企业个人合伙人等经营主体，适用五级超额累进税率。应纳税所得额为年度收入总额减除成本、费用以及损失后的余额。</p>
+      <p>本计算器按年度口径测算，实际应纳税额需结合成本费用列支、税收优惠等因素综合确定，以税务部门核定为准。</p>
+    </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-tax">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="corporate-income-tax.html">
+            <h3>企业所得税简易计算器</h3>
+            <p>小微与一般企业税额测算</p>
+          </a>
+          <a class="related-card" href="vat-simple-calculator.html">
+            <h3>增值税简易测算计算器</h3>
+            <p>含税收入换算不含税与税额</p>
+          </a>
+          <a class="related-card" href="labor-remuneration-tax.html">
+            <h3>劳务报酬个税计算器</h3>
+            <p>按次收入算预扣预缴个税</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
+    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * 经营所得个税计算器 —— 业务逻辑
+   * 结构：税率表 → 取 DOM → 计算函数 → 绑定实时计算 → 初始化
+   * 调整税率只需改 BRACKETS。
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    // ---------- 1. 经营所得五级超额累进税率表 ----------
+    var BRACKETS = [
+      { min: 0,      max: 30000,   taxRate: 0.05, quickDeduction: 0 },
+      { min: 30000,  max: 90000,   taxRate: 0.10, quickDeduction: 1500 },
+      { min: 90000,  max: 300000,  taxRate: 0.20, quickDeduction: 10500 },
+      { min: 300000, max: 500000,  taxRate: 0.30, quickDeduction: 40500 },
+      { min: 500000, max: Infinity, taxRate: 0.35, quickDeduction: 65500 }
+    ];
+
+    /**
+     * 查税率表：返回适用税率与速算扣除数
+     * @param {number} taxable 应纳税所得额（小于 0 按 0 处理）
+     */
+    function getBracket(taxable) {
+      var value = taxable > 0 ? taxable : 0;
+      for (var i = 0; i < BRACKETS.length; i++) {
+        if (value > BRACKETS[i].min && value <= BRACKETS[i].max) {
+          return BRACKETS[i];
+        }
+      }
+      return { taxRate: 0, quickDeduction: 0 };
+    }
+
+    // ---------- 2. 获取页面元素 ----------
+    var inputTaxable = document.getElementById('taxableIncome'); // 全年应纳税所得额
+
+    var outTax = document.getElementById('outTax');             // 应缴个人所得税
+    var outTaxBurden = document.getElementById('outTaxBurden'); // 实际税负率(%)
+    var outTaxRate = document.getElementById('outTaxRate');     // 适用税率（文字）
+    var outNetIncome = document.getElementById('outNetIncome'); // 税后经营所得
+    var tipNote = document.getElementById('tipNote');           // 动态提示
+
+    // ---------- 3. 核心计算 ----------
+    function calculate() {
+      // 输入校验：空值/负数一律按 0 处理，不报错
+      var taxable = Math.max(0, FT.toNumber(inputTaxable.value, 0));
+
+      var bracket = getBracket(taxable);
+      var tax = taxable * bracket.taxRate - bracket.quickDeduction; // 应纳税额
+      if (tax < 0) tax = 0;
+
+      // 实际税负率 = 税额 ÷ 应纳税所得额
+      var taxBurden = taxable > 0 ? tax / taxable * 100 : 0;
+      var netIncome = taxable - tax; // 税后经营所得
+
+      // ---------- 4. 渲染结果（金额 2 位小数，负值自动标红）----------
+      FT.renderNumber(outTax, tax, 'money');
+      FT.renderNumber(outTaxBurden, taxBurden, 'percent');
+      FT.renderNumber(outNetIncome, netIncome, 'money');
+      outTaxRate.textContent = taxable > 0
+        ? (bracket.taxRate * 100).toFixed(0) + '%（速算扣除数 '
+          + FT.formatMoney(bracket.quickDeduction, 0) + ' 元）'
+        : '0%';
+
+      // ---------- 5. 动态提示 ----------
+      if (taxable <= 0) {
+        tipNote.textContent = '请输入大于 0 的全年应纳税所得额。';
+      } else {
+        tipNote.textContent = '结果为按五级超额累进税率测算的年度税额，未考虑减免优惠、专项扣除与已预缴税款，实际以汇算清缴结果为准。';
+      }
+    }
+
+    // ---------- 6. 绑定实时计算：输入即算，无需点按钮 ----------
+    FT.bindLiveCalc(inputTaxable, calculate);
+
+    // ---------- 7. 页面加载后先算一次 ----------
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：仅保存/恢复输入值，不参与计算逻辑（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(document.querySelectorAll('input[type="number"], select'));
+    if (!els.length) return;
+
+    // 保存：输入/选择变化时实时保存
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.id) data[el.id] = el.value;
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    // 页面卸载前兜底保存
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    // 恢复：填充上次数值后派发 input/change 事件，自动触发原有实时计算
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){if(location.hostname&&location.hostname!=='crfimc.com'){location.replace('https://crfimc.com'+location.pathname+location.search+location.hash);}})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>提前还款计算器_缩短年限与减少月供对比 - XYZ金融工具</title>
+  <meta name="description" content="免费在线房贷提前还款计算器，支持等额本息与等额本金，测算提前部分还款后缩短还款年限与减少每月月供两种方案的月供、剩余期限与利息节省。">
+  <meta name="keywords" content="提前还款计算器,房贷提前还款,缩短还款年限,减少月供,等额本息,等额本金,利息节省">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* 单选按钮组：沿用全站输入框的尺寸/圆角/配色（仅本页使用） */
+    .form-item .radio-group {
+      display: flex;
+      gap: 10px;
+    }
+    .form-item .radio-option {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 0;
+      min-width: 0;
+      height: 46px;
+      padding: 0 12px;
+      font-size: 15px;
+      color: var(--color-text);
+      background: #fff;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color var(--transition), background-color var(--transition),
+        color var(--transition), box-shadow var(--transition);
+    }
+    .form-item .radio-option:hover {
+      border-color: var(--color-primary);
+    }
+    .form-item .radio-option input[type="radio"] {
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      margin: 0 8px 0 0;
+      border: none;
+      background: transparent;
+      accent-color: var(--color-primary);
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .form-item .radio-option.is-checked {
+      border-color: var(--color-primary);
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+      font-weight: 600;
+      box-shadow: 0 0 0 3px rgba(43, 87, 154, 0.10);
+    }
+    /* 当前选中的方案高亮（改用 box-shadow，避免边框宽度变化导致布局跳动） */
+    .plan-panel.is-active {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(43, 87, 154, 0.10);
+    }
+    @media (max-width: 768px) {
+      .form-item .radio-option {
+        height: 44px;
+        font-size: 14px;
+      }
+    }
+  </style>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?ddb2a367616507f5d10060abfa0e6fe8";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#invest">理财计算</a>
+        <a href="../index.html#tax">财税计算</a>
+        <a href="../index.html#financing">投融资测算</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <h1>提前还款计算器</h1>
+        <p>支持等额本息与等额本金，对比提前部分还款后「缩短还款年限」与「减少每月月供」两种方案的月供、剩余期限与利息节省。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+        <div class="form-grid">
+          <!-- 原贷款总额 -->
+          <div class="form-item">
+            <label for="loanAmount">原贷款总额</label>
+            <div class="input-wrap">
+              <input type="number" id="loanAmount" value="100" min="0" step="1" inputmode="decimal">
+              <span class="unit">万元</span>
+            </div>
+            <div class="hint">贷款合同中的借款本金</div>
+          </div>
+
+          <!-- 贷款年利率 -->
+          <div class="form-item">
+            <label for="loanRate">贷款年利率</label>
+            <div class="input-wrap">
+              <input type="number" id="loanRate" value="4.2" min="0" max="100" step="0.01" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint">如 4.2 表示年利率 4.2%</div>
+          </div>
+
+          <!-- 原贷款年限 -->
+          <div class="form-item">
+            <label for="loanYears">原贷款年限</label>
+            <div class="input-wrap">
+              <input type="number" id="loanYears" value="30" min="0" max="40" step="1" inputmode="numeric">
+              <span class="unit">年</span>
+            </div>
+            <div class="hint">合同约定的还款总年限</div>
+          </div>
+
+          <!-- 已还款期数 -->
+          <div class="form-item">
+            <label for="paidPeriods">已还款期数</label>
+            <div class="input-wrap">
+              <input type="number" id="paidPeriods" value="24" min="0" step="1" inputmode="numeric">
+              <span class="unit">月</span>
+            </div>
+            <div class="hint">从放款到提前还款日已还的月数</div>
+          </div>
+
+          <!-- 提前还款金额 -->
+          <div class="form-item">
+            <label for="prepayAmount">提前还款金额</label>
+            <div class="input-wrap">
+              <input type="number" id="prepayAmount" value="20" min="0" step="1" inputmode="decimal">
+              <span class="unit">万元</span>
+            </div>
+            <div class="hint">本次计划提前偿还的本金部分</div>
+          </div>
+
+          <!-- 还款方式（单选） -->
+          <div class="form-item">
+            <label>还款方式</label>
+            <div class="radio-group" role="radiogroup" aria-label="还款方式">
+              <label class="radio-option">
+                <input type="radio" name="repaymentMethod" value="ep" checked>
+                <span>等额本息</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="repaymentMethod" value="ei">
+                <span>等额本金</span>
+              </label>
+            </div>
+            <div class="hint">等额本息每月月供相同，等额本金月供逐月递减</div>
+          </div>
+
+          <!-- 提前还款方案（单选） -->
+          <div class="form-item">
+            <label>提前还款方案</label>
+            <div class="radio-group" role="radiogroup" aria-label="提前还款方案">
+              <label class="radio-option">
+                <input type="radio" name="prepayPlan" value="shorten" checked>
+                <span>缩短还款年限</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="prepayPlan" value="reduce">
+                <span>减少月供</span>
+              </label>
+            </div>
+            <div class="hint">两种方案结果同时展示，选中的方案会高亮</div>
+          </div>
+        </div>
+
+        <div class="note">
+          计算口径：<code>月利率 = 年利率 ÷ 12 ÷ 100</code>，<code>期数 = 年限 × 12</code>。<br>
+          ① 等额本息：<code>月供 = 本金 × 月利率 × (1+月利率)^期数 ÷ [(1+月利率)^期数 − 1]</code>，剩余本金按期逐月摊销；<br>
+          ② 等额本金：每月归还本金固定，利息按剩余本金计算；缩短年限方案保持每月归还本金不变，减少月供方案按剩余期限重新均摊本金。
+        </div>
+      </section>
+
+      <!-- ========== 结果一：提前还款前后本金与基准利息 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">提前还款测算</h2>
+        <div class="result-grid">
+          <div class="result-item primary">
+            <div class="label">提前还款前剩余本金</div>
+            <div class="value"><span id="outBalanceBefore">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">提前还款后剩余本金</div>
+            <div class="value"><span id="outBalanceAfter">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">原方案剩余总利息（不提前还款）</div>
+            <div class="value"><span id="outBaseInterest">0.00</span><span class="suffix">元</span></div>
+          </div>
+        </div>
+
+        <div class="note" id="tipNote">请输入贷款信息，测算提前还款后的月供与利息变化。</div>
+      </section>
+
+      <!-- ========== 结果二：缩短还款年限方案 ========== -->
+      <section class="panel plan-panel" id="shortenPanel">
+        <h2 class="panel-title">方案一：缩短还款年限（月供不变）</h2>
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="label" id="shortenMonthlyLabel">新月供</div>
+            <div class="value"><span id="outShortenMonthly">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">剩余还款期数</div>
+            <div class="value"><span id="outShortenPeriods">0</span><span class="suffix">期</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">剩余总利息</div>
+            <div class="value"><span id="outShortenInterest">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">相比原方案节省总利息</div>
+            <div class="value"><span id="outShortenSaving">0.00</span><span class="suffix">元</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 结果三：减少每月月供方案 ========== -->
+      <section class="panel plan-panel" id="reducePanel">
+        <h2 class="panel-title">方案二：减少每月月供（年限不变）</h2>
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="label" id="reduceMonthlyLabel">新月供</div>
+            <div class="value"><span id="outReduceMonthly">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">剩余还款期数</div>
+            <div class="value"><span id="outReducePeriods">0</span><span class="suffix">期</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">剩余总利息</div>
+            <div class="value"><span id="outReduceInterest">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">相比原方案节省总利息</div>
+            <div class="value"><span id="outReduceSaving">0.00</span><span class="suffix">元</span></div>
+          </div>
+        </div>
+      </section>
+
+    <!-- ========== 科普说明（结果展示区下方） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">房贷提前还款的两种方式对比</h2>
+      <p>房贷提前部分还款通常有两种选择：缩短还款年限、保持月供不变，适合还款能力较强、希望尽快结清贷款、节省更多利息的借款人；减少每月月供、保持年限不变，适合希望降低每月还款压力、手头资金紧张的借款人。总体而言，缩短年限的方案节省的总利息更多。提前还款是否划算，需结合贷款利率、投资收益率与个人资金情况综合判断。</p>
+    </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-invest">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="loan-calculator.html">
+            <h3>贷款月供计算器</h3>
+            <p>等额本息与等额本金对比</p>
+          </a>
+          <a class="related-card" href="compound-calculator.html">
+            <h3>复利定投计算器</h3>
+            <p>每月定投的期末总资产测算</p>
+          </a>
+          <a class="related-card" href="saving-goal.html">
+            <h3>目标储蓄规划器</h3>
+            <p>由目标金额反推每月需存入金额</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
+    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * 提前还款计算器（等额本息 / 等额本金）—— 业务逻辑
+   * 结构：取 DOM → 工具函数 → 计算函数 → 绑定实时计算 → 初始化
+   * 说明：利息按剩余本金逐月摊销模拟，最终一期按剩余本金结清。
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    // ---------- 1. 获取页面元素 ----------
+    var inputAmount = document.getElementById('loanAmount');   // 原贷款总额（万元）
+    var inputRate = document.getElementById('loanRate');       // 贷款年利率(%)
+    var inputYears = document.getElementById('loanYears');     // 原贷款年限
+    var inputPaid = document.getElementById('paidPeriods');    // 已还款期数（月）
+    var inputPrepay = document.getElementById('prepayAmount'); // 提前还款金额（万元）
+
+    var planPanels = {
+      shorten: document.getElementById('shortenPanel'),
+      reduce: document.getElementById('reducePanel')
+    };
+    var shortenMonthlyLabel = document.getElementById('shortenMonthlyLabel');
+    var reduceMonthlyLabel = document.getElementById('reduceMonthlyLabel');
+
+    var outBalanceBefore = document.getElementById('outBalanceBefore');
+    var outBalanceAfter = document.getElementById('outBalanceAfter');
+    var outBaseInterest = document.getElementById('outBaseInterest');
+
+    var outShortenMonthly = document.getElementById('outShortenMonthly');
+    var outShortenPeriods = document.getElementById('outShortenPeriods');
+    var outShortenInterest = document.getElementById('outShortenInterest');
+    var outShortenSaving = document.getElementById('outShortenSaving');
+
+    var outReduceMonthly = document.getElementById('outReduceMonthly');
+    var outReducePeriods = document.getElementById('outReducePeriods');
+    var outReduceInterest = document.getElementById('outReduceInterest');
+    var outReduceSaving = document.getElementById('outReduceSaving');
+
+    var tipNote = document.getElementById('tipNote');
+
+    var radioMethods = Array.prototype.slice.call(document.querySelectorAll('input[name="repaymentMethod"]'));
+    var radioPlans = Array.prototype.slice.call(document.querySelectorAll('input[name="prepayPlan"]'));
+
+    // ---------- 2. 工具函数 ----------
+    // 读取单选组当前值（未选中时返回空串）
+    function getRadioValue(nodes) {
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].checked) return nodes[i].value;
+      }
+      return '';
+    }
+
+    // 等额本息月供
+    function equalPaymentMonthly(principal, monthlyRate, periods) {
+      if (periods <= 0 || principal <= 0) return 0;
+      if (monthlyRate === 0) return principal / periods;
+      var pow = Math.pow(1 + monthlyRate, periods);
+      return principal * monthlyRate * pow / (pow - 1);
+    }
+
+    // 已还 paid 期后的剩余本金
+    function remainingPrincipal(principal, monthlyRate, periods, paid, method) {
+      if (paid >= periods) return 0;
+      if (method === 'ei' || monthlyRate === 0) {
+        return principal * (periods - paid) / periods; // 等额本金或零利率
+      }
+      var monthly = equalPaymentMonthly(principal, monthlyRate, periods);
+      var pow = Math.pow(1 + monthlyRate, paid);
+      var balance = principal * pow - monthly * (pow - 1) / monthlyRate;
+      return balance > 0 ? balance : 0;
+    }
+
+    /**
+     * 逐月摊销模拟
+     * @param {number} balance 起始剩余本金
+     * @param {number} monthlyRate 月利率
+     * @param {number} payment 等额本息固定月供（等额本金传 0）
+     * @param {number} principalPerPeriod 等额本金每月固定归还本金（等额本息传 0）
+     * @returns {{periods:number, interest:number}} 剩余期数与累计利息
+     */
+    function simulate(balance, monthlyRate, payment, principalPerPeriod) {
+      var periods = 0;
+      var interestSum = 0;
+      while (balance > 0.005 && periods < 1200) {
+        var interest = balance * monthlyRate;
+        var payPrincipal = payment > 0 ? payment - interest : principalPerPeriod;
+        if (payPrincipal <= 0) break;                       // 月供不足以覆盖利息，终止
+        if (payPrincipal > balance) payPrincipal = balance; // 最后一期结清
+        balance -= payPrincipal;
+        interestSum += interest;
+        periods++;
+      }
+      return { periods: periods, interest: interestSum };
+    }
+
+    // 刷新单选按钮的选中样式
+    function refreshRadioStyles() {
+      Array.prototype.slice.call(document.querySelectorAll('.radio-option')).forEach(function (label) {
+        var input = label.querySelector('input[type="radio"]');
+        label.classList.toggle('is-checked', !!(input && input.checked));
+      });
+    }
+
+    // ---------- 3. 核心计算 ----------
+    function calculate() {
+      var amount = Math.max(0, FT.toNumber(inputAmount.value, 0)) * 10000; // 万元 → 元
+      var annualRate = Math.max(0, FT.toNumber(inputRate.value, 0));
+      var years = Math.max(0, FT.toNumber(inputYears.value, 0));
+      var prepay = Math.max(0, FT.toNumber(inputPrepay.value, 0)) * 10000; // 万元 → 元
+
+      var periods = Math.round(years * 12);                 // 总期数
+      var monthlyRate = annualRate / 100 / 12;              // 月利率
+      var method = getRadioValue(radioMethods) || 'ep';     // 还款方式
+      var chosenPlan = getRadioValue(radioPlans) || 'shorten'; // 选中方案
+      var paid = Math.round(Math.max(0, FT.toNumber(inputPaid.value, 0)));
+
+      // 下拉/单选样式状态
+      refreshRadioStyles();
+      planPanels.shorten.classList.toggle('is-active', chosenPlan === 'shorten');
+      planPanels.reduce.classList.toggle('is-active', chosenPlan === 'reduce');
+
+      // 非法输入：统一清零并给出提示
+      if (periods <= 0 || amount <= 0) {
+        renderZeros();
+        tipNote.textContent = '请填写大于 0 的贷款总额与贷款年限，以便测算提前还款结果。';
+        return;
+      }
+
+      paid = Math.min(paid, periods);
+
+      // ---------- 提前还款前后本金 ----------
+      var balanceBefore = remainingPrincipal(amount, monthlyRate, periods, paid, method);
+      var balanceAfter = Math.max(0, balanceBefore - prepay);
+      var remainingTerm = periods - paid; // 原方案剩余期数
+
+      // ---------- 原方案（不提前还款）剩余总利息 ----------
+      var baseInterest;
+      var originalMonthly = 0;        // 等额本息固定月供
+      var originalPrincipal = 0;      // 等额本金每月归还本金
+      if (method === 'ep') {
+        originalMonthly = equalPaymentMonthly(amount, monthlyRate, periods);
+        baseInterest = simulate(balanceBefore, monthlyRate, originalMonthly, 0).interest;
+      } else {
+        originalPrincipal = amount / periods;
+        baseInterest = simulate(balanceBefore, monthlyRate, 0, originalPrincipal).interest;
+      }
+
+      // ---------- 方案一：缩短还款年限（月供不变） ----------
+      var shortenMonthly = 0, shortenPeriods = 0, shortenInterest = 0;
+      if (balanceAfter <= 0) {
+        shortenMonthly = 0;
+      } else if (method === 'ep') {
+        shortenMonthly = originalMonthly;
+        var simShorten = simulate(balanceAfter, monthlyRate, originalMonthly, 0);
+        shortenPeriods = simShorten.periods;
+        shortenInterest = simShorten.interest;
+      } else {
+        var payPrincipalShorten = Math.min(originalPrincipal, balanceAfter);
+        shortenMonthly = payPrincipalShorten + balanceAfter * monthlyRate;
+        var simShortenEi = simulate(balanceAfter, monthlyRate, 0, originalPrincipal);
+        shortenPeriods = simShortenEi.periods;
+        shortenInterest = simShortenEi.interest;
+      }
+
+      // ---------- 方案二：减少每月月供（年限不变） ----------
+      var reduceMonthly = 0, reducePeriods = 0, reduceInterest = 0;
+      if (balanceAfter <= 0) {
+        reduceMonthly = 0;
+      } else if (method === 'ep') {
+        var newTerm = remainingTerm > 0 ? remainingTerm : 1;
+        reduceMonthly = equalPaymentMonthly(balanceAfter, monthlyRate, newTerm);
+        var simReduce = simulate(balanceAfter, monthlyRate, reduceMonthly, 0);
+        reducePeriods = simReduce.periods;
+        reduceInterest = simReduce.interest;
+      } else {
+        var newTermEi = remainingTerm > 0 ? remainingTerm : 1;
+        var payPrincipalReduce = balanceAfter / newTermEi;
+        reduceMonthly = payPrincipalReduce + balanceAfter * monthlyRate;
+        var simReduceEi = simulate(balanceAfter, monthlyRate, 0, payPrincipalReduce);
+        reducePeriods = simReduceEi.periods;
+        reduceInterest = simReduceEi.interest;
+      }
+
+      // ---------- 节省利息（浮点误差归零） ----------
+      var shortenSaving = baseInterest - shortenInterest;
+      var reduceSaving = baseInterest - reduceInterest;
+      if (shortenSaving < 0.005) shortenSaving = 0;
+      if (reduceSaving < 0.005) reduceSaving = 0;
+
+      // ---------- 4. 渲染结果（金额统一 2 位小数） ----------
+      FT.renderNumber(outBalanceBefore, balanceBefore, 'money');
+      FT.renderNumber(outBalanceAfter, balanceAfter, 'money');
+      FT.renderNumber(outBaseInterest, baseInterest, 'money');
+
+      FT.renderNumber(outShortenMonthly, shortenMonthly, 'money');
+      outShortenPeriods.textContent = FT.formatMoney(shortenPeriods, 0);
+      FT.renderNumber(outShortenInterest, shortenInterest, 'money');
+      FT.renderNumber(outShortenSaving, shortenSaving, 'money');
+
+      FT.renderNumber(outReduceMonthly, reduceMonthly, 'money');
+      outReducePeriods.textContent = FT.formatMoney(reducePeriods, 0);
+      FT.renderNumber(outReduceInterest, reduceInterest, 'money');
+      FT.renderNumber(outReduceSaving, reduceSaving, 'money');
+
+      // 等额本金月供逐月递减，标注为首月月供
+      var isEi = method === 'ei';
+      shortenMonthlyLabel.textContent = isEi ? '新月供（首月）' : '新月供';
+      reduceMonthlyLabel.textContent = isEi ? '新月供（首月）' : '新月供';
+
+      // ---------- 5. 动态提示 ----------
+      if (paid >= periods) {
+        tipNote.textContent = '已还款期数不短于贷款总期数，贷款已结清，无需提前还款测算。';
+      } else if (balanceAfter <= 0) {
+        tipNote.textContent = '提前还款金额已覆盖全部剩余本金，贷款可直接结清，可节省剩余全部利息。';
+      } else if (prepay <= 0) {
+        tipNote.textContent = '当前未填写提前还款金额，两种方案与原还款计划一致。';
+      } else {
+        tipNote.textContent = '当前选择「' + (chosenPlan === 'shorten' ? '缩短还款年限' : '减少每月月供') + '」。'
+          + '缩短年限方案适合还款能力较强、希望尽快结清贷款并节省更多利息的借款人；'
+          + '减少月供方案适合希望降低每月还款压力、手头资金较紧张的借款人。';
+      }
+    }
+
+    // 非法输入时统一清零
+    function renderZeros() {
+      [outBalanceBefore, outBalanceAfter, outBaseInterest,
+        outShortenMonthly, outShortenInterest, outShortenSaving,
+        outReduceMonthly, outReduceInterest, outReduceSaving].forEach(function (el) {
+        FT.renderNumber(el, 0, 'money');
+      });
+      outShortenPeriods.textContent = '0';
+      outReducePeriods.textContent = '0';
+      shortenMonthlyLabel.textContent = '新月供';
+      reduceMonthlyLabel.textContent = '新月供';
+    }
+
+    // ---------- 6. 绑定实时计算：输入/切换即算，无需点按钮 ----------
+    [inputAmount, inputRate, inputYears, inputPaid, inputPrepay]
+      .concat(radioMethods, radioPlans)
+      .forEach(function (el) {
+        FT.bindLiveCalc(el, calculate);
+      });
+
+    // ---------- 7. 页面加载后先算一次 ----------
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：保存/恢复数字输入与单选按钮，恢复后触发原有实时计算（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(
+      document.querySelectorAll('input[type="number"], select, input[type="radio"]')
+    );
+    if (!els.length) return;
+
+    // 保存：数字/下拉按 id，单选按钮按分组 name
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.type === 'radio') {
+          if (!el.name) return;
+          var key = 'radio:' + el.name;
+          if (el.checked) data[key] = el.value;
+          else if (!Object.prototype.hasOwnProperty.call(data, key)) data[key] = '';
+        } else if (el.id) {
+          data[el.id] = el.value;
+        }
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    // 页面卸载前兜底保存
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    // 恢复：填充上次输入值后派发 input/change 事件，自动触发原有实时计算
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.type === 'radio') {
+        var key = 'radio:' + el.name;
+        if (!Object.prototype.hasOwnProperty.call(saved, key)) return;
+        if (saved[key] === el.value) {
+          el.checked = true;
+          restored = true;
+        } else if (saved[key] !== '') {
+          el.checked = false;
+        }
+      } else if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

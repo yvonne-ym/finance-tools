@@ -1,0 +1,877 @@
+/* =============================================================
+ * style.css —— 金融计算工具站 全局统一样式
+ * 主题：现代简约商务风（主色 #2B579A 莫兰迪深蓝 + 浅灰底 + 白卡片）
+ * 说明：所有页面（首页 / 各工具页）共用本文件，新增工具页直接引用即可
+ * ============================================================= */
+
+/* ---------- 1. 全局变量（改这里就能整体换色） ---------- */
+:root {
+  --color-primary: #2B579A;        /* 主色：莫兰迪深蓝 */
+  --color-primary-dark: #1F4380;   /* 主色深：hover 用 */
+  --color-primary-light: #E8F0FE;  /* 主色浅：标签/高亮卡片背景 */
+  --color-bg: #F5F7FA;             /* 页面背景：极浅灰 */
+  --color-card: #ffffff;           /* 卡片/输入区背景（默认纯白） */
+  --color-card-hover: #F0F5FF;     /* 卡片 hover 背景：极浅主题蓝 */
+  --color-text: #1D2129;           /* 主文字 */
+  --color-text-sub: #4E5969;       /* 次级文字（标签说明） */
+  --color-muted: #86909C;          /* 弱化文字（页脚、单位） */
+  --color-border: #E5E7EB;         /* 分隔线 / 输入框边框：浅灰 */
+  --color-success: #2E7D32;        /* 正数收益：莫兰迪绿 */
+  --color-negative: #C62828;       /* 负数/亏损：莫兰迪红 */
+  --color-warn: #b45309;           /* 合规提示强调色 */
+
+  --radius: 10px;                  /* 全局统一圆角 */
+  --space-sm: 8px;                 /* 间距层级：小（标签/卡片内） */
+  --space-md: 14px;                /* 间距层级：中（区块内元素） */
+  --space-lg: 20px;                /* 间距层级：大（卡片/结果之间） */
+  --shadow-soft: 0 2px 8px rgba(29, 33, 41, 0.04);    /* 柔和低透明度阴影 */
+  --shadow-hover: 0 8px 20px rgba(43, 87, 154, 0.10); /* 悬浮阴影（更柔和） */
+  --shadow-nav: 0 1px 6px rgba(29, 33, 41, 0.05);     /* 导航阴影 */
+  --max-width: 1040px;             /* 主体内容最大宽度 */
+  --transition: 0.2s ease;         /* 统一过渡时长 */
+}
+
+/* ---------- 2. 基础重置 ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* 平滑滚动：锚点跳转不再生硬 */
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  /* 让页脚在内容较少时也能贴底 */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: color var(--transition), background-color var(--transition),
+    box-shadow var(--transition), transform var(--transition);
+}
+
+a:hover {
+  color: var(--color-primary-dark);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+/* ---------- 3. 顶部固定导航栏 ---------- */
+.navbar {
+  position: sticky;   /* 固定在顶部，滚动时始终可见 */
+  top: 0;
+  z-index: 100;
+  background: #fff;
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: var(--shadow-nav);
+}
+
+.navbar-inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 32px;                 /* 左右内边距加大，布局更透气 */
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+/* 左侧网站名称 */
+.navbar-brand {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+.navbar-brand:hover {
+  color: var(--color-primary-dark);
+}
+
+/* 右侧分类导航 */
+.navbar-menu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.navbar-menu a {
+  position: relative;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  color: var(--color-text-sub);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* hover：文字变主色 + 底部细线条过渡出现 */
+.navbar-menu a::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-primary);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform var(--transition);
+}
+
+.navbar-menu a:hover {
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.navbar-menu a:hover::after {
+  transform: scaleX(1);
+}
+
+/* 工具页顶部的「返回首页」 */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.back-link:hover {
+  color: var(--color-primary);
+}
+
+/* ---------- 4. 布局容器 ---------- */
+.container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.main {
+  flex: 1 1 auto;         /* 撑开主体，把页脚压到最底部 */
+  padding: 32px 0 64px;   /* 与页脚间距加大 */
+}
+
+/* 首页首屏导语：站点定位说明（宽度与主体对齐，深灰正文，无大标题） */
+.intro {
+  max-width: var(--max-width);
+  margin: 8px 0 28px;
+}
+
+.intro p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.9;
+  color: #3F4756;            /* 深灰正文色 */
+  letter-spacing: 0.2px;
+}
+
+/* 分类区块 */
+.section {
+  margin-bottom: 40px;
+  scroll-margin-top: 88px;   /* 锚点跳转时不被固定导航挡住 */
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 18px;
+  color: var(--color-text);
+}
+
+/* 左侧竖线装饰：加粗 + 主色 */
+.section-title::before {
+  content: "";
+  width: 5px;
+  height: 22px;
+  border-radius: 3px;
+  background: var(--color-primary);
+}
+
+/* ---------- 5. 工具卡片网格 ---------- */
+.card-grid {
+  display: grid;
+  /* 自适应列数：卡片最小 260px，屏幕越宽列数越多 */
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-lg);
+}
+
+.tool-card {
+  display: block;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 24px 22px;                 /* 内边距加大 */
+  box-shadow: var(--shadow-soft);
+  color: var(--color-text);
+  transition: transform var(--transition), box-shadow var(--transition),
+    border-color var(--transition), background-color var(--transition);
+}
+
+/* hover（热门卡与分类卡统一）：极浅主题蓝底 + 轻微上浮 4px + 阴影柔和加深 */
+.tool-card:hover {
+  background: var(--color-card-hover);
+  border-color: var(--color-primary);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-hover);
+}
+
+.tool-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: var(--color-primary);
+}
+
+.tool-card p {
+  margin: 0 0 14px;
+  color: var(--color-text-sub);
+  font-size: 14px;
+}
+
+/* 淡蓝圆角标签 */
+.tool-card .tag {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+/* ===== 首页三大分类标签分色系（仅改颜色，圆角/内边距沿用上面规则） ===== */
+
+/* 理财计算：淡蓝底 + 深蓝字 */
+.section-invest .tool-card .tag {
+  color: #2B579A;
+  background: #E8F0FE;
+}
+
+/* 财税计算：淡绿底 + 深绿字 */
+.section-tax .tool-card .tag {
+  color: #2E7D32;
+  background: #E8F5E9;
+}
+
+/* 投融资测算：淡紫底 + 深紫字 */
+.section-financing .tool-card .tag {
+  color: #6A1B9A;
+  background: #F3E5F5;
+}
+
+/* 首页「热门工具」标签：莫兰迪红系（圆角/内边距/字号沿用 .tag 规则） */
+.hot-section .tool-card .tag {
+  color: #C62828;
+  background: #FDECEC;
+}
+
+/* ===== 分类卡片 hover 分色：默认纯白，仅 hover 变色（继承 .tool-card:hover 的上浮/阴影） ===== */
+
+/* 理财计算：极浅莫兰迪蓝底 + 同色系浅蓝边框 */
+.section-invest .tool-card:hover {
+  background: #F0F5FF;
+  border-color: #C9D8F0;
+}
+
+/* 财税计算：极浅莫兰迪绿底 + 同色系浅绿边框 */
+.section-tax .tool-card:hover {
+  background: #F0F9F0;
+  border-color: #C8E6C9;
+}
+
+/* 投融资测算：极浅莫兰迪紫底 + 同色系浅紫边框 */
+.section-financing .tool-card:hover {
+  background: #F9F0FC;
+  border-color: #E1BEE7;
+}
+
+/* 首页热门工具卡片：hover 边框切换为同色系浅红，与热门红标签呼应 */
+.hot-section .tool-card:hover {
+  border-color: #F5C6C6;
+}
+
+/* ===== 工具页「相关工具推荐」卡片 hover：按页面所属分类同步分色 ===== */
+
+/* 理财类工具页：浅蓝底 + 同色系浅蓝边框 */
+.related-invest .related-card:hover {
+  background: #F0F5FF;
+  border-color: #C9D8F0;
+}
+
+/* 财税类工具页：浅绿底 + 同色系浅绿边框 */
+.related-tax .related-card:hover {
+  background: #F0F9F0;
+  border-color: #C8E6C9;
+}
+
+/* 投融资类工具页：浅紫底 + 同色系浅紫边框 */
+.related-financing .related-card:hover {
+  background: #F9F0FC;
+  border-color: #E1BEE7;
+}
+
+/* ===== 首页「热门工具」快速入口（导航下方、首屏之上） ===== */
+.hot-section {
+  margin-bottom: 28px;
+}
+
+.hot-grid {
+  /* 小卡片横向排列，宽屏固定 4 列 */
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-md);
+}
+
+@media (min-width: 769px) {
+  .hot-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.hot-card {
+  padding: 18px 16px;            /* 比普通工具卡更紧凑 */
+}
+
+.hot-card h3 {
+  font-size: 15px;
+  margin-bottom: var(--space-sm);
+}
+
+.hot-card p {
+  margin: 0 0 var(--space-sm);
+  font-size: 13px;
+}
+
+/* ===== 工具页「相关工具推荐」模块 ===== */
+.related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-md);
+}
+
+.related-card {
+  display: block;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-soft);
+  transition: transform var(--transition), box-shadow var(--transition),
+    border-color var(--transition), background-color var(--transition);
+}
+
+/* 与首页卡片一致：hover 上浮 4px + 阴影柔和加深 + 极浅主题蓝底 */
+.related-card:hover {
+  background: var(--color-card-hover);
+  border-color: var(--color-primary);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-hover);
+}
+
+.related-card h3 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--color-primary);
+}
+
+.related-card p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* ---------- 6. 工具页通用结构 ---------- */
+.tool-header {
+  margin-bottom: 24px;
+}
+
+.tool-header h1 {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 14px 0 8px;
+}
+
+.tool-header p {
+  margin: 0;
+  color: var(--color-text-sub);
+  font-size: 14px;
+}
+
+.panel {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 26px 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-soft);
+}
+
+.panel-title {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* ---------- 7. 表单输入区 ---------- */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px 22px;
+}
+
+.form-item label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;              /* 标签字重提升 */
+  color: var(--color-text-sub);
+  margin-bottom: 10px;           /* 与输入框间距拉开 */
+}
+
+.form-item .input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.form-item input,
+.form-item select {
+  width: 100%;
+  height: 46px;                  /* 输入框高度加大 */
+  padding: 0 14px;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.form-item select {
+  cursor: pointer;
+}
+
+/* focus：边框变主色 + 轻微外发光 */
+.form-item input:focus,
+.form-item select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(43, 87, 154, 0.15);
+}
+
+/* 输入框右侧单位（元 / % / 年 …）
+   定位在右侧箭头(spinner)左侧：数字 → 单位 → 箭头，互不重叠 */
+.form-item .unit {
+  position: absolute;
+  right: 26px;                    /* 预留右侧约 18-25px 给原生上下箭头 */
+  top: 50%;
+  transform: translateY(-50%);    /* 垂直居中 */
+  font-size: 13px;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+/* 带单位的数字输入框：加大右内边距，为「单位文字 + 原生箭头」留出空间 */
+.form-item .input-wrap input[type="number"] {
+  padding-right: 50px;
+}
+
+.form-item .hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* ---------- 8. 结果展示区 ---------- */
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-lg);
+}
+
+.result-item {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+  padding: 20px 18px;
+}
+
+.result-item .label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-sub);
+  margin-bottom: 8px;
+}
+
+/* 数值：字号放大 1.2 倍 + 加粗 + 正数莫兰迪绿 */
+.result-item .value {
+  font-size: 29px;
+  font-weight: 700;
+  color: var(--color-success);
+  line-height: 1.3;
+  word-break: break-all;
+}
+
+.result-item .value .suffix {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-muted);
+  margin-left: 4px;
+}
+
+/* 核心结果：淡蓝底 + 主色高亮 */
+.result-item.primary {
+  background: var(--color-primary-light);
+  border-color: rgba(43, 87, 154, 0.20);
+}
+
+/* 核心结果：字号最大 + 主题色高亮 */
+.result-item.primary .value {
+  color: var(--color-primary);
+  font-size: 34px;
+}
+
+/* 负数/亏损：红色（放在常规规则之后，确保优先级） */
+.result-item .value.is-negative,
+.result-item.primary .value.is-negative,
+table.data-table td.is-negative {
+  color: var(--color-negative);
+}
+
+/* 明细表格 */
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+table.data-table th,
+table.data-table td {
+  padding: 10px 14px;
+  text-align: right;
+  border-bottom: 1px solid var(--color-border);
+}
+
+table.data-table th {
+  background: #F7F9FC;
+  color: var(--color-text-sub);
+  font-weight: 600;
+  text-align: right;
+}
+
+table.data-table th:first-child,
+table.data-table td:first-child {
+  text-align: left;
+}
+
+table.data-table tbody tr {
+  transition: background-color var(--transition);
+}
+
+table.data-table tbody tr:hover {
+  background: var(--color-primary-light);
+}
+
+/* 备注/说明文字 */
+.note {
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--color-text-sub);
+  background: #F7F9FC;
+  border-left: 3px solid var(--color-primary);
+  padding: 12px 16px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.note code {
+  background: #EDF1F7;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+/* 科普说明区（结果展示区下方） */
+.edu-panel p {
+  font-size: 14px;
+  line-height: 1.9;
+  color: var(--color-text-sub);
+}
+
+.edu-panel p + p {
+  margin-top: 14px;
+}
+
+/* ---------- 9. 底部合规声明（所有页面强制显示） ---------- */
+.footer {
+  background: #fff;
+  border-top: 1px solid var(--color-border);
+  padding: 28px 0 36px;
+}
+
+.compliance {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 14px 24px;
+  font-size: 13px;
+  line-height: 1.8;
+  text-align: center;            /* 居中显示 */
+  color: var(--color-text-sub);
+  background: #FFFDF5;
+  border: 1px solid #F7E3A1;
+  border-radius: var(--radius);
+}
+
+.compliance strong {
+  color: var(--color-warn);
+}
+
+.footer-copy {
+  max-width: var(--max-width);
+  margin: 16px auto 0;
+  padding: 0 24px;
+  font-size: 12px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+/* 页脚联系邮箱 */
+.footer-email {
+  max-width: var(--max-width);
+  margin: 16px auto 0;
+  padding: 0 24px;
+  font-size: 12px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.footer-email a {
+  color: var(--color-muted);
+  text-decoration: none;
+  transition: color var(--transition);
+}
+
+.footer-email a:hover {
+  color: #6F7B89;
+}
+
+/* ---------- 10. 404 页面 ---------- */
+.error-page {
+  text-align: center;
+  padding: 56px 24px 64px;
+}
+
+/* 站点 logo：与导航主色一致的圆角徽标 */
+.error-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.error-code {
+  margin: 0;
+  font-size: 76px;
+  font-weight: 700;
+  line-height: 1;
+  color: #C9D8F0;
+}
+
+.error-title {
+  margin: 14px 0 10px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.error-desc {
+  margin: 0 auto 28px;
+  max-width: 460px;
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+/* 主按钮：主色实心 + hover 上浮（复用全局过渡变量） */
+.btn-primary {
+  display: inline-block;
+  padding: 12px 34px;
+  border-radius: var(--radius);
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: var(--shadow-soft);
+  transition: background-color var(--transition), box-shadow var(--transition),
+    transform var(--transition);
+}
+
+.btn-primary:hover {
+  background: var(--color-primary-dark);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+
+/* ---------- 11. 移动端适配（768px 以下） ---------- */
+@media (max-width: 768px) {
+  /* 导航栏内边距缩小 */
+  .navbar-inner {
+    height: auto;
+    padding: 12px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .navbar-brand {
+    font-size: 18px;
+  }
+
+  .navbar-menu {
+    gap: 4px;
+  }
+
+  .navbar-menu a {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  .navbar-menu a::after {
+    left: 10px;
+    right: 10px;
+  }
+
+  .container {
+    padding: 0 16px;
+  }
+
+  .main {
+    padding: 20px 0 40px;
+  }
+
+  .intro {
+    margin: 4px 0 20px;
+  }
+
+  .intro p {
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .section-title {
+    font-size: 18px;
+  }
+
+  /* 卡片单列：工具卡 / 热门卡 / 相关推荐卡 */
+  .card-grid,
+  .hot-grid,
+  .related-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-md);
+  }
+
+  .tool-card {
+    padding: 20px 18px;
+  }
+
+  /* 输入项单列、输入框全宽 */
+  .form-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .form-item input,
+  .form-item select {
+    width: 100%;
+  }
+
+  .panel {
+    padding: 20px 16px;
+  }
+
+  .tool-header h1 {
+    font-size: 20px;
+  }
+
+  /* 结果数值字号自适应缩小 */
+  .result-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .result-item .value {
+    font-size: 22px;
+  }
+
+  .result-item.primary .value {
+    font-size: 26px;
+  }
+
+  /* 404 页面：窄屏收紧留白、缩小 404 字号 */
+  .error-page {
+    padding: 40px 16px 48px;
+  }
+
+  .error-code {
+    font-size: 60px;
+  }
+
+  .error-title {
+    font-size: 20px;
+  }
+
+  .footer {
+    padding: 22px 0 28px;
+  }
+}
