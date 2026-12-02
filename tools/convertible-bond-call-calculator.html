@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>可转债强赎价格测算器_强赎触发价与风险 - XYZ金融工具</title>
   <meta name="description" content="免费在线可转债强赎价格测算器，按转股价与强赎触发比例测算正股强赎触发价，并计算当前股价距离强赎价的涨幅，评估强赎风险。">
+  <link rel="canonical" href="https://crfimc.com/tools/convertible-bond-call-calculator.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "可转债强赎价格测算器",
+        "description": "免费在线可转债强赎价格测算器，按转股价与强赎触发比例测算正股强赎触发价，并计算当前股价距离强赎价的涨幅，评估强赎风险。",
+        "url": "https://crfimc.com/tools/convertible-bond-call-calculator.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "可转债强制赎回是什么意思？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "强制赎回是可转债的风险条款，满足触发条件后，上市公司有权按面值加少量利息赎回未转股的可转债。若投资者以高溢价买入，遭遇强赎可能产生大幅亏损。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "强赎触发条件是什么？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "通常约定转股期内，正股连续若干个交易日收盘价不低于当期转股价的130%，即可触发强赎。具体天数、比例以可转债募集说明书为准，不同标的略有差异。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "触发强赎就一定会赎回吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不一定。满足触发条件后，是否执行强赎由上市公司决定，公司会发布公告明确是否赎回。即便公告强赎，也会预留一段时间供投资者转股或卖出。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="可转债强赎,强制赎回,强赎触发价,转股价,130%条款,可转债风险">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -27,8 +81,9 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">房贷理财</a>
         <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
         <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
@@ -39,7 +94,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#financing">投资测算</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">可转债强赎价格测算器</span>
+        </nav>
         <h1>可转债强赎价格测算器</h1>
         <p>根据转股价与强赎触发比例，测算正股触发强制赎回的价格，评估可转债强赎风险。</p>
       </div>
@@ -103,27 +164,44 @@ var _hmt = _hmt || [];
         </div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">可转债强制赎回条款说明</h2>
       <p>强制赎回是可转债的核心风险条款之一。通常约定，在转股期内，公司股票连续若干个交易日的收盘价不低于当期转股价格的一定比例（常见为130%）时，上市公司有权按债券面值加应计利息赎回全部或部分未转股的可转债。投资者需关注强赎风险，避免高价买入后遭遇强制赎回造成损失。</p>
     </section>
 
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：可转债强制赎回是什么意思？</strong><br>答：强制赎回是可转债的风险条款，满足触发条件后，上市公司有权按面值加少量利息赎回未转股的可转债。若投资者以高溢价买入，遭遇强赎可能产生大幅亏损。</p>
+      <p><strong>问：强赎触发条件是什么？</strong><br>答：通常约定转股期内，正股连续若干个交易日收盘价不低于当期转股价的130%，即可触发强赎。具体天数、比例以可转债募集说明书为准，不同标的略有差异。</p>
+      <p><strong>问：触发强赎就一定会赎回吗？</strong><br>答：不一定。满足触发条件后，是否执行强赎由上市公司决定，公司会发布公告明确是否赎回。即便公告强赎，也会预留一段时间供投资者转股或卖出。</p>
+    </section>
+
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
       <section class="panel related-financing">
         <h2 class="panel-title">相关工具推荐</h2>
         <div class="related-grid">
-          <a class="related-card" href="convertible-bond-value.html">
-            <h3>可转债转股价值计算器</h3>
-            <p>算转股价值与转股溢价率</p>
-          </a>
-          <a class="related-card" href="convertible-bond-yield.html">
-            <h3>可转债到期保本收益计算器</h3>
-            <p>持有到期的本息合计与年化收益率</p>
-          </a>
           <a class="related-card" href="irr-calculator.html">
             <h3>IRR 内部收益率计算器</h3>
-            <p>迭代求解项目年化内部收益率</p>
+            <p>按初始投资与每年现金流回款，迭代求解项目年化内部收益率与静态回本年限。</p>
+          </a>
+          <a class="related-card" href="npv-calculator.html">
+            <h3>NPV 净现值计算器</h3>
+            <p>输入初始投资、折现率与第 1~10 年现金流，计算项目净现值与累计现金流总额。</p>
+          </a>
+          <a class="related-card" href="payback-period-calculator.html">
+            <h3>静态投资回收期测算器</h3>
+            <p>逐年累计净现金流，定位由负转正的年份，测算项目回本周期与期末累计现金流。</p>
+          </a>
+          <a class="related-card" href="break-even-calculator.html">
+            <h3>盈亏平衡点测算器</h3>
+            <p>按固定成本与单品售价、变动成本，测算保本销量、保本销售额与边际贡献率。</p>
           </a>
         </div>
       </section>
@@ -137,7 +215,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 

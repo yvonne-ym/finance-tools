@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>目标储蓄计算器_每月存钱金额规划 - XYZ金融工具</title>
   <meta name="description" content="在线目标储蓄规划工具，输入目标金额、储蓄年限与预期收益率，反推每月需要存入的金额，帮助制定合理的存钱计划。">
+  <link rel="canonical" href="https://crfimc.com/tools/saving-goal.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "目标储蓄规划器",
+        "description": "在线目标储蓄规划工具，输入目标金额、储蓄年限与预期收益率，反推每月需要存入的金额，帮助制定合理的存钱计划。",
+        "url": "https://crfimc.com/tools/saving-goal.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "目标储蓄和定投有什么区别？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "目标储蓄是反向规划，已知目标金额反推每月储蓄额，偏向储蓄保本场景；定投通常指向基金等权益类产品，带有投资增值属性，收益有波动。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "储蓄目标定多少比较合理？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "通常建议先预留3-6个月生活费作为应急储蓄，再根据购房、教育、养老等中长期目标设定对应储蓄计划，每月储蓄额建议不超过月收入的30%。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "按月储蓄和按年储蓄收益差多少？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "按月复利储蓄的收益略高于按年储蓄，因为每月存入的资金可以更早产生利息，复利效应下长期会有一定收益差距。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="储蓄规划,目标储蓄计算器,每月存多少,年金终值,教育金,养老金测算">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -27,9 +81,10 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">理财计算</a>
-        <a href="../index.html#tax">财税计算</a>
-        <a href="../index.html#financing">投融资测算</a>
+        <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
+        <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
   </header>
@@ -39,7 +94,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#invest">房贷理财</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">目标储蓄规划器</span>
+        </nav>
         <h1>目标储蓄规划器</h1>
         <p>已知目标金额，反推在给定年限和收益率下，每月需要存入多少钱。</p>
       </div>
@@ -104,6 +165,11 @@ var _hmt = _hmt || [];
         <div class="note" id="tipNote">请填写目标金额与储蓄年限。</div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">目标储蓄规划说明</h2>
@@ -111,21 +177,33 @@ var _hmt = _hmt || [];
       <p>定期定额储蓄长期坚持可通过复利效应积累可观财富，是实现购房、教育、养老等中长期财务目标的常用规划方式。测算结果为理论值，实际收益受市场利率波动影响。</p>
     </section>
 
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：目标储蓄和定投有什么区别？</strong><br>答：目标储蓄是反向规划，已知目标金额反推每月储蓄额，偏向储蓄保本场景；定投通常指向基金等权益类产品，带有投资增值属性，收益有波动。</p>
+      <p><strong>问：储蓄目标定多少比较合理？</strong><br>答：通常建议先预留3-6个月生活费作为应急储蓄，再根据购房、教育、养老等中长期目标设定对应储蓄计划，每月储蓄额建议不超过月收入的30%。</p>
+      <p><strong>问：按月储蓄和按年储蓄收益差多少？</strong><br>答：按月复利储蓄的收益略高于按年储蓄，因为每月存入的资金可以更早产生利息，复利效应下长期会有一定收益差距。</p>
+    </section>
+
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
       <section class="panel related-invest">
         <h2 class="panel-title">相关工具推荐</h2>
         <div class="related-grid">
-          <a class="related-card" href="compound-calculator.html">
-            <h3>复利定投计算器</h3>
-            <p>每月定投的期末总资产与收益测算</p>
+          <a class="related-card" href="fund-profit-calculator.html">
+            <h3>基金持仓盈亏计算器</h3>
+            <p>按成本净值与当前净值测算持仓总成本、当前市值、浮动盈亏与盈亏比例。</p>
           </a>
-          <a class="related-card" href="one-time-finance.html">
-            <h3>一次性理财到期收益计算器</h3>
-            <p>按本金、年化收益率与持有天数算到期本息</p>
+          <a class="related-card" href="dividend-yield-calculator.html">
+            <h3>股息率与分红再投资计算器</h3>
+            <p>测算股息率与分红再投复利收益</p>
           </a>
           <a class="related-card" href="loan-calculator.html">
             <h3>贷款月供计算器</h3>
-            <p>等额本息与等额本金月供对比</p>
+            <p>等额本息与等额本金对比：月供、首月月供、每月递减金额、总利息及利息差额。</p>
+          </a>
+          <a class="related-card" href="loan-prepayment-calculator.html">
+            <h3>提前还款计算器</h3>
+            <p>缩短年限与减少月供两种方案对比</p>
           </a>
         </div>
       </section>
@@ -139,7 +217,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 

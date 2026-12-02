@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>股息率与分红再投资计算器_股息复利收益测算 - XYZ金融工具</title>
   <meta name="description" content="免费在线股息率计算器，按当前股价与每股年度现金分红测算静态股息率，并模拟分红再投资下的持股增长、期末总市值与长期复利总收益。">
+  <link rel="canonical" href="https://crfimc.com/tools/dividend-yield-calculator.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "股息率与分红再投资计算器",
+        "description": "免费在线股息率计算器，按当前股价与每股年度现金分红测算静态股息率，并模拟分红再投资下的持股增长、期末总市值与长期复利总收益。",
+        "url": "https://crfimc.com/tools/dividend-yield-calculator.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "股息率越高的股票越值得买吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不一定。高股息率可能是股价下跌导致的，需结合公司盈利稳定性、分红持续性、行业周期综合判断，避免陷入高股息陷阱。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "分红再投资和现金分红哪个好？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "长期投资选择分红再投资可享受复利效应，持股数量逐年增加，收益更高；如果需要现金流则选择现金分红。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "股息率是按买入价还是现价算？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "市场通常说的股息率按当前股价计算，是动态变化的；投资者的实际股息收益率按买入成本计算，持有期内分红稳定的话，成本股息率是固定的。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="股息率计算器,分红再投资,股息复利,股票分红,持股数量,总收益率">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -27,9 +81,10 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">理财计算</a>
-        <a href="../index.html#tax">财税计算</a>
-        <a href="../index.html#financing">投融资测算</a>
+        <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
+        <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
   </header>
@@ -39,7 +94,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#invest">房贷理财</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">股息率与分红再投资计算器</span>
+        </nav>
         <h1>股息率与分红再投资计算器</h1>
         <p>按当前股价与每股分红测算静态股息率，并模拟分红再投资下的持股增长与长期复利收益。</p>
       </div>
@@ -144,27 +205,44 @@ var _hmt = _hmt || [];
         </div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">股息率与分红再投资的复利效应</h2>
       <p>股息率是每股现金分红与股价的比值，是衡量高分红标的收益水平的核心指标。分红再投资是将每年收到的现金分红继续买入对应标的，使持股数量逐年增加，下一年分红按新股数计算，长期可产生显著的复利效应。本计算器为理论测算工具，不考虑交易费用、税费与股价波动，实际收益以市场为准，投资有风险。</p>
     </section>
 
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：股息率越高的股票越值得买吗？</strong><br>答：不一定。高股息率可能是股价下跌导致的，需结合公司盈利稳定性、分红持续性、行业周期综合判断，避免陷入高股息陷阱。</p>
+      <p><strong>问：分红再投资和现金分红哪个好？</strong><br>答：长期投资选择分红再投资可享受复利效应，持股数量逐年增加，收益更高；如果需要现金流则选择现金分红。</p>
+      <p><strong>问：股息率是按买入价还是现价算？</strong><br>答：市场通常说的股息率按当前股价计算，是动态变化的；投资者的实际股息收益率按买入成本计算，持有期内分红稳定的话，成本股息率是固定的。</p>
+    </section>
+
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
       <section class="panel related-invest">
         <h2 class="panel-title">相关工具推荐</h2>
         <div class="related-grid">
-          <a class="related-card" href="compound-calculator.html">
-            <h3>复利定投计算器</h3>
-            <p>每月定投的期末总资产与收益测算</p>
+          <a class="related-card" href="loan-calculator.html">
+            <h3>贷款月供计算器</h3>
+            <p>等额本息与等额本金对比：月供、首月月供、每月递减金额、总利息及利息差额。</p>
           </a>
-          <a class="related-card" href="fund-profit-calculator.html">
-            <h3>基金持仓盈亏计算器</h3>
-            <p>按成本净值与当前净值测算浮动盈亏</p>
+          <a class="related-card" href="loan-prepayment-calculator.html">
+            <h3>提前还款计算器</h3>
+            <p>缩短年限与减少月供两种方案对比</p>
           </a>
-          <a class="related-card" href="convertible-bond-yield.html">
-            <h3>可转债到期保本收益计算器</h3>
-            <p>持有到期的本息合计与年化收益率</p>
+          <a class="related-card" href="housing-fund-loan-calculator.html">
+            <h3>公积金贷款计算器</h3>
+            <p>公积金贷款月供与总利息测算</p>
+          </a>
+          <a class="related-card" href="lpr-calculator.html">
+            <h3>房贷LPR利率换算计算器</h3>
+            <p>LPR加点算实际利率与月供</p>
           </a>
         </div>
       </section>
@@ -178,7 +256,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 

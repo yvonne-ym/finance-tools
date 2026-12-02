@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>房屋出租税费计算器_个人房东租金个税测算 - XYZ金融工具</title>
   <meta name="description" content="个人房屋出租综合税费计算器，支持住房与非住房两种类型，自动计算增值税、房产税、个税，测算每月综合税费与税后到手租金。">
+  <link rel="canonical" href="https://crfimc.com/tools/rental-tax-calculator.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "房屋租金税费计算器",
+        "description": "个人房屋出租综合税费计算器，支持住房与非住房两种类型，自动计算增值税、房产税、个税，测算每月综合税费与税后到手租金。",
+        "url": "https://crfimc.com/tools/rental-tax-calculator.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "个人出租住房要交哪些税？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "个人出租住房涉及增值税、城市维护建设税及附加、房产税、个人所得税等税种。现行政策针对住房租赁设有多项减免优惠，实际综合税负远低于法定税率。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "月租金多少可以免增值税？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "个人采取一次性收取租金形式出租住房取得的租金收入，可在对应租赁期内平均分摊，分摊后月租金收入不超过10万元、且开具普通发票的，可享受免征增值税政策。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "出租住房和非住房税费有什么区别？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "出租住房可享受房产税减按4%征收、个税减按10%征收、增值税减按1.5%征收等优惠；出租商业用房等非住房，房产税按12%征收、个税按20%征收，整体税负更高。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="房屋租金税费,个人出租住房,房租个税,房产税,增值税1.5%,租赁税费计算器,税后到手租金">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -27,9 +81,10 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">理财计算</a>
-        <a href="../index.html#tax">财税计算</a>
-        <a href="../index.html#financing">投融资测算</a>
+        <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
+        <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
   </header>
@@ -39,7 +94,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#tax">个税社保</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">房屋租金税费计算器</span>
+        </nav>
         <h1>房屋租金税费计算器</h1>
         <p>个人房东出租房屋的综合税费测算：增值税、房产税、个人所得税一次算清。</p>
       </div>
@@ -139,6 +200,11 @@ var _hmt = _hmt || [];
         <div class="note" id="tipNote">请输入月租金收入并选择出租类型。</div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">个人出租住房税费说明</h2>
@@ -147,21 +213,34 @@ var _hmt = _hmt || [];
       <p>各地税费征收细则与减免政策存在差异，本计算器为通用口径测算，实际应缴税费以当地税务部门核定为准。</p>
     </section>
 
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：个人出租住房要交哪些税？</strong><br>答：个人出租住房涉及增值税、城市维护建设税及附加、房产税、个人所得税等税种。现行政策针对住房租赁设有多项减免优惠，实际综合税负远低于法定税率。</p>
+      <p><strong>问：月租金多少可以免增值税？</strong><br>答：个人采取一次性收取租金形式出租住房取得的租金收入，可在对应租赁期内平均分摊，分摊后月租金收入不超过10万元、且开具普通发票的，可享受免征增值税政策。</p>
+      <p><strong>问：出租住房和非住房税费有什么区别？</strong><br>答：出租住房可享受房产税减按4%征收、个税减按10%征收、增值税减按1.5%征收等优惠；出租商业用房等非住房，房产税按12%征收、个税按20%征收，整体税负更高。</p>
+      <p>以上问答内容仅供参考，具体政策口径与办理要求以当地税务、社保等官方部门的规定为准。</p>
+    </section>
+
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
       <section class="panel related-tax">
         <h2 class="panel-title">相关工具推荐</h2>
         <div class="related-grid">
+          <a class="related-card" href="severance-pay-tax-calculator.html">
+            <h3>离职补偿金个税计算器</h3>
+            <p>一次性经济补偿金个税测算</p>
+          </a>
           <a class="related-card" href="salary-tax.html">
-            <h3>工资个税计算器</h3>
-            <p>累计预扣法算每月到手工资</p>
+            <h3>个人工资个税计算器</h3>
+            <p>按累计预扣法计算工资薪金个人所得税，支持五险一金与专项附加扣除，输出每月到手工资。</p>
           </a>
-          <a class="related-card" href="labor-remuneration-tax.html">
-            <h3>劳务报酬个税计算器</h3>
-            <p>按次收入算预扣预缴个税</p>
+          <a class="related-card" href="social-security-calculator.html">
+            <h3>五险一金计算器</h3>
+            <p>测算个人五险一金缴费明细与税前扣除额</p>
           </a>
-          <a class="related-card" href="business-income-tax.html">
-            <h3>经营所得个税计算器</h3>
-            <p>五级超额累进税率算经营所得个税</p>
+          <a class="related-card" href="year-end-bonus-tax.html">
+            <h3>年终奖个税对比计算器</h3>
+            <p>同时测算单独计税与合并计税的个税，给出两者差额并推荐更划算的方式。</p>
           </a>
         </div>
       </section>
@@ -175,7 +254,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 

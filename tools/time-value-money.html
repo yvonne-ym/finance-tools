@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>货币时间价值计算器_复利现值终值换算 - XYZ金融工具</title>
   <meta name="description" content="货币时间价值在线换算工具，支持复利终值与复利现值两种计算模式，输入本金、利率与年限，完成资金的时间价值换算。">
+  <link rel="canonical" href="https://crfimc.com/tools/time-value-money.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "货币时间价值计算器",
+        "description": "货币时间价值在线换算工具，支持复利终值与复利现值两种计算模式，输入本金、利率与年限，完成资金的时间价值换算。",
+        "url": "https://crfimc.com/tools/time-value-money.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "终值和现值分别是什么？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "终值是当前一笔资金按复利计算，在未来某一时点的本息总额；现值是未来一笔资金按折现率折算到当前的价值。两者是货币时间价值的双向换算。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "折现率和收益率是一回事吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "计算终值时用的是收益率，计算现值时用的是折现率，本质都是资金的时间成本比率，角度不同。折现率通常参考机会成本、市场利率、预期收益率设定。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "货币时间价值有什么实际用处？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "是所有财务决策的基础，理财规划、项目投资、保险产品对比、养老金测算等场景都需要通过终值现值换算，才能真实对比不同时间点的资金价值。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="货币时间价值,复利终值,复利现值,FV,PV,折现率,现值换算,年金">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -27,9 +81,10 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">理财计算</a>
-        <a href="../index.html#tax">财税计算</a>
-        <a href="../index.html#financing">投融资测算</a>
+        <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
+        <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
   </header>
@@ -39,7 +94,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#financing">投资测算</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">货币时间价值计算器</span>
+        </nav>
         <h1>货币时间价值计算器</h1>
         <p>支持「算终值」与「算现值」两种模式切换，快速完成复利终值与复利现值的换算。</p>
       </div>
@@ -162,6 +223,11 @@ var _hmt = _hmt || [];
         <div class="note" id="tipNote">请选择计算模式并填写对应参数。</div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">货币时间价值说明</h2>
@@ -169,21 +235,33 @@ var _hmt = _hmt || [];
       <p>终值是当前资金按复利计算在未来某一时点的价值；现值是未来资金按折现率折算到当前的价值。本计算器支持终值与现值双向换算，适用于理财规划、项目评估等多种财务场景。</p>
     </section>
 
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：终值和现值分别是什么？</strong><br>答：终值是当前一笔资金按复利计算，在未来某一时点的本息总额；现值是未来一笔资金按折现率折算到当前的价值。两者是货币时间价值的双向换算。</p>
+      <p><strong>问：折现率和收益率是一回事吗？</strong><br>答：计算终值时用的是收益率，计算现值时用的是折现率，本质都是资金的时间成本比率，角度不同。折现率通常参考机会成本、市场利率、预期收益率设定。</p>
+      <p><strong>问：货币时间价值有什么实际用处？</strong><br>答：是所有财务决策的基础，理财规划、项目投资、保险产品对比、养老金测算等场景都需要通过终值现值换算，才能真实对比不同时间点的资金价值。</p>
+    </section>
+
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
       <section class="panel related-financing">
         <h2 class="panel-title">相关工具推荐</h2>
         <div class="related-grid">
+          <a class="related-card" href="convertible-bond-value.html">
+            <h3>可转债转股价值计算器</h3>
+            <p>计算可转债的转股价值与转股溢价率，判断相对正股的估值高低。</p>
+          </a>
+          <a class="related-card" href="convertible-bond-yield.html">
+            <h3>可转债到期保本收益计算器</h3>
+            <p>按票面利率与到期赎回价测算持有到期的总利息、本息合计与到期年化收益率。</p>
+          </a>
+          <a class="related-card" href="convertible-bond-call-calculator.html">
+            <h3>可转债强赎价格测算器</h3>
+            <p>测算正股强赎触发价与风险</p>
+          </a>
           <a class="related-card" href="irr-calculator.html">
             <h3>IRR 内部收益率计算器</h3>
-            <p>迭代求解项目年化内部收益率</p>
-          </a>
-          <a class="related-card" href="npv-calculator.html">
-            <h3>NPV 净现值计算器</h3>
-            <p>按折现率算项目净现值</p>
-          </a>
-          <a class="related-card" href="payback-period-calculator.html">
-            <h3>静态投资回收期测算器</h3>
-            <p>逐年累计现金流算回本周期</p>
+            <p>按初始投资与每年现金流回款，迭代求解项目年化内部收益率与静态回本年限。</p>
           </a>
         </div>
       </section>
@@ -197,7 +275,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 

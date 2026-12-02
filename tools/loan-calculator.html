@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>贷款月供计算器_等额本息等额本金对比 - XYZ金融工具</title>
   <meta name="description" content="免费在线贷款月供计算器，支持房贷、车贷、消费贷测算，同时计算等额本息与等额本金两种还款方式的月供、总利息与总还款额。">
+  <link rel="canonical" href="https://crfimc.com/tools/loan-calculator.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "贷款月供计算器",
+        "description": "免费在线贷款月供计算器，支持房贷、车贷、消费贷测算，同时计算等额本息与等额本金两种还款方式的月供、总利息与总还款额。",
+        "url": "https://crfimc.com/tools/loan-calculator.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "等额本息和等额本金哪个更划算？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "两种还款方式没有绝对优劣。等额本息每月还款额固定，还款压力均衡，适合收入稳定的借款人；等额本金前期还款压力大、总利息更少，适合前期还款能力强、希望节省利息的借款人。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "LPR调整后，我的房贷月供什么时候变化？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "多数商业房贷的重定价周期为1年，重定价日通常为每年1月1日或贷款放款对应日。LPR调整后，需等到下一个重定价日，才会按最新LPR计算新月供。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "组合贷可以一起算月供吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "组合贷可分别测算公积金部分与商贷部分的月供，再将两者相加得到总月供。本计算器支持分别测算商业贷款与公积金贷款，可手动汇总组合贷总还款额。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="贷款计算器,月供计算,等额本息,等额本金,房贷计算器,车贷计算器,总利息">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -27,9 +81,10 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">理财计算</a>
-        <a href="../index.html#tax">财税计算</a>
-        <a href="../index.html#financing">投融资测算</a>
+        <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
+        <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
   </header>
@@ -39,7 +94,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#invest">房贷理财</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">贷款月供计算器</span>
+        </nav>
         <h1>贷款月供计算器</h1>
         <p>等额本息与等额本金两种还款方式的月供、总利息对比，适配房贷、车贷、消费贷测算。</p>
       </div>
@@ -146,6 +207,11 @@ var _hmt = _hmt || [];
         <div class="note" id="tipNote">请输入贷款金额、年利率与贷款年限。</div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">等额本息与等额本金的区别</h2>
@@ -153,21 +219,33 @@ var _hmt = _hmt || [];
       <p>本计算器同时支持两种还款方式测算，可直观对比月供、总利息与利息差额，适用于房贷、车贷、消费贷等各类贷款场景。</p>
     </section>
 
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：等额本息和等额本金哪个更划算？</strong><br>答：两种还款方式没有绝对优劣。等额本息每月还款额固定，还款压力均衡，适合收入稳定的借款人；等额本金前期还款压力大、总利息更少，适合前期还款能力强、希望节省利息的借款人。</p>
+      <p><strong>问：LPR调整后，我的房贷月供什么时候变化？</strong><br>答：多数商业房贷的重定价周期为1年，重定价日通常为每年1月1日或贷款放款对应日。LPR调整后，需等到下一个重定价日，才会按最新LPR计算新月供。</p>
+      <p><strong>问：组合贷可以一起算月供吗？</strong><br>答：组合贷可分别测算公积金部分与商贷部分的月供，再将两者相加得到总月供。本计算器支持分别测算商业贷款与公积金贷款，可手动汇总组合贷总还款额。</p>
+    </section>
+
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
       <section class="panel related-invest">
         <h2 class="panel-title">相关工具推荐</h2>
         <div class="related-grid">
+          <a class="related-card" href="loan-prepayment-calculator.html">
+            <h3>提前还款计算器</h3>
+            <p>缩短年限与减少月供两种方案对比</p>
+          </a>
+          <a class="related-card" href="housing-fund-loan-calculator.html">
+            <h3>公积金贷款计算器</h3>
+            <p>公积金贷款月供与总利息测算</p>
+          </a>
+          <a class="related-card" href="lpr-calculator.html">
+            <h3>房贷LPR利率换算计算器</h3>
+            <p>LPR加点算实际利率与月供</p>
+          </a>
           <a class="related-card" href="compound-calculator.html">
             <h3>复利定投计算器</h3>
-            <p>每月定投的期末总资产与收益测算</p>
-          </a>
-          <a class="related-card" href="saving-goal.html">
-            <h3>目标储蓄规划器</h3>
-            <p>由目标金额反推每月需存入金额</p>
-          </a>
-          <a class="related-card" href="npv-calculator.html">
-            <h3>NPV 净现值计算器</h3>
-            <p>按折现率算项目净现值</p>
+            <p>按每月固定投入与年化收益率，测算若干年后的期末总资产、总收益与收益占比。</p>
           </a>
         </div>
       </section>
@@ -181,7 +259,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 

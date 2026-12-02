@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>提前还款计算器_缩短年限与减少月供对比 - XYZ金融工具</title>
   <meta name="description" content="免费在线房贷提前还款计算器，支持等额本息与等额本金，测算提前部分还款后缩短还款年限与减少每月月供两种方案的月供、剩余期限与利息节省。">
+  <link rel="canonical" href="https://crfimc.com/tools/loan-prepayment-calculator.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "提前还款计算器",
+        "description": "免费在线房贷提前还款计算器，支持等额本息与等额本金，测算提前部分还款后缩短还款年限与减少每月月供两种方案的月供、剩余期限与利息节省。",
+        "url": "https://crfimc.com/tools/loan-prepayment-calculator.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "提前还款选缩短年限还是减少月供？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "缩短还款年限、保持月供不变，节省的总利息更多，适合还款能力强、希望尽快结清贷款的人群；减少月供、保持年限不变，每月还款压力更低，适合手头资金紧张的人群。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "房贷提前还款有违约金吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "多数银行对还款满1年以上的房贷提前还款不收取违约金，部分银行对还款不满1年的提前还款收取1-3个月利息作为违约金，具体以贷款合同约定为准。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "LPR浮动利率适合提前还款吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "是否提前还款核心取决于贷款利率与个人资金收益率的对比。如果房贷利率高于个人无风险理财收益率，提前还款更划算；反之则可保留资金用于理财。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="提前还款计算器,房贷提前还款,缩短还款年限,减少月供,等额本息,等额本金,利息节省">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -84,9 +138,10 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">理财计算</a>
-        <a href="../index.html#tax">财税计算</a>
-        <a href="../index.html#financing">投融资测算</a>
+        <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
+        <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
   </header>
@@ -96,7 +151,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#invest">房贷理财</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">提前还款计算器</span>
+        </nav>
         <h1>提前还款计算器</h1>
         <p>支持等额本息与等额本金，对比提前部分还款后「缩短还款年限」与「减少每月月供」两种方案的月供、剩余期限与利息节省。</p>
       </div>
@@ -262,27 +323,44 @@ var _hmt = _hmt || [];
         </div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">房贷提前还款的两种方式对比</h2>
       <p>房贷提前部分还款通常有两种选择：缩短还款年限、保持月供不变，适合还款能力较强、希望尽快结清贷款、节省更多利息的借款人；减少每月月供、保持年限不变，适合希望降低每月还款压力、手头资金紧张的借款人。总体而言，缩短年限的方案节省的总利息更多。提前还款是否划算，需结合贷款利率、投资收益率与个人资金情况综合判断。</p>
     </section>
 
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：提前还款选缩短年限还是减少月供？</strong><br>答：缩短还款年限、保持月供不变，节省的总利息更多，适合还款能力强、希望尽快结清贷款的人群；减少月供、保持年限不变，每月还款压力更低，适合手头资金紧张的人群。</p>
+      <p><strong>问：房贷提前还款有违约金吗？</strong><br>答：多数银行对还款满1年以上的房贷提前还款不收取违约金，部分银行对还款不满1年的提前还款收取1-3个月利息作为违约金，具体以贷款合同约定为准。</p>
+      <p><strong>问：LPR浮动利率适合提前还款吗？</strong><br>答：是否提前还款核心取决于贷款利率与个人资金收益率的对比。如果房贷利率高于个人无风险理财收益率，提前还款更划算；反之则可保留资金用于理财。</p>
+    </section>
+
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
       <section class="panel related-invest">
         <h2 class="panel-title">相关工具推荐</h2>
         <div class="related-grid">
-          <a class="related-card" href="loan-calculator.html">
-            <h3>贷款月供计算器</h3>
-            <p>等额本息与等额本金对比</p>
+          <a class="related-card" href="housing-fund-loan-calculator.html">
+            <h3>公积金贷款计算器</h3>
+            <p>公积金贷款月供与总利息测算</p>
+          </a>
+          <a class="related-card" href="lpr-calculator.html">
+            <h3>房贷LPR利率换算计算器</h3>
+            <p>LPR加点算实际利率与月供</p>
           </a>
           <a class="related-card" href="compound-calculator.html">
             <h3>复利定投计算器</h3>
-            <p>每月定投的期末总资产测算</p>
+            <p>按每月固定投入与年化收益率，测算若干年后的期末总资产、总收益与收益占比。</p>
           </a>
-          <a class="related-card" href="saving-goal.html">
-            <h3>目标储蓄规划器</h3>
-            <p>由目标金额反推每月需存入金额</p>
+          <a class="related-card" href="one-time-finance.html">
+            <h3>一次性理财到期收益计算器</h3>
+            <p>输入本金、年化收益率与持有天数，测算到期本息总额与总收益金额。</p>
           </a>
         </div>
       </section>
@@ -296,7 +374,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 

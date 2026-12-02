@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>印花税计算器_购销合同股权转让税额测算 - XYZ金融工具</title>
   <meta name="description" content="企业印花税在线测算工具，支持购销合同、借款合同、股权转让、财产租赁合同等多个税目，输入计税金额快速计算应缴印花税额。">
+  <link rel="canonical" href="https://crfimc.com/tools/stamp-duty-calculator.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "企业印花税测算计算器",
+        "description": "企业印花税在线测算工具，支持购销合同、借款合同、股权转让、财产租赁合同等多个税目，输入计税金额快速计算应缴印花税额。",
+        "url": "https://crfimc.com/tools/stamp-duty-calculator.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "哪些合同凭证需要缴纳印花税？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "印花税应税凭证包括借款合同、融资租赁合同、买卖合同、承揽合同、建设工程合同、运输合同、技术合同、租赁合同、保管合同、仓储合同、财产保险合同以及产权转移书据、营业账簿等，不同税目适用不同比例税率。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "小微企业印花税有减免优惠吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "现行政策下，增值税小规模纳税人、小型微利企业和个体工商户可在50%的税额幅度内减征印花税（不含证券交易印花税），具体减免幅度与执行期限以各地最新政策为准。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "印花税按次申报还是按季申报？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "印花税可选择按次申报或按季申报，按次申报的需在纳税义务发生之日起15日内申报缴纳；按季申报的需在季度终了后15日内申报，具体申报期限以主管税务机关核定为准。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="印花税计算器,购销合同印花税,借款合同印花税,股权转让印花税,财产租赁合同印花税,应税凭证">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -27,9 +81,10 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">理财计算</a>
-        <a href="../index.html#tax">财税计算</a>
-        <a href="../index.html#financing">投融资测算</a>
+        <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
+        <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
   </header>
@@ -39,7 +94,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#corporate">企业财税</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">企业印花税测算计算器</span>
+        </nav>
         <h1>企业印花税测算计算器</h1>
         <p>按常见应税凭证税目与合同计税金额，快速测算应交印花税。</p>
       </div>
@@ -119,11 +180,24 @@ var _hmt = _hmt || [];
         </div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">印花税计税说明</h2>
       <p>印花税是对经济活动和经济交往中书立、领受应税凭证的行为征收的一种税，计税依据为合同所列金额，不同税目适用不同比例税率。</p>
       <p>常见应税凭证包括购销合同、加工承揽合同、财产租赁合同、产权转移书据、营业账簿等。本计算器支持多税目快速测算，实际申报以税务机关认定的应税凭证与税率为准。</p>
+    </section>
+
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：哪些合同凭证需要缴纳印花税？</strong><br>答：印花税应税凭证包括借款合同、融资租赁合同、买卖合同、承揽合同、建设工程合同、运输合同、技术合同、租赁合同、保管合同、仓储合同、财产保险合同以及产权转移书据、营业账簿等，不同税目适用不同比例税率。</p>
+      <p><strong>问：小微企业印花税有减免优惠吗？</strong><br>答：现行政策下，增值税小规模纳税人、小型微利企业和个体工商户可在50%的税额幅度内减征印花税（不含证券交易印花税），具体减免幅度与执行期限以各地最新政策为准。</p>
+      <p><strong>问：印花税按次申报还是按季申报？</strong><br>答：印花税可选择按次申报或按季申报，按次申报的需在纳税义务发生之日起15日内申报缴纳；按季申报的需在季度终了后15日内申报，具体申报期限以主管税务机关核定为准。</p>
     </section>
 
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
@@ -132,15 +206,19 @@ var _hmt = _hmt || [];
         <div class="related-grid">
           <a class="related-card" href="vat-simple-calculator.html">
             <h3>增值税简易测算计算器</h3>
-            <p>含税收入换算不含税与税额</p>
+            <p>输入含税收入与征收率，换算不含税收入并测算应交增值税税额。</p>
+          </a>
+          <a class="related-card" href="business-income-tax.html">
+            <h3>经营所得个税计算器</h3>
+            <p>按五级超额累进税率测算经营所得个税，输出应缴税额与实际税负率。</p>
           </a>
           <a class="related-card" href="corporate-income-tax.html">
             <h3>企业所得税简易计算器</h3>
-            <p>小微与一般企业税额测算</p>
+            <p>自动区分小型微利与一般企业口径，测算年度所得税额、适用税率与税后利润。</p>
           </a>
           <a class="related-card" href="rental-tax-calculator.html">
             <h3>房屋租金税费计算器</h3>
-            <p>出租住房的综合税费测算</p>
+            <p>测算个人出租住房的增值税、房产税、个税与综合税费，输出税后到手租金。</p>
           </a>
         </div>
       </section>
@@ -154,7 +232,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 

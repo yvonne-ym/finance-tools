@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>盈亏平衡点计算器_保本销量销售额测算 - XYZ金融工具</title>
   <meta name="description" content="在线盈亏平衡点测算工具，输入固定成本、单品售价与变动成本，计算保本销量、保本销售额与边际贡献率，辅助产品定价决策。">
+  <link rel="canonical" href="https://crfimc.com/tools/break-even-calculator.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "盈亏平衡点测算器",
+        "description": "在线盈亏平衡点测算工具，输入固定成本、单品售价与变动成本，计算保本销量、保本销售额与边际贡献率，辅助产品定价决策。",
+        "url": "https://crfimc.com/tools/break-even-calculator.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "盈亏平衡点是什么意思？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "盈亏平衡点又称保本点，指企业收入与成本刚好相等、不盈不亏的临界销量或销售额。当实际销量高于盈亏平衡点时企业盈利，低于则亏损。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "固定成本和变动成本怎么区分？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "固定成本是不随销量变化的成本，如房租、固定人员工资、设备折旧等；变动成本是随销量同比例变化的成本，如原材料、单品生产耗材、销售提成等。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "安全边际是什么？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "安全边际是实际销量与盈亏平衡点销量的差额，代表企业距离亏损的安全缓冲空间。安全边际越高，企业经营风险越低，抗市场波动能力越强。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="盈亏平衡点,保本销量,保本销售额,边际贡献,边际贡献率,固定成本,变动成本,本量利分析">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -27,9 +81,10 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">理财计算</a>
-        <a href="../index.html#tax">财税计算</a>
-        <a href="../index.html#financing">投融资测算</a>
+        <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
+        <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
   </header>
@@ -39,7 +94,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#financing">投资测算</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">盈亏平衡点测算器</span>
+        </nav>
         <h1>盈亏平衡点测算器</h1>
         <p>测算需要卖多少件、卖多少金额才能覆盖成本，辅助创业项目与产品定价决策。</p>
       </div>
@@ -130,6 +191,11 @@ var _hmt = _hmt || [];
         <div class="note" id="tipNote">请输入固定成本总额、单品售价与单品变动成本。</div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">盈亏平衡点说明</h2>
@@ -137,21 +203,33 @@ var _hmt = _hmt || [];
       <p>计算公式涉及固定成本、单位售价、单位变动成本三个核心变量。盈亏平衡点分析是企业定价决策、成本管控、产能规划的重要工具，可帮助经营者快速判断项目的安全边际。</p>
     </section>
 
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：盈亏平衡点是什么意思？</strong><br>答：盈亏平衡点又称保本点，指企业收入与成本刚好相等、不盈不亏的临界销量或销售额。当实际销量高于盈亏平衡点时企业盈利，低于则亏损。</p>
+      <p><strong>问：固定成本和变动成本怎么区分？</strong><br>答：固定成本是不随销量变化的成本，如房租、固定人员工资、设备折旧等；变动成本是随销量同比例变化的成本，如原材料、单品生产耗材、销售提成等。</p>
+      <p><strong>问：安全边际是什么？</strong><br>答：安全边际是实际销量与盈亏平衡点销量的差额，代表企业距离亏损的安全缓冲空间。安全边际越高，企业经营风险越低，抗市场波动能力越强。</p>
+    </section>
+
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
       <section class="panel related-financing">
         <h2 class="panel-title">相关工具推荐</h2>
         <div class="related-grid">
-          <a class="related-card" href="irr-calculator.html">
-            <h3>IRR 内部收益率计算器</h3>
-            <p>迭代求解项目年化内部收益率</p>
-          </a>
-          <a class="related-card" href="payback-period-calculator.html">
-            <h3>静态投资回收期测算器</h3>
-            <p>逐年累计现金流算回本周期</p>
-          </a>
           <a class="related-card" href="equity-dilution-calculator.html">
             <h3>股权稀释简易测算器</h3>
-            <p>融资后持股比例变化测算</p>
+            <p>按投前估值与融资金额，测算融资后总股本、创始人持股比例与新投资者持股比例。</p>
+          </a>
+          <a class="related-card" href="time-value-money.html">
+            <h3>货币时间价值计算器</h3>
+            <p>支持算终值与算现值两种模式切换，完成复利终值与复利现值的换算。</p>
+          </a>
+          <a class="related-card" href="convertible-bond-value.html">
+            <h3>可转债转股价值计算器</h3>
+            <p>计算可转债的转股价值与转股溢价率，判断相对正股的估值高低。</p>
+          </a>
+          <a class="related-card" href="convertible-bond-yield.html">
+            <h3>可转债到期保本收益计算器</h3>
+            <p>按票面利率与到期赎回价测算持有到期的总利息、本息合计与到期年化收益率。</p>
           </a>
         </div>
       </section>
@@ -165,7 +243,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 

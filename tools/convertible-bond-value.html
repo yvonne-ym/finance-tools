@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>可转债转股价值计算器_转股溢价率测算 - XYZ金融工具</title>
   <meta name="description" content="在线可转债转股价值计算器，输入转股价与正股现价，自动计算转股价值与转股溢价率，快速判断可转债估值高低。">
+  <link rel="canonical" href="https://crfimc.com/tools/convertible-bond-value.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "可转债转股价值计算器",
+        "description": "在线可转债转股价值计算器，输入转股价与正股现价，自动计算转股价值与转股溢价率，快速判断可转债估值高低。",
+        "url": "https://crfimc.com/tools/convertible-bond-value.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "转股价值和可转债价格是什么关系？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "转股价值是可转债转换成股票后的理论市值，是可转债价格的重要支撑。通常可转债价格会高于转股价值，存在一定溢价；当转股价值高于可转债价格时，转股有利可图。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "转股价会调整吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "会。当正股发生分红、送股、配股、增发等情况时，转股价会按规则相应下调；部分可转债还有下修条款，正股价格持续低于转股价一定比例时，公司可主动下调转股价。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "转股溢价率越低越好吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "转股溢价率越低，说明可转债价格越接近转股价值，股性越强；溢价率越高，债性越强、防守性好但弹性弱。不同投资策略对应不同的溢价率偏好。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="可转债,转股价值,转股溢价率,转股价,正股价,可转债计算器">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -27,9 +81,10 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">理财计算</a>
-        <a href="../index.html#tax">财税计算</a>
-        <a href="../index.html#financing">投融资测算</a>
+        <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
+        <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
   </header>
@@ -39,7 +94,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#financing">投资测算</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">可转债转股价值计算器</span>
+        </nav>
         <h1>可转债转股价值计算器</h1>
         <p>计算可转债的转股价值与转股溢价率，用于判断转债相对正股的估值高低。</p>
       </div>
@@ -117,6 +178,11 @@ var _hmt = _hmt || [];
         </div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">可转债转股价值说明</h2>
@@ -124,21 +190,33 @@ var _hmt = _hmt || [];
       <p>当转股价值高于可转债市价时，转股有利；低于市价时，持有债券更划算。转股价值随正股价格实时波动，是可转债投资者的核心参考指标之一。</p>
     </section>
 
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：转股价值和可转债价格是什么关系？</strong><br>答：转股价值是可转债转换成股票后的理论市值，是可转债价格的重要支撑。通常可转债价格会高于转股价值，存在一定溢价；当转股价值高于可转债价格时，转股有利可图。</p>
+      <p><strong>问：转股价会调整吗？</strong><br>答：会。当正股发生分红、送股、配股、增发等情况时，转股价会按规则相应下调；部分可转债还有下修条款，正股价格持续低于转股价一定比例时，公司可主动下调转股价。</p>
+      <p><strong>问：转股溢价率越低越好吗？</strong><br>答：转股溢价率越低，说明可转债价格越接近转股价值，股性越强；溢价率越高，债性越强、防守性好但弹性弱。不同投资策略对应不同的溢价率偏好。</p>
+    </section>
+
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
-      <section class="panel related-invest">
+      <section class="panel related-financing">
         <h2 class="panel-title">相关工具推荐</h2>
         <div class="related-grid">
           <a class="related-card" href="convertible-bond-yield.html">
             <h3>可转债到期保本收益计算器</h3>
-            <p>按票面利率与赎回价算到期年化收益</p>
+            <p>按票面利率与到期赎回价测算持有到期的总利息、本息合计与到期年化收益率。</p>
           </a>
-          <a class="related-card" href="fund-profit-calculator.html">
-            <h3>基金持仓盈亏计算器</h3>
-            <p>按成本净值与当前净值算浮动盈亏</p>
+          <a class="related-card" href="convertible-bond-call-calculator.html">
+            <h3>可转债强赎价格测算器</h3>
+            <p>测算正股强赎触发价与风险</p>
           </a>
-          <a class="related-card" href="compound-calculator.html">
-            <h3>复利定投计算器</h3>
-            <p>每月定投的期末总资产与收益测算</p>
+          <a class="related-card" href="irr-calculator.html">
+            <h3>IRR 内部收益率计算器</h3>
+            <p>按初始投资与每年现金流回款，迭代求解项目年化内部收益率与静态回本年限。</p>
+          </a>
+          <a class="related-card" href="npv-calculator.html">
+            <h3>NPV 净现值计算器</h3>
+            <p>输入初始投资、折现率与第 1~10 年现金流，计算项目净现值与累计现金流总额。</p>
           </a>
         </div>
       </section>
@@ -152,7 +230,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 

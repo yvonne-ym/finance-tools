@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>灵活就业社保缴费计算器_养老医保月缴测算 - XYZ金融工具</title>
   <meta name="description" content="免费在线灵活就业社保缴费计算器，内置15个主流城市默认参数，支持缴费档次与自定义基数，测算养老、医保月缴费与全年缴费总额。">
+  <link rel="canonical" href="https://crfimc.com/tools/flexible-social-security-calculator.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "灵活就业社保缴费计算器",
+        "description": "免费在线灵活就业社保缴费计算器，内置15个主流城市默认参数，支持缴费档次与自定义基数，测算养老、医保月缴费与全年缴费总额。",
+        "url": "https://crfimc.com/tools/flexible-social-security-calculator.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "灵活就业社保交满15年能领多少养老金？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "灵活就业人员退休养老金由基础养老金和个人账户养老金组成，具体金额与缴费基数、缴费年限、退休时当地社平工资相关。缴费基数越高、缴费年限越长，退休后养老金水平越高。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "灵活就业社保和职工社保退休待遇一样吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "灵活就业人员参加的职工养老保险，与单位参保的职工养老保险计发规则完全一致，养老金计算口径相同。医保待遇也与职工医保标准一致，仅缴费承担方式不同。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "灵活就业人员可以只交养老不交医保吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "多数地区支持灵活就业人员单独缴纳养老保险，或养老+医保组合缴纳，具体以当地社保政策为准。部分地区要求养老医保捆绑参保，建议咨询当地社保经办机构确认。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="灵活就业社保,灵活就业缴费,社保缴费计算器,养老保险,医疗保险,缴费基数,缴费档次">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -167,8 +221,9 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">房贷理财</a>
         <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
         <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
@@ -179,7 +234,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#tax">个税社保</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">灵活就业社保缴费计算器</span>
+        </nav>
         <h1>灵活就业社保缴费计算器</h1>
         <p>内置 15 个主流城市默认参数，支持缴费档次与自定义基数，测算养老、医保的月缴费与全年缴费总额。</p>
       </div>
@@ -383,27 +444,45 @@ var _hmt = _hmt || [];
         </div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">灵活就业人员社保参保说明</h2>
       <p>灵活就业人员可自愿参加职工基本养老保险与职工基本医疗保险，费用由个人全额承担。养老保险缴费基数通常在当地社平工资的60%-300%区间自主选择，缴费比例一般为20%，其中8%计入个人账户。医疗保险各地政策差异较大，部分城市按固定额征收，部分城市按基数比例征收。社保缴费遵循「多缴多得、长缴多得」原则，缴费基数越高、缴费年限越长，退休后养老待遇越高。本计算器按2026年各地通用标准测算，实际缴费以当地社保、医保部门公布政策为准。</p>
     </section>
 
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：灵活就业社保交满15年能领多少养老金？</strong><br>答：灵活就业人员退休养老金由基础养老金和个人账户养老金组成，具体金额与缴费基数、缴费年限、退休时当地社平工资相关。缴费基数越高、缴费年限越长，退休后养老金水平越高。</p>
+      <p><strong>问：灵活就业社保和职工社保退休待遇一样吗？</strong><br>答：灵活就业人员参加的职工养老保险，与单位参保的职工养老保险计发规则完全一致，养老金计算口径相同。医保待遇也与职工医保标准一致，仅缴费承担方式不同。</p>
+      <p><strong>问：灵活就业人员可以只交养老不交医保吗？</strong><br>答：多数地区支持灵活就业人员单独缴纳养老保险，或养老+医保组合缴纳，具体以当地社保政策为准。部分地区要求养老医保捆绑参保，建议咨询当地社保经办机构确认。</p>
+      <p>以上问答内容仅供参考，具体政策口径与办理要求以当地税务、社保等官方部门的规定为准。</p>
+    </section>
+
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
       <section class="panel related-tax">
         <h2 class="panel-title">相关工具推荐</h2>
         <div class="related-grid">
+          <a class="related-card" href="rental-tax-calculator.html">
+            <h3>房屋租金税费计算器</h3>
+            <p>测算个人出租住房的增值税、房产税、个税与综合税费，输出税后到手租金。</p>
+          </a>
+          <a class="related-card" href="severance-pay-tax-calculator.html">
+            <h3>离职补偿金个税计算器</h3>
+            <p>一次性经济补偿金个税测算</p>
+          </a>
           <a class="related-card" href="salary-tax.html">
-            <h3>工资个税计算器</h3>
-            <p>累计预扣法算每月到手工资</p>
+            <h3>个人工资个税计算器</h3>
+            <p>按累计预扣法计算工资薪金个人所得税，支持五险一金与专项附加扣除，输出每月到手工资。</p>
           </a>
           <a class="related-card" href="social-security-calculator.html">
             <h3>五险一金计算器</h3>
-            <p>测算个人缴费明细与税前扣除额</p>
-          </a>
-          <a class="related-card" href="annual-tax-calculator.html">
-            <h3>个税年度汇算计算器</h3>
-            <p>全年综合所得汇算补退税测算</p>
+            <p>测算个人五险一金缴费明细与税前扣除额</p>
           </a>
         </div>
       </section>
@@ -417,7 +496,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 

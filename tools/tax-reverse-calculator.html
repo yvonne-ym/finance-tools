@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>税后工资反推税前计算器_到手工资倒推 - XYZ金融工具</title>
   <meta name="description" content="免费在线税后工资反推税前计算器，已知月度税后到手工资，结合五险一金与专项附加扣除，反推税前工资总额与应缴个税。">
+  <link rel="canonical" href="https://crfimc.com/tools/tax-reverse-calculator.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "税后工资反推税前计算器",
+        "description": "免费在线税后工资反推税前计算器，已知月度税后到手工资，结合五险一金与专项附加扣除，反推税前工资总额与应缴个税。",
+        "url": "https://crfimc.com/tools/tax-reverse-calculator.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "谈薪约定税后工资，怎么反推税前标准？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "税后工资反推税前，需要在税后收入基础上，加上个人承担的五险一金和个人所得税，倒推出税前工资总额。本计算器支持自定义五险一金与专项附加扣除，可快速测算对应税前工资标准。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "反推的税前工资包含五险一金吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "反推得出的税前工资为应发工资总额，包含个人承担的五险一金部分。实发到手工资 = 税前工资 - 五险一金个人部分 - 个人所得税。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "年终奖可以用税后反推税前吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "年终奖单独计税的税后反推逻辑与工资不同，适用月度税率表。本计算器为工资薪金反推工具，年终奖反推可参考年终奖个税计算器反向测算。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="税后工资反推,税前工资计算,到手工资倒推,个税反算,薪资谈判,五险一金">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -27,8 +81,9 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">房贷理财</a>
         <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
         <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
@@ -39,7 +94,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#tax">个税社保</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">税后工资反推税前计算器</span>
+        </nav>
         <h1>税后工资反推税前计算器</h1>
         <p>已知月度税后到手工资，结合五险一金与专项附加扣除，反推税前工资与应缴个税。</p>
       </div>
@@ -111,27 +172,45 @@ var _hmt = _hmt || [];
         </div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">税后工资反推说明</h2>
       <p>在薪资谈判、薪酬结构设计场景中，通常已知目标税后收入，需要反推对应的税前工资标准。反推逻辑基于个人所得税累计预扣法，将税后收入加上个税与个人社保公积金支出，倒推出税前工资总额。本计算器按单月口径测算，实际全年个税因累计收入、专项附加扣除申报时间不同略有差异，结果仅供参考。</p>
     </section>
 
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：谈薪约定税后工资，怎么反推税前标准？</strong><br>答：税后工资反推税前，需要在税后收入基础上，加上个人承担的五险一金和个人所得税，倒推出税前工资总额。本计算器支持自定义五险一金与专项附加扣除，可快速测算对应税前工资标准。</p>
+      <p><strong>问：反推的税前工资包含五险一金吗？</strong><br>答：反推得出的税前工资为应发工资总额，包含个人承担的五险一金部分。实发到手工资 = 税前工资 - 五险一金个人部分 - 个人所得税。</p>
+      <p><strong>问：年终奖可以用税后反推税前吗？</strong><br>答：年终奖单独计税的税后反推逻辑与工资不同，适用月度税率表。本计算器为工资薪金反推工具，年终奖反推可参考年终奖个税计算器反向测算。</p>
+      <p>以上问答内容仅供参考，具体政策口径与办理要求以当地税务、社保等官方部门的规定为准。</p>
+    </section>
+
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
       <section class="panel related-tax">
         <h2 class="panel-title">相关工具推荐</h2>
         <div class="related-grid">
-          <a class="related-card" href="salary-tax.html">
-            <h3>工资个税计算器</h3>
-            <p>累计预扣法算每月到手工资</p>
+          <a class="related-card" href="severance-compensation-calculator.html">
+            <h3>离职经济补偿金计算器</h3>
+            <p>N / 2N 与代通知金测算，自动处理高薪封顶</p>
           </a>
-          <a class="related-card" href="social-security-calculator.html">
-            <h3>五险一金计算器</h3>
-            <p>测算个人缴费明细与税前扣除额</p>
+          <a class="related-card" href="flexible-social-security-calculator.html">
+            <h3>灵活就业社保缴费计算器</h3>
+            <p>15城默认参数，测算养老医保缴费金额</p>
           </a>
-          <a class="related-card" href="year-end-bonus-tax.html">
-            <h3>年终奖个税对比计算器</h3>
-            <p>单独计税与合并计税对比</p>
+          <a class="related-card" href="rental-tax-calculator.html">
+            <h3>房屋租金税费计算器</h3>
+            <p>测算个人出租住房的增值税、房产税、个税与综合税费，输出税后到手租金。</p>
+          </a>
+          <a class="related-card" href="severance-pay-tax-calculator.html">
+            <h3>离职补偿金个税计算器</h3>
+            <p>一次性经济补偿金个税测算</p>
           </a>
         </div>
       </section>
@@ -145,7 +224,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 

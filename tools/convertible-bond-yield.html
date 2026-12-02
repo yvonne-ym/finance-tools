@@ -6,6 +6,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>可转债到期收益率计算器_保本收益测算 - XYZ金融工具</title>
   <meta name="description" content="可转债到期保本收益测算工具，输入现价、剩余年限、票面利率与到期赎回价，计算到期本息合计与年化到期收益率。">
+  <link rel="canonical" href="https://crfimc.com/tools/convertible-bond-yield.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "可转债到期保本收益计算器",
+        "description": "可转债到期保本收益测算工具，输入现价、剩余年限、票面利率与到期赎回价，计算到期本息合计与年化到期收益率。",
+        "url": "https://crfimc.com/tools/convertible-bond-yield.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "XYZ STUDIO"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "可转债持有到期一定保本吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在不发生违约的前提下，可转债持有到期可收回本金与约定利息，具备债底保护。但如果可转债价格大幅高于面值买入，到期收益可能为负，并非任何价位买入都保本。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "到期收益率和票面利率有什么区别？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "票面利率是债券约定的每年付息利率；到期年化收益率综合考虑了买入价格、票面利息、到期赎回价与剩余期限，是衡量真实收益水平的核心指标。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "可转债的债底是什么意思？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "债底即可转债的纯债价值，是仅考虑债券属性的理论价值，是可转债价格的下跌支撑。当可转债价格接近债底时，下行风险有限，安全边际较高。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
   <meta name="keywords" content="可转债,到期收益率,YTM,到期赎回价,票面利率,保本收益,可转债计算器">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
@@ -27,9 +81,10 @@ var _hmt = _hmt || [];
       <a class="navbar-brand" href="../index.html">XYZ 金融工具</a>
       <nav class="navbar-menu">
         <a href="../index.html">首页</a>
-        <a href="../index.html#invest">理财计算</a>
-        <a href="../index.html#tax">财税计算</a>
-        <a href="../index.html#financing">投融资测算</a>
+        <a href="../index.html#tax">个税社保</a>
+        <a href="../index.html#invest">房贷理财</a>
+        <a href="../index.html#corporate">企业财税</a>
+        <a href="../index.html#financing">投资测算</a>
       </nav>
     </div>
   </header>
@@ -39,7 +94,13 @@ var _hmt = _hmt || [];
 
       <!-- 返回首页 -->
       <div class="tool-header">
-        <a class="back-link" href="../index.html">&larr; 返回首页</a>
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#financing">投资测算</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">可转债到期保本收益计算器</span>
+        </nav>
         <h1>可转债到期保本收益计算器</h1>
         <p>测算持有可转债至到期所能获得的利息、本息合计与年化收益率（税前）。</p>
       </div>
@@ -173,6 +234,11 @@ var _hmt = _hmt || [];
         <div class="note" id="tipNote">请输入可转债当前价格与剩余年限。</div>
       </section>
 
+    <!-- ========== 广告位（预留，空内容不占空间） ========== -->
+
+    <div class="ad-slot" id="ad-slot"></div>
+
+
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">可转债到期收益说明</h2>
@@ -180,21 +246,33 @@ var _hmt = _hmt || [];
       <p>当可转债价格接近债底时，下行风险有限，是安全边际较高的投资时点。本计算器为理论测算，实际收益以公司最终兑付为准。</p>
     </section>
 
+    <!-- ========== 常见问题（FAQ） ========== -->
+    <section class="panel edu-panel">
+      <h2 class="panel-title">常见问题</h2>
+      <p><strong>问：可转债持有到期一定保本吗？</strong><br>答：在不发生违约的前提下，可转债持有到期可收回本金与约定利息，具备债底保护。但如果可转债价格大幅高于面值买入，到期收益可能为负，并非任何价位买入都保本。</p>
+      <p><strong>问：到期收益率和票面利率有什么区别？</strong><br>答：票面利率是债券约定的每年付息利率；到期年化收益率综合考虑了买入价格、票面利息、到期赎回价与剩余期限，是衡量真实收益水平的核心指标。</p>
+      <p><strong>问：可转债的债底是什么意思？</strong><br>答：债底即可转债的纯债价值，是仅考虑债券属性的理论价值，是可转债价格的下跌支撑。当可转债价格接近债底时，下行风险有限，安全边际较高。</p>
+    </section>
+
       <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
-      <section class="panel related-invest">
+      <section class="panel related-financing">
         <h2 class="panel-title">相关工具推荐</h2>
         <div class="related-grid">
-          <a class="related-card" href="convertible-bond-value.html">
-            <h3>可转债转股价值计算器</h3>
-            <p>算转股价值与转股溢价率</p>
+          <a class="related-card" href="convertible-bond-call-calculator.html">
+            <h3>可转债强赎价格测算器</h3>
+            <p>测算正股强赎触发价与风险</p>
           </a>
-          <a class="related-card" href="fund-profit-calculator.html">
-            <h3>基金持仓盈亏计算器</h3>
-            <p>按成本净值与当前净值算浮动盈亏</p>
+          <a class="related-card" href="irr-calculator.html">
+            <h3>IRR 内部收益率计算器</h3>
+            <p>按初始投资与每年现金流回款，迭代求解项目年化内部收益率与静态回本年限。</p>
           </a>
-          <a class="related-card" href="one-time-finance.html">
-            <h3>一次性理财到期收益计算器</h3>
-            <p>按本金、年化收益率与持有天数算到期本息</p>
+          <a class="related-card" href="npv-calculator.html">
+            <h3>NPV 净现值计算器</h3>
+            <p>输入初始投资、折现率与第 1~10 年现金流，计算项目净现值与累计现金流总额。</p>
+          </a>
+          <a class="related-card" href="payback-period-calculator.html">
+            <h3>静态投资回收期测算器</h3>
+            <p>逐年累计净现金流，定位由负转正的年份，测算项目回本周期与期末累计现金流。</p>
           </a>
         </div>
       </section>
@@ -208,7 +286,15 @@ var _hmt = _hmt || [];
       <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
     </div>
     <div class="footer-copy">XYZ 金融工具 · 计算结果仅供参考</div>
-    <div class="footer-email">联系邮箱：<a href="mailto:xyztools@126.com">xyztools@126.com</a></div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
     <div class="footer-copy">© 2026 XYZ STUDIO 版权所有</div>
   </footer>
 
