@@ -874,10 +874,10 @@ table.data-table tbody tr:hover {
   /* 导航栏内边距缩小 */
   .navbar-inner {
     height: auto;
-    padding: 12px 16px;
+    padding: 8px 14px;
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 6px;
   }
 
   .navbar-brand {
@@ -889,8 +889,8 @@ table.data-table tbody tr:hover {
   }
 
   .navbar-menu a {
-    padding: 6px 10px;
-    font-size: 13px;
+    padding: 4px 8px;
+    font-size: 12.5px;
   }
 
   .navbar-menu a::after {
@@ -903,7 +903,7 @@ table.data-table tbody tr:hover {
   }
 
   .main {
-    padding: 20px 0 40px;
+    padding: 14px 0 32px;
   }
 
   .intro {
@@ -924,17 +924,21 @@ table.data-table tbody tr:hover {
   .hot-grid,
   .related-grid {
     grid-template-columns: 1fr;
-    gap: var(--space-md);
+    gap: 12px;
   }
 
   .tool-card {
     padding: 20px 18px;
   }
 
-  /* 输入项单列、输入框全宽 */
+  /* 输入项双列自适应：窄屏自动折为单列，长文本项独占整行 */
   .form-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px 10px;
+  }
+
+  .form-item.full {
+    grid-column: 1 / -1;
   }
 
   .form-item input,
@@ -943,11 +947,28 @@ table.data-table tbody tr:hover {
   }
 
   .panel {
-    padding: 20px 16px;
+    padding: 16px 14px;
+    margin-bottom: 12px;
+  }
+
+  .panel-title {
+    font-size: 16px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+  }
+
+  .tool-header {
+    margin-bottom: 16px;
   }
 
   .tool-header h1 {
     font-size: 20px;
+    margin: 8px 0 6px;
+  }
+
+  .tool-header p {
+    font-size: 12.5px;
+    line-height: 1.5;
   }
 
   /* 结果数值字号自适应缩小 */
@@ -993,5 +1014,69 @@ table.data-table tbody tr:hover {
 
   .compliance {
     padding: 10px 16px;
+    font-size: 12px;
+  }
+
+  .footer-copy,
+  .footer-nav {
+    font-size: 11px;
+    line-height: 1.7;
+  }
+
+  /* 面包屑：小屏缩小字号，允许自然换行 */
+  .breadcrumb {
+    gap: 4px;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* 表格：小屏横向滚动，避免挤压与溢出屏幕 */
+  .table-wrap {
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  table.data-table {
+    min-width: 560px;
+  }
+
+  /* 数字输入框与下拉框：16px 防止 iOS 自动放大，点击高度不小于 44px */
+  .form-item input[type="number"],
+  .form-item select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .form-item select {
+    height: 44px;
+  }
+
+  .form-item label {
+    margin-bottom: 6px;
+  }
+
+  .form-item .hint {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  /* 科普/公式说明：小屏压缩留白与字号，减少首屏占用 */
+  .note {
+    margin-top: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.7;
+  }
+
+  /* 按钮：移动端保证 44px 点击高度 */
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
   }
 }
