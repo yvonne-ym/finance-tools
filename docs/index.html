@@ -261,11 +261,11 @@
           </div>
           <div class="doc-card">
             <h3>原生 JavaScript</h3>
-            <p>计算函数、输入监听与结果渲染均为手写 ES5/ES6 代码，不依赖任何第三方运行时库。</p>
+            <p>计算函数、输入监听与结果渲染均为手写 ES5/ES6 代码，不依赖任何第三方运行时库。样式与脚本均为仓库内本地文件，页面不请求任何外部样式或脚本服务；唯一的第三方请求是访问统计脚本，不影响计算功能。</p>
           </div>
           <div class="doc-card">
-            <h3>Tailwind CDN</h3>
-            <p>样式层通过 CDN 引入原子化工具类，配合少量自定义 CSS 完成配色与响应式布局，无需本地构建。</p>
+            <h3>本地样式</h3>
+            <p>样式层为仓库内的一份本地 CSS 文件（<code>css/style.css</code>），不引入任何外部样式服务或第三方样式框架，配色与响应式布局均在本地样式中完成。</p>
           </div>
           <div class="doc-card">
             <h3>无后端、无数据库</h3>
@@ -278,7 +278,7 @@
         <h2 class="section-title">本地运行方法</h2>
         <p>项目不需要安装依赖，也没有构建步骤，克隆之后直接打开即可。</p>
         <ol class="steps">
-          <li>将仓库克隆到本地：<code>git clone &lt;仓库地址&gt;</code></li>
+          <li>将仓库克隆到本地：<code>git clone https://github.com/yvonne-ym/finance-tools.git</code></li>
           <li>进入项目根目录，双击 <code>index.html</code>，浏览器会直接以 <code>file://</code> 协议打开首页。</li>
           <li>若需要模拟真实路径环境，可在根目录执行 <code>python3 -m http.server 8000</code>，再访问 <code>http://localhost:8000</code>。</li>
           <li>修改任意工具页后刷新浏览器即可看到变化，无需重新打包。</li>
