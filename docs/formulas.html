@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>计算口径说明 - 有尺・金融工具文档</title>
+  <meta name="description" content="说明站内个税累计预扣、等额本息与等额本金、IRR 与 NPV、社保缴费基数等核心计算口径，便于核对每一款工具的结果。">
+  <link rel="canonical" href="https://yvonne-ym.github.io/finance-tools/formulas.html">
+  <style>
+    :root {
+      --primary: #2B579A;
+      --primary-dark: #1F4380;
+      --primary-light: #E8F0FE;
+      --bg: #F5F7FA;
+      --card: #ffffff;
+      --text: #1D2129;
+      --text-sub: #4E5969;
+      --muted: #86909C;
+      --border: #E5E7EB;
+      --warn: #b45309;
+      --radius: 10px;
+      --shadow-soft: 0 2px 8px rgba(29, 33, 41, 0.04);
+      --shadow-hover: 0 8px 20px rgba(43, 87, 154, 0.10);
+      --max-width: 1040px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    a { color: var(--primary); text-decoration: none; transition: color 0.2s ease; }
+    a:hover { color: var(--primary-dark); }
+    h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.45; }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 6px rgba(29, 33, 41, 0.05);
+    }
+    .navbar-inner {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .navbar-brand { font-size: 20px; font-weight: 700; letter-spacing: 0.2px; color: var(--primary); white-space: nowrap; }
+    .navbar-menu { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .navbar-menu a {
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .navbar-menu a:hover { background: var(--primary-light); color: var(--primary-dark); }
+    .navbar-menu a.active { color: var(--primary); background: var(--primary-light); }
+
+    .container { width: 100%; max-width: var(--max-width); margin: 0 auto; padding: 0 24px; }
+    .main { flex: 1 1 auto; padding: 32px 0 56px; }
+
+    .doc-hero { margin: 4px 0 32px; }
+    .doc-hero h1 { font-size: 26px; font-weight: 700; margin-bottom: 10px; }
+    .doc-hero p { margin: 0; font-size: 16px; line-height: 1.9; color: #3F4756; }
+
+    .section { margin-bottom: 36px; }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .section-title::before {
+      content: "";
+      width: 5px;
+      height: 22px;
+      border-radius: 3px;
+      background: var(--primary);
+    }
+    .section > p { margin: 0 0 12px; color: var(--text-sub); }
+    .section ul { margin: 0 0 12px; padding-left: 22px; color: var(--text-sub); }
+    .section li { margin-bottom: 6px; }
+
+    .formula {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-soft);
+      padding: 14px 18px;
+      margin: 0 0 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.9;
+      color: #1F4380;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .var-note {
+      margin: 0 0 16px;
+      padding: 12px 18px;
+      background: #F0F5FF;
+      border-radius: var(--radius);
+      font-size: 13.5px;
+      color: var(--text-sub);
+    }
+    .online-link {
+      display: inline-block;
+      margin-top: 2px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .online-link::after { content: " →"; }
+
+    .footer {
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 22px 0 26px;
+    }
+    .compliance {
+      max-width: var(--max-width);
+      margin: 8px auto 0;
+      padding: 12px 24px;
+      font-size: 13px;
+      line-height: 1.6;
+      text-align: center;
+      color: var(--text-sub);
+      background: #FFFDF5;
+      border: 1px solid #F7E3A1;
+      border-radius: var(--radius);
+    }
+    .compliance strong { color: var(--warn); }
+    .footer-copy {
+      max-width: var(--max-width);
+      margin: 10px auto 0;
+      padding: 0 24px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+      text-align: center;
+    }
+    .footer-copy a { color: var(--muted); }
+    .footer-copy a:hover { color: #6F7B89; }
+
+    @media (max-width: 768px) {
+      .navbar-inner { height: auto; padding: 10px 16px; }
+      .navbar-brand { font-size: 18px; }
+      .navbar-menu { width: 100%; gap: 2px; }
+      .navbar-menu a { padding: 6px 8px; font-size: 13px; }
+      .container { padding: 0 16px; }
+      .main { padding: 22px 0 44px; }
+      .doc-hero h1 { font-size: 22px; }
+      .doc-hero p { font-size: 15px; }
+      .section-title { font-size: 18px; }
+      .formula { font-size: 12.5px; padding: 12px 14px; }
+      .compliance { margin-left: 16px; margin-right: 16px; padding: 10px 14px; }
+      .footer-copy { padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="https://crfmc.com.cn/">有尺・金融工具</a>
+      <nav class="navbar-menu">
+        <a href="index.html">项目说明</a>
+        <a class="active" href="formulas.html">计算口径</a>
+        <a href="parameters.html">参数速查</a>
+        <a href="https://crfmc.com.cn/">前往官网</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <div class="doc-hero">
+        <h1>计算口径说明</h1>
+        <p>这一页把站内几个核心公式摊开写清楚，方便你在拿到结果后自行复核。公式只描述计算过程，不含任何政策判断；具体适用条件请以主管税务机关与社保经办机构的解释为准。</p>
+      </div>
+
+      <section class="section" id="iit">
+        <h2 class="section-title">工资薪金个税：累计预扣法</h2>
+        <p>居民个人取得工资薪金，按年度累计数据逐月预扣。每个月都重新计算一次“累计口径”的应纳税额，再减去此前月份已经预扣的部分，差额才是当月应扣税。</p>
+        <div class="formula">累计应纳税所得额 = 累计收入 − 累计五险一金 − 累计专项附加扣除 − 5000 × 月份数
+
+累计应纳税额 = 累计应纳税所得额 × 对应级距预扣率 − 速算扣除数
+
+当月个税 = 本月累计个税 − 上月累计个税</div>
+        <p class="var-note">“月份数”指本纳税年度内截至当月的任职月份数；累计收入为税前应发工资合计。若累计应纳税所得额小于零，则按零处理，当月个税通常也为零。</p>
+        <a class="online-link" href="https://crfmc.com.cn/tools/salary-tax.html">在线计算</a>
+      </section>
+
+      <section class="section" id="mortgage">
+        <h2 class="section-title">等额本息与等额本金月供</h2>
+        <p>两种还款方式的差别在于本金归还节奏：前者每月还款额固定，后者每月本金固定、利息逐月下降。</p>
+        <div class="formula">月利率 i = 年利率 ÷ 12
+还款期数 n = 贷款年限 × 12
+
+等额本息：月供 = P × i × (1 + i)^n ÷ [(1 + i)^n − 1]
+总利息 = 月供 × n − P
+
+等额本金：每月归还本金 = P ÷ n
+第 k 个月月供 = P ÷ n + [P − P × (k − 1) ÷ n] × i
+每月递减额 = (P ÷ n) × i</div>
+        <p class="var-note">P 为贷款本金。等额本金的月供从高到低递减，前期压力较大但总利息更少；等额本息月供平稳，占用现金流更可预期。</p>
+        <a class="online-link" href="https://crfmc.com.cn/tools/loan-calculator.html">在线计算</a>
+      </section>
+
+      <section class="section" id="irr-npv">
+        <h2 class="section-title">IRR 与 NPV 的定义与求解</h2>
+        <p>净现值衡量一笔投资在给定折现率下值不值，内部收益率则回答“这笔投资自身的年化回报是多少”。两者共用同一组现金流序列。</p>
+        <div class="formula">NPV = Σ [CF(t) ÷ (1 + r)^t] − 初始投资   (t = 1 … n)
+
+IRR：使 NPV = 0 的折现率 r
+
+求解思路：先给 r 一个区间，代入后观察 NPV 的符号变化，
+再用二分法逐步缩小区间，或用牛顿迭代逼近，直至 |NPV| 小于容差。</div>
+        <ul>
+          <li>NPV 大于零，说明按该折现率项目能创造额外价值；小于零则相反。</li>
+          <li>IRR 高于资金成本时项目通常被认为可行，但它默认现金流按 IRR 本身再投资，需要结合规模判断。</li>
+          <li>现金流序列若正负号多次交替，方程可能有多个解，此时应结合 NPV 曲线判断。</li>
+        </ul>
+        <a class="online-link" href="https://crfmc.com.cn/tools/npv-calculator.html">在线计算 NPV</a>
+        <br>
+        <a class="online-link" href="https://crfmc.com.cn/tools/irr-calculator.html">在线计算 IRR</a>
+      </section>
+
+      <section class="section" id="social">
+        <h2 class="section-title">社保缴费基数与个人比例</h2>
+        <p>社保缴费并非按实际工资全额计算，而是先确定一个缴费基数，再乘以各险种的比例。基数存在上下限约束。</p>
+        <div class="formula">缴费基数 = min( max(上年度月平均工资, 社平工资 × 60%), 社平工资 × 300% )
+
+个人月缴费 = 缴费基数 × 个人缴费比例
+
+个人合计比例 ≈ 养老 8% + 医疗 2% + 失业 0.5%（各地略有差异）</div>
+        <p class="var-note">下限与上限的比例源自社会保险法对缴费基数的区间规定，具体数值由各省市每年公布。住房公积金缴存比例通常在 5% 至 12% 之间，由单位在范围内选择。</p>
+        <a class="online-link" href="https://crfmc.com.cn/tools/social-security-calculator.html">在线计算</a>
+        <br>
+        <a class="online-link" href="https://crfmc.com.cn/tools/flexible-social-security-calculator.html">灵活就业版本</a>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-copy">在线工具：<a href="https://crfmc.com.cn/">https://crfmc.com.cn/</a></div>
+    <div class="footer-copy">本文档为项目说明，实际计算请前往官网</div>
+    <div class="compliance"><strong>免责声明：</strong>仅提供数据演算，不构成投资、理财、税务或法律建议，结果仅供参考，以官方口径为准。</div>
+  </footer>
+
+</body>
+</html>

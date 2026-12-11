@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>项目说明 - 有尺・金融工具文档</title>
+  <meta name="description" content="有尺・金融工具文档站：项目架构、技术栈、本地运行方式与 32 款在线金融财税工具的完整清单，计算全部在浏览器本地完成。">
+  <link rel="canonical" href="https://yvonne-ym.github.io/finance-tools/index.html">
+  <style>
+    :root {
+      --primary: #2B579A;
+      --primary-dark: #1F4380;
+      --primary-light: #E8F0FE;
+      --bg: #F5F7FA;
+      --card: #ffffff;
+      --text: #1D2129;
+      --text-sub: #4E5969;
+      --muted: #86909C;
+      --border: #E5E7EB;
+      --warn: #b45309;
+      --radius: 10px;
+      --shadow-soft: 0 2px 8px rgba(29, 33, 41, 0.04);
+      --shadow-hover: 0 8px 20px rgba(43, 87, 154, 0.10);
+      --max-width: 1040px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    a { color: var(--primary); text-decoration: none; transition: color 0.2s ease; }
+    a:hover { color: var(--primary-dark); }
+    h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.45; }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 6px rgba(29, 33, 41, 0.05);
+    }
+    .navbar-inner {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .navbar-brand { font-size: 20px; font-weight: 700; letter-spacing: 0.2px; color: var(--primary); white-space: nowrap; }
+    .navbar-menu { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .navbar-menu a {
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .navbar-menu a:hover { background: var(--primary-light); color: var(--primary-dark); }
+    .navbar-menu a.active { color: var(--primary); background: var(--primary-light); }
+
+    .container { width: 100%; max-width: var(--max-width); margin: 0 auto; padding: 0 24px; }
+    .main { flex: 1 1 auto; padding: 32px 0 56px; }
+
+    .doc-hero { margin: 4px 0 32px; }
+    .doc-hero h1 { font-size: 26px; font-weight: 700; margin-bottom: 10px; }
+    .doc-hero p { margin: 0; font-size: 16px; line-height: 1.9; color: #3F4756; }
+
+    .section { margin-bottom: 36px; }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .section-title::before {
+      content: "";
+      width: 5px;
+      height: 22px;
+      border-radius: 3px;
+      background: var(--primary);
+    }
+    .section p { margin: 0 0 12px; color: var(--text-sub); }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .doc-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-soft);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .doc-card:hover {
+      background: #F0F5FF;
+      border-color: var(--primary);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-hover);
+    }
+    .doc-card h3 { font-size: 16px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+    .doc-card p { margin: 0; font-size: 14px; color: var(--text-sub); }
+
+    .steps { margin: 0; padding-left: 22px; color: var(--text-sub); }
+    .steps li { margin-bottom: 10px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      background: #F2F4F7;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 6px;
+      color: #1F4380;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 22px;
+    }
+    table { width: 100%; min-width: 540px; border-collapse: collapse; font-size: 14px; }
+    thead th {
+      text-align: left;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody td { padding: 11px 16px; border-bottom: 1px solid var(--border); color: var(--text-sub); vertical-align: top; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #FAFCFF; }
+    tbody td a { font-weight: 500; }
+
+    .group-title { font-size: 15px; font-weight: 700; color: var(--text); margin: 26px 0 12px; }
+    .group-title:first-of-type { margin-top: 4px; }
+    .count { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 8px; }
+
+    .footer {
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 22px 0 26px;
+    }
+    .compliance {
+      max-width: var(--max-width);
+      margin: 8px auto 0;
+      padding: 12px 24px;
+      font-size: 13px;
+      line-height: 1.6;
+      text-align: center;
+      color: var(--text-sub);
+      background: #FFFDF5;
+      border: 1px solid #F7E3A1;
+      border-radius: var(--radius);
+    }
+    .compliance strong { color: var(--warn); }
+    .footer-copy {
+      max-width: var(--max-width);
+      margin: 10px auto 0;
+      padding: 0 24px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+      text-align: center;
+    }
+    .footer-copy a { color: var(--muted); }
+    .footer-copy a:hover { color: #6F7B89; }
+
+    @media (max-width: 768px) {
+      .navbar-inner { height: auto; padding: 10px 16px; }
+      .navbar-brand { font-size: 18px; }
+      .navbar-menu { width: 100%; gap: 2px; }
+      .navbar-menu a { padding: 6px 8px; font-size: 13px; }
+      .container { padding: 0 16px; }
+      .main { padding: 22px 0 44px; }
+      .doc-hero h1 { font-size: 22px; }
+      .doc-hero p { font-size: 15px; }
+      .section-title { font-size: 18px; }
+      .card-grid { grid-template-columns: 1fr; }
+      .compliance { margin-left: 16px; margin-right: 16px; padding: 10px 14px; }
+      .footer-copy { padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="https://crfmc.com.cn/">有尺・金融工具</a>
+      <nav class="navbar-menu">
+        <a class="active" href="index.html">项目说明</a>
+        <a href="formulas.html">计算口径</a>
+        <a href="parameters.html">参数速查</a>
+        <a href="https://crfmc.com.cn/">前往官网</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <div class="doc-hero">
+        <h1>有尺・金融工具 项目说明</h1>
+        <p>本页面向开发者与长期使用者，说明这个工具站是怎么搭起来的、数据流向何处，以及它覆盖了哪些测算场景。所有内容与官网工具页相互独立，仅作项目层面的补充。</p>
+      </div>
+
+      <section class="section">
+        <h2 class="section-title">项目简介</h2>
+        <p>有尺・金融工具是一套面向个人与小微企业的在线测算工具集合。页面本身只是界面层，真正干活的是浏览器里的 JavaScript：你输入的数字不会离开本机，也不会写进任何服务器日志。</p>
+        <div class="card-grid">
+          <div class="doc-card">
+            <h3>纯前端静态架构</h3>
+            <p>整站由静态 HTML、一份公共样式与若干业务脚本组成，没有路由服务、没有模板渲染，部署即上传文件。</p>
+          </div>
+          <div class="doc-card">
+            <h3>浏览器本地计算</h3>
+            <p>税率、月供、现金流折现等运算全部在页面内完成，断网状态下打开过的页面依然可以照常使用。</p>
+          </div>
+          <div class="doc-card">
+            <h3>数据不上传</h3>
+            <p>输入项只在本机内存与浏览器本地存储中停留，用于恢复上次填写的内容，不经过任何接口传输。</p>
+          </div>
+          <div class="doc-card">
+            <h3>免注册、无广告</h3>
+            <p>打开即用，没有账号体系、没有登录墙，页面内不投放广告位，也不做付费解锁。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">技术栈说明</h2>
+        <p>刻意保持轻量：不引入前端框架、不连接后端服务，把可维护成本压到最低。</p>
+        <div class="card-grid">
+          <div class="doc-card">
+            <h3>HTML</h3>
+            <p>语义化标签搭建页面骨架，每个工具一个独立文件，链接路径固定，便于被搜索引擎直接抓取。</p>
+          </div>
+          <div class="doc-card">
+            <h3>原生 JavaScript</h3>
+            <p>计算函数、输入监听与结果渲染均为手写 ES5/ES6 代码，不依赖任何第三方运行时库。</p>
+          </div>
+          <div class="doc-card">
+            <h3>Tailwind CDN</h3>
+            <p>样式层通过 CDN 引入原子化工具类，配合少量自定义 CSS 完成配色与响应式布局，无需本地构建。</p>
+          </div>
+          <div class="doc-card">
+            <h3>无后端、无数据库</h3>
+            <p>没有 API、没有鉴权、没有持久化存储，测算结果随页面刷新即可重置，天然规避数据留存风险。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">本地运行方法</h2>
+        <p>项目不需要安装依赖，也没有构建步骤，克隆之后直接打开即可。</p>
+        <ol class="steps">
+          <li>将仓库克隆到本地：<code>git clone &lt;仓库地址&gt;</code></li>
+          <li>进入项目根目录，双击 <code>index.html</code>，浏览器会直接以 <code>file://</code> 协议打开首页。</li>
+          <li>若需要模拟真实路径环境，可在根目录执行 <code>python3 -m http.server 8000</code>，再访问 <code>http://localhost:8000</code>。</li>
+          <li>修改任意工具页后刷新浏览器即可看到变化，无需重新打包。</li>
+        </ol>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">工具清单</h2>
+        <p>下表共 32 款工具，按使用场景分为四组。工具名称可直接跳转到官网对应页面。</p>
+
+        <h3 class="group-title">个税社保<span class="count">10 款</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>工具名称</th><th>适用场景</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><a href="https://crfmc.com.cn/tools/salary-tax.html">工资个税计算器</a></td><td>按累计预扣法估算每月工资个税与实发金额</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/social-security-calculator.html">五险一金计算器</a></td><td>拆分个人与单位在五险一金上的缴费构成</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/year-end-bonus-tax.html">年终奖个税对比计算器</a></td><td>比较奖金单独计税与并入综合所得的税负差异</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/annual-tax-calculator.html">个税年度汇算计算器</a></td><td>汇总全年收入后判断应补税还是可退税</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/labor-remuneration-tax.html">劳务报酬个税计算器</a></td><td>按次结算的劳务费预扣税额与到手金额</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/tax-reverse-calculator.html">税后工资反推税前计算器</a></td><td>从期望到手收入倒推税前薪资与扣税明细</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/severance-compensation-calculator.html">离职补偿金计算器</a></td><td>按工作年限测算经济补偿与代通知金</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/severance-pay-tax-calculator.html">离职补偿金个税计算器</a></td><td>一次性补偿收入中需要缴税的部分</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/flexible-social-security-calculator.html">灵活就业社保缴费计算器</a></td><td>自由职业者按自选基数测算养老与医疗缴费</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/rental-tax-calculator.html">房屋租金税费计算器</a></td><td>个人出租住房涉及的多项税费合并测算</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="group-title">房贷理财<span class="count">9 款</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>工具名称</th><th>适用场景</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><a href="https://crfmc.com.cn/tools/loan-calculator.html">贷款月供计算器</a></td><td>两种还款方式下的月供曲线与总利息比较</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/loan-prepayment-calculator.html">提前还款计算器</a></td><td>比较缩期与降月供带来的利息节省</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/housing-fund-loan-calculator.html">公积金贷款计算器</a></td><td>按公积金利率测算月供与累计利息</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/lpr-calculator.html">房贷LPR利率换算计算器</a></td><td>把报价利率与加点合成实际执行利率</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/compound-calculator.html">复利定投计算器</a></td><td>长期定额投入在复利下的资产积累</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/one-time-finance.html">一次性理财到期收益计算器</a></td><td>单笔资金按持有天数估算到期本息</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/saving-goal.html">目标储蓄规划器</a></td><td>由目标金额倒推每期需要存入的额度</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/fund-profit-calculator.html">基金持仓盈亏计算器</a></td><td>按持仓净值差计算浮动盈亏与收益率</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/dividend-yield-calculator.html">股息率与分红再投资计算器</a></td><td>衡量分红回报并模拟红利再投效果</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="group-title">企业财税<span class="count">4 款</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>工具名称</th><th>适用场景</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><a href="https://crfmc.com.cn/tools/vat-simple-calculator.html">增值税简易测算计算器</a></td><td>按征收率拆分含税收入并得出应缴税额</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/stamp-duty-calculator.html">企业印花税测算计算器</a></td><td>根据合同类型与金额估算印花税</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/business-income-tax.html">经营所得个税计算器</a></td><td>个体工商户等经营所得的累进税负</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/corporate-income-tax.html">企业所得税简易计算器</a></td><td>区分小微与一般口径估算年度所得税</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="group-title">投资测算<span class="count">9 款</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>工具名称</th><th>适用场景</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><a href="https://crfmc.com.cn/tools/irr-calculator.html">IRR 内部收益率计算器</a></td><td>由现金流序列求解项目年化收益率</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/npv-calculator.html">NPV 净现值计算器</a></td><td>把未来现金流折算到当期判断项目价值</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/payback-period-calculator.html">静态投资回收期测算器</a></td><td>累计现金流归零所需的年数</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/break-even-calculator.html">盈亏平衡点测算器</a></td><td>固定成本与边际贡献推导保本销量</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/equity-dilution-calculator.html">股权稀释简易测算器</a></td><td>融资后各方持股比例的变动</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/time-value-money.html">货币时间价值计算器</a></td><td>单笔资金在终值与现值之间互换</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/convertible-bond-value.html">可转债转股价值计算器</a></td><td>转股后的价值及相对正股的溢价水平</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/convertible-bond-yield.html">可转债到期保本收益计算器</a></td><td>持有至到期的票息与赎回收益</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/convertible-bond-call-calculator.html">可转债强赎价格测算器</a></td><td>触发强赎所需的正股价格与风险区间</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-copy">在线工具：<a href="https://crfmc.com.cn/">https://crfmc.com.cn/</a></div>
+    <div class="footer-copy">本文档为项目说明，实际计算请前往官网</div>
+    <div class="compliance"><strong>免责声明：</strong>仅提供数据演算，不构成投资、理财、税务或法律建议，结果仅供参考，以官方口径为准。</div>
+  </footer>
+
+</body>
+</html>

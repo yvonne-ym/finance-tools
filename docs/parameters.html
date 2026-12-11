@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2026 政策参数速查 - 有尺・金融工具文档</title>
+  <meta name="description" content="2026 年个税七级税率表、七项专项附加扣除标准、社保个人缴费比例与 LPR 加点说明的速查页面，并附对应在线工具入口。">
+  <link rel="canonical" href="https://yvonne-ym.github.io/finance-tools/parameters.html">
+  <style>
+    :root {
+      --primary: #2B579A;
+      --primary-dark: #1F4380;
+      --primary-light: #E8F0FE;
+      --bg: #F5F7FA;
+      --card: #ffffff;
+      --text: #1D2129;
+      --text-sub: #4E5969;
+      --muted: #86909C;
+      --border: #E5E7EB;
+      --warn: #b45309;
+      --radius: 10px;
+      --shadow-soft: 0 2px 8px rgba(29, 33, 41, 0.04);
+      --max-width: 1040px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    a { color: var(--primary); text-decoration: none; transition: color 0.2s ease; }
+    a:hover { color: var(--primary-dark); }
+    h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.45; }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 1px 6px rgba(29, 33, 41, 0.05);
+    }
+    .navbar-inner {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .navbar-brand { font-size: 20px; font-weight: 700; letter-spacing: 0.2px; color: var(--primary); white-space: nowrap; }
+    .navbar-menu { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .navbar-menu a {
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .navbar-menu a:hover { background: var(--primary-light); color: var(--primary-dark); }
+    .navbar-menu a.active { color: var(--primary); background: var(--primary-light); }
+
+    .container { width: 100%; max-width: var(--max-width); margin: 0 auto; padding: 0 24px; }
+    .main { flex: 1 1 auto; padding: 32px 0 56px; }
+
+    .doc-hero { margin: 4px 0 26px; }
+    .doc-hero h1 { font-size: 26px; font-weight: 700; margin-bottom: 10px; }
+    .doc-hero p { margin: 0; font-size: 16px; line-height: 1.9; color: #3F4756; }
+    .updated {
+      display: inline-block;
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--primary);
+      background: var(--primary-light);
+      border-radius: 999px;
+      padding: 4px 14px;
+    }
+
+    .section { margin-bottom: 36px; }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .section-title::before {
+      content: "";
+      width: 5px;
+      height: 22px;
+      border-radius: 3px;
+      background: var(--primary);
+    }
+    .section > p { margin: 0 0 14px; color: var(--text-sub); }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 14px;
+    }
+    table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+    thead th {
+      text-align: left;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody td { padding: 11px 16px; border-bottom: 1px solid var(--border); color: var(--text-sub); vertical-align: top; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #FAFCFF; }
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .note {
+      margin: 0 0 16px;
+      padding: 12px 18px;
+      background: #FFFDF5;
+      border: 1px solid #F7E3A1;
+      border-radius: var(--radius);
+      font-size: 13.5px;
+      color: var(--text-sub);
+    }
+    .note strong { color: var(--warn); }
+    .tool-link { display: inline-block; font-size: 14px; font-weight: 600; }
+    .tool-link::after { content: " →"; }
+
+    .footer {
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 22px 0 26px;
+    }
+    .compliance {
+      max-width: var(--max-width);
+      margin: 8px auto 0;
+      padding: 12px 24px;
+      font-size: 13px;
+      line-height: 1.6;
+      text-align: center;
+      color: var(--text-sub);
+      background: #FFFDF5;
+      border: 1px solid #F7E3A1;
+      border-radius: var(--radius);
+    }
+    .compliance strong { color: var(--warn); }
+    .footer-copy {
+      max-width: var(--max-width);
+      margin: 10px auto 0;
+      padding: 0 24px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+      text-align: center;
+    }
+    .footer-copy a { color: var(--muted); }
+    .footer-copy a:hover { color: #6F7B89; }
+
+    @media (max-width: 768px) {
+      .navbar-inner { height: auto; padding: 10px 16px; }
+      .navbar-brand { font-size: 18px; }
+      .navbar-menu { width: 100%; gap: 2px; }
+      .navbar-menu a { padding: 6px 8px; font-size: 13px; }
+      .container { padding: 0 16px; }
+      .main { padding: 22px 0 44px; }
+      .doc-hero h1 { font-size: 22px; }
+      .doc-hero p { font-size: 15px; }
+      .section-title { font-size: 18px; }
+      .compliance { margin-left: 16px; margin-right: 16px; padding: 10px 14px; }
+      .footer-copy { padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="https://crfmc.com.cn/">有尺・金融工具</a>
+      <nav class="navbar-menu">
+        <a href="index.html">项目说明</a>
+        <a href="formulas.html">计算口径</a>
+        <a class="active" href="parameters.html">参数速查</a>
+        <a href="https://crfmc.com.cn/">前往官网</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <div class="doc-hero">
+        <h1>2026 年政策参数速查</h1>
+        <p>把常用税率、扣除标准与缴费比例集中放在一页，方便快速对照。表格中的数值是站内工具默认采用的取值，实际执行请以官方最新公布为准。</p>
+        <span class="updated">参数更新日期：2026 年 12 月 11 日</span>
+      </div>
+
+      <section class="section" id="iit-rate">
+        <h2 class="section-title">个人所得税七级超额累进税率</h2>
+        <p>下表为居民个人综合所得年度汇算适用的税率结构，工资薪金预扣预缴同样按此级距换算。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>级数</th><th>累计应纳税所得额区间</th><th>税率</th><th>速算扣除数</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="num">1</td><td>不超过 36,000 元</td><td class="num">3%</td><td class="num">0</td></tr>
+              <tr><td class="num">2</td><td>36,000 元至 144,000 元</td><td class="num">10%</td><td class="num">2,520</td></tr>
+              <tr><td class="num">3</td><td>144,000 元至 300,000 元</td><td class="num">20%</td><td class="num">16,920</td></tr>
+              <tr><td class="num">4</td><td>300,000 元至 420,000 元</td><td class="num">25%</td><td class="num">31,920</td></tr>
+              <tr><td class="num">5</td><td>420,000 元至 660,000 元</td><td class="num">30%</td><td class="num">52,920</td></tr>
+              <tr><td class="num">6</td><td>660,000 元至 960,000 元</td><td class="num">35%</td><td class="num">85,920</td></tr>
+              <tr><td class="num">7</td><td>超过 960,000 元</td><td class="num">45%</td><td class="num">181,920</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note"><strong>说明：</strong>速算扣除数用于简化分级计算，公式为“应纳税额 = 应纳税所得额 × 税率 − 速算扣除数”。综合所得的基本减除费用为每年 60,000 元。</p>
+        <a class="tool-link" href="https://crfmc.com.cn/tools/annual-tax-calculator.html">个税年度汇算计算器</a>
+      </section>
+
+      <section class="section" id="deduction">
+        <h2 class="section-title">七项专项附加扣除标准</h2>
+        <p>专项附加扣除在计算应纳税所得额之前扣除，需要纳税人自行申报并留存备查资料。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>扣除项目</th><th>扣除标准</th><th>要点</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>子女教育</td><td class="num">2,000 元/月/子女</td><td>父母可各扣一半，也可由一方全额扣除</td></tr>
+              <tr><td>3 岁以下婴幼儿照护</td><td class="num">2,000 元/月/婴幼儿</td><td>与子女教育口径一致，按婴幼儿人数计算</td></tr>
+              <tr><td>继续教育</td><td class="num">400 元/月 或 3,600 元/年</td><td>学历教育最长扣 48 个月；职业资格在取得当年一次性扣除</td></tr>
+              <tr><td>大病医疗</td><td class="num">年度限额 80,000 元</td><td>医保目录内自付超过 15,000 元的部分据实扣除，汇算时办理</td></tr>
+              <tr><td>住房贷款利息</td><td class="num">1,000 元/月</td><td>限首套住房贷款，扣除期限最长 240 个月</td></tr>
+              <tr><td>住房租金</td><td class="num">1,500 / 1,100 / 800 元/月</td><td>按城市规模分档，与住房贷款利息不可同时享受</td></tr>
+              <tr><td>赡养老人</td><td class="num">3,000 元/月</td><td>独生子女全额扣除；非独生由兄弟姐妹分摊，每人不超过 1,500 元</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <a class="tool-link" href="https://crfmc.com.cn/tools/salary-tax.html">工资个税计算器</a>
+      </section>
+
+      <section class="section" id="social-rate">
+        <h2 class="section-title">社保个人缴费比例常见值</h2>
+        <p>下表列出多数城市采用的个人缴费比例区间，仅用于快速估算，不构成任何缴费依据。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>险种</th><th>个人缴费比例</th><th>计算基数</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>基本养老保险</td><td class="num">8%</td><td>核定缴费基数</td></tr>
+              <tr><td>基本医疗保险</td><td class="num">2%（部分城市另加固定金额）</td><td>核定缴费基数</td></tr>
+              <tr><td>失业保险</td><td class="num">0.5%（部分城市 0.3% 或 1%）</td><td>核定缴费基数</td></tr>
+              <tr><td>工伤保险</td><td class="num">个人不缴</td><td>由单位按行业费率承担</td></tr>
+              <tr><td>生育保险</td><td class="num">个人不缴</td><td>由单位承担</td></tr>
+              <tr><td>住房公积金</td><td class="num">5% 至 12%</td><td>缴存基数，单位与个人同比例</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note"><strong>注意：</strong>各城市不同，以当地社保部门公布为准。缴费基数另受上下限约束，通常为当地社会平均工资的 60% 至 300%。</p>
+        <a class="tool-link" href="https://crfmc.com.cn/tools/social-security-calculator.html">五险一金计算器</a>
+        <br>
+        <a class="tool-link" href="https://crfmc.com.cn/tools/flexible-social-security-calculator.html">灵活就业社保缴费计算器</a>
+      </section>
+
+      <section class="section" id="lpr">
+        <h2 class="section-title">LPR 加点说明</h2>
+        <p>房贷执行利率由贷款市场报价利率（LPR）与合同约定的加点数值共同决定，二者相加得到实际年利率。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>要素</th><th>说明</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>LPR</td><td>由报价行每月报价形成，分 1 年期与 5 年期以上两个品种，房贷多参考 5 年期以上</td></tr>
+              <tr><td>加点数值</td><td>签约时确定，合同期内固定不变，可以为负值，单位为基点（1 基点 = 0.01%）</td></tr>
+              <tr><td>执行利率</td><td>执行利率 = 重定价日适用的 LPR + 加点数值</td></tr>
+              <tr><td>重定价周期</td><td>通常为一年一次，按合同约定的重定价日切换为最新 LPR</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note"><strong>提示：</strong>LPR 调整只影响加点之外的部分，加点一旦写入合同便不再变动，因此不同年份签约的贷款即使 LPR 相同，执行利率也可能不同。</p>
+        <a class="tool-link" href="https://crfmc.com.cn/tools/lpr-calculator.html">房贷LPR利率换算计算器</a>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-copy">在线工具：<a href="https://crfmc.com.cn/">https://crfmc.com.cn/</a></div>
+    <div class="footer-copy">本文档为项目说明，实际计算请前往官网</div>
+    <div class="compliance"><strong>免责声明：</strong>仅提供数据演算，不构成投资、理财、税务或法律建议，结果仅供参考，以官方口径为准。</div>
+  </footer>
+
+</body>
+</html>
