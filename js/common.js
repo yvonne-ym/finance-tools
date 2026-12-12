@@ -122,7 +122,8 @@
     { slug: 'tax-reverse-calculator', name: '税后工资反推税前计算器', category: 'salary-tax', description: '已知税后收入反推税前工资与个税', related: [] },
 
     // social-pension 社保与养老
-    { slug: 'social-security-calculator', name: '五险一金计算器', category: 'social-pension', description: '测算个人五险一金缴费明细与税前扣除额', related: [] },
+    { slug: 'social-security-calculator', name: '五险一金计算器', category: 'social-pension', description: '测算个人五险一金缴费明细与税前扣除额', related: ['pension-retirement-calculator'] },
+    { slug: 'pension-retirement-calculator', name: '养老金（退休待遇）测算器', category: 'social-pension', description: '按缴费年限、平均缴费指数、个人账户储存额与退休年龄，测算基础养老金、个人账户养老金，中人可加算过渡性养老金。', related: ['social-security-calculator'] },
 
     // property-loan 房产与贷款
     { slug: 'loan-calculator',             name: '贷款月供计算器',   category: 'property-loan', description: '等额本息与等额本金对比：月供、首月月供、每月递减金额、总利息及利息差额。', related: [] },

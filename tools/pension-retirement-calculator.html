@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){var h=location.hostname;if(location.protocol==='file:'||h===''||h==='localhost'||h==='127.0.0.1'||h==='::1'||h==='[::1]'){return;}if(h==='crfmc.com.cn'){return;}location.replace('https://crfmc.com.cn'+location.pathname+location.search+location.hash);})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>养老金（退休待遇）测算器_退休后每月领多少钱 - 有尺・金融工具</title>
+  <meta name="description" content="免费在线养老金退休待遇测算器，按缴费年限、平均缴费指数、个人账户储存额与退休年龄，测算基础养老金、个人账户养老金，中人可加算过渡性养老金；内置主要城市计发基数并支持自定义。">
+  <link rel="canonical" href="https://crfmc.com.cn/tools/pension-retirement-calculator.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "养老金（退休待遇）测算器",
+        "description": "免费在线养老金退休待遇测算器，按缴费年限、平均缴费指数、个人账户储存额与退休年龄，测算基础养老金、个人账户养老金，中人可加算过渡性养老金；内置主要城市计发基数并支持自定义。",
+        "url": "https://crfmc.com.cn/tools/pension-retirement-calculator.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "有尺・金融工具"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "社保交满 15 年，退休能领多少养老金？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "15 年是领取基本养老金的最低缴费年限要求，并不对应某个固定金额。实际待遇取决于退休时当地计发基数、本人平均缴费指数、累计缴费年限与个人账户储存额：缴费年限越长、平均指数越高、账户积累越多，月养老金越高。把这几项填入本工具，即可得到按现行公式的估算值。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "基础养老金和个人账户养老金怎么算？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "基础养老金等于（计发基数 + 计发基数 × 平均缴费指数）÷ 2 × 缴费年限 × 1%；个人账户养老金等于个人账户累计储存额 ÷ 计发月数，计发月数按退休年龄对应，50 岁为 195、55 岁为 170、60 岁为 139。两部分相加即为月基本养老金，中人的过渡性养老金另行加算。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "中人过渡性养老金是什么？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "1996 年前参加工作、之后退休的「中人」，在个人账户建立之前的连续工龄没有相应的账户积累，因此按视同缴费年限与过渡系数折算一笔过渡性养老金，与基础养老金、个人账户养老金一并发放。过渡系数多在 1.0% 至 1.4% 之间，具体取值由各省市公布。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
+  <meta name="keywords" content="养老金测算,退休待遇测算,基础养老金,个人账户养老金,过渡性养老金,计发基数,计发月数,养老保险">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* 单选按钮组：沿用全站输入框的尺寸/圆角/配色（仅本页使用） */
+    .form-item .radio-group {
+      display: flex;
+      gap: 10px;
+    }
+    .form-item .radio-option {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 0;
+      min-width: 0;
+      height: 46px;
+      padding: 0 12px;
+      font-size: 15px;
+      color: var(--color-text);
+      background: #fff;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color var(--transition), background-color var(--transition),
+        color var(--transition), box-shadow var(--transition);
+    }
+    .form-item .radio-option:hover {
+      border-color: var(--color-primary);
+    }
+    .form-item .radio-option input[type="radio"] {
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      margin: 0 8px 0 0;
+      border: none;
+      background: transparent;
+      accent-color: var(--color-primary);
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .form-item .radio-option.is-checked {
+      border-color: var(--color-primary);
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+      font-weight: 600;
+      box-shadow: 0 0 0 3px rgba(43, 87, 154, 0.10);
+    }
+    /* 指数快捷档位较多，小屏允许换行 */
+    .form-item .radio-group.is-wrap {
+      flex-wrap: wrap;
+    }
+    .form-item .radio-group.is-wrap .radio-option {
+      flex: 1 1 76px;
+    }
+    /* 当地计发基数参考信息卡 */
+    .city-standard {
+      grid-column: 1 / -1;
+      padding: 14px 16px;
+      background: var(--color-primary-light);
+      border: 1px solid rgba(43, 87, 154, 0.15);
+      border-radius: var(--radius);
+    }
+    .city-standard-title {
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--color-primary);
+    }
+    .city-standard-row {
+      font-size: 13px;
+      color: var(--color-text-sub);
+      line-height: 1.9;
+    }
+    .city-standard-row b {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+    .city-standard-note {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--color-muted);
+      line-height: 1.7;
+    }
+    /* 结果区计算依据小字 */
+    .basis {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--color-muted);
+      line-height: 1.7;
+    }
+    /* 超出范围的提示（红色） */
+    .form-item .hint.is-warn {
+      color: #C62828;
+    }
+    @media (max-width: 768px) {
+      .form-item .radio-option {
+        height: 44px;
+        font-size: 14px;
+      }
+    }
+  </style>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?6d14c9fbed4a555dbcdbe761c8fcf4be";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">有尺・金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#flex-severance">灵活就业</a>
+        <a href="../index.html#salary-tax">工资个税</a>
+        <a href="../index.html#social-pension">社保养老</a>
+        <a href="../index.html#property-loan">房产贷款</a>
+        <a href="../index.html#personal-finance">理财储蓄</a>
+        <a href="../index.html#project-invest">项目投资</a>
+        <a href="../index.html#business-tax">企业财税</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#social-pension">社保与养老</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">养老金（退休待遇）测算器</span>
+        </nav>
+        <h1>养老金（退休待遇）测算器</h1>
+        <p>按计发基数、缴费年限、平均缴费指数与个人账户储存额，估算退休后每月可领取的基本养老金；中人参保可加算过渡性养老金。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+        <div class="form-grid">
+          <!-- 参保城市 -->
+          <div class="form-item">
+            <label for="citySelect">参保城市</label>
+            <select id="citySelect">
+              <option value="北京" selected>北京</option>
+              <option value="上海">上海</option>
+              <option value="广州">广州</option>
+              <option value="深圳">深圳</option>
+              <option value="杭州">杭州</option>
+              <option value="成都">成都</option>
+              <option value="重庆">重庆</option>
+              <option value="武汉">武汉</option>
+              <option value="西安">西安</option>
+              <option value="苏州">苏州</option>
+              <option value="南京">南京</option>
+              <option value="青岛">青岛</option>
+              <option value="长沙">长沙</option>
+              <option value="郑州">郑州</option>
+              <option value="东莞">东莞</option>
+              <option value="其他">其他（自定义参数）</option>
+            </select>
+            <div class="hint">切换城市会预填当地计发基数，可手动改写</div>
+          </div>
+
+          <!-- 养老金计发基数 -->
+          <div class="form-item">
+            <label for="calcBase">养老金计发基数</label>
+            <div class="input-wrap">
+              <input type="number" id="calcBase" value="12170" min="0" step="100" inputmode="decimal">
+              <span class="unit">元/月</span>
+            </div>
+            <div class="hint" id="calcBaseHint">已按北京预设值填入，可手动修改</div>
+          </div>
+
+          <!-- 当地计发基数参考 -->
+          <div class="city-standard" id="cityStandard">
+            <div class="city-standard-title">当地计发基数参考</div>
+            <div class="city-standard-row" id="cityStandardRow">—</div>
+            <div class="city-standard-note">预设基数为 2025–2026 公开口径参考值，每年调整，以当地人社部门最新公布为准。</div>
+          </div>
+
+          <!-- 累计缴费年限 -->
+          <div class="form-item">
+            <label for="years">累计缴费年限</label>
+            <div class="input-wrap">
+              <input type="number" id="years" value="15" min="0" step="0.5" inputmode="decimal">
+              <span class="unit">年</span>
+            </div>
+            <div class="hint">含实际缴费年限，可按 0.5 年填写</div>
+          </div>
+
+          <!-- 个人账户累计储存额 -->
+          <div class="form-item">
+            <label for="accountBalance">个人账户累计储存额</label>
+            <div class="input-wrap">
+              <input type="number" id="accountBalance" value="0" min="0" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint">可查询社保缴费记录中的个人账户储存额</div>
+          </div>
+
+          <!-- 平均缴费指数 -->
+          <div class="form-item">
+            <label>平均缴费指数</label>
+            <div class="radio-group is-wrap" role="radiogroup" aria-label="平均缴费指数">
+              <label class="radio-option">
+                <input type="radio" name="avgIndex" value="0.6">
+                <span>0.6</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="avgIndex" value="0.8">
+                <span>0.8</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="avgIndex" value="1" checked>
+                <span>1.0</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="avgIndex" value="2">
+                <span>2.0</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="avgIndex" value="3">
+                <span>3.0</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="avgIndex" value="custom">
+                <span>自定义</span>
+              </label>
+            </div>
+            <div class="hint" id="indexHint">指数越高，基础养老金与过渡性养老金越高</div>
+          </div>
+
+          <!-- 自定义缴费指数 -->
+          <div class="form-item" id="customIndexItem" hidden>
+            <label for="customIndex">自定义平均缴费指数</label>
+            <div class="input-wrap">
+              <input type="number" id="customIndex" value="1" min="0.6" max="3" step="0.1" inputmode="decimal">
+              <span class="unit">倍</span>
+            </div>
+            <div class="hint" id="customIndexHint">可填 0.6 至 3 之间，超出范围不计入计算</div>
+          </div>
+
+          <!-- 退休年龄 -->
+          <div class="form-item">
+            <label>退休年龄</label>
+            <div class="radio-group is-wrap" role="radiogroup" aria-label="退休年龄">
+              <label class="radio-option">
+                <input type="radio" name="retireAge" value="50">
+                <span>50 岁</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="retireAge" value="55">
+                <span>55 岁</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="retireAge" value="60" checked>
+                <span>60 岁</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="retireAge" value="other">
+                <span>其他年龄</span>
+              </label>
+            </div>
+            <div class="hint">50 / 55 / 60 岁自动带出计发月数 195 / 170 / 139</div>
+          </div>
+
+          <!-- 计发月数 -->
+          <div class="form-item">
+            <label for="months">计发月数</label>
+            <div class="input-wrap">
+              <input type="number" id="months" value="139" min="1" step="1" inputmode="numeric" readonly>
+              <span class="unit">月</span>
+            </div>
+            <div class="hint" id="monthsHint">按国家统一计发月数表，60 岁对应 139 个月</div>
+          </div>
+
+          <!-- 参保类型 -->
+          <div class="form-item">
+            <label>参保类型</label>
+            <div class="radio-group" role="radiogroup" aria-label="参保类型">
+              <label class="radio-option">
+                <input type="radio" name="insuredType" value="new" checked>
+                <span>新人（1996 年后参保）</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="insuredType" value="mid">
+                <span>中人（1996 年前参保）</span>
+              </label>
+            </div>
+            <div class="hint">中人可加算过渡性养老金，新人此项不计</div>
+          </div>
+
+          <!-- 视同缴费年限（仅中人） -->
+          <div class="form-item mid-only" hidden>
+            <label for="deemedYears">视同缴费年限</label>
+            <div class="input-wrap">
+              <input type="number" id="deemedYears" value="5" min="0" step="0.5" inputmode="decimal">
+              <span class="unit">年</span>
+            </div>
+            <div class="hint">个人账户建立前、按政策认定为连续工龄的年限</div>
+          </div>
+
+          <!-- 过渡系数（仅中人） -->
+          <div class="form-item mid-only" hidden>
+            <label for="transitionRate">过渡系数</label>
+            <div class="input-wrap">
+              <input type="number" id="transitionRate" value="1.2" min="0" step="0.1" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint">常见区间 1.0% 至 1.4%，各地不同，以当地规定为准</div>
+          </div>
+        </div>
+
+        <div class="note">
+          计算口径：基础养老金 =（计发基数 + 计发基数 × 平均缴费指数）÷ 2 × 缴费年限 × 1%；
+          个人账户养老金 = 个人账户累计储存额 ÷ 计发月数；
+          过渡性养老金（仅中人）= 计发基数 × 平均缴费指数 × 视同缴费年限 × 过渡系数 ÷ 100。
+        </div>
+
+        <div class="note" id="calcHint" hidden></div>
+      </section>
+
+      <!-- ========== 结果展示区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">计算结果</h2>
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="label">基础养老金</div>
+            <div class="value"><span id="outBase">0.00</span><span class="suffix">元/月</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">个人账户养老金</div>
+            <div class="value"><span id="outAccount">0.00</span><span class="suffix">元/月</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">过渡性养老金</div>
+            <div class="value"><span id="outTransition">—</span><span class="suffix" id="transitionSuffix">元/月</span></div>
+          </div>
+          <div class="result-item primary">
+            <div class="label">月基本养老金合计</div>
+            <div class="value"><span id="outTotal">0.00</span><span class="suffix">元/月</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">年领取总额</div>
+            <div class="value"><span id="outYearly">0.00</span><span class="suffix">元/年</span></div>
+          </div>
+        </div>
+
+        <div class="basis" id="basisText">—</div>
+
+        <div class="note">
+          测算结果为估算参考，不构成养老金待遇承诺，实际以社保经办机构核定为准；计发基数、记账利率每年调整。
+        </div>
+      </section>
+
+      <!-- ========== 科普说明（结果展示区下方） ========== -->
+      <section class="panel edu-panel">
+        <h2 class="panel-title">养老金待遇是怎么构成的</h2>
+        <p>城镇职工基本养老金由两部分构成：基础养老金与个人账户养老金。基础养老金与当地计发基数、本人平均缴费指数和累计缴费年限挂钩，体现社会统筹的共济属性；个人账户养老金则是个人账户累计储存额除以退休年龄对应的计发月数，账户积累越多、领取月份越少，每月金额越高。1996 年前参加工作、之后退休的「中人」，还会按视同缴费年限加算一笔过渡性养老金。养老保险遵循「多缴多得、长缴多得」的原则，缴费年限每增加一年、平均缴费指数每提高一档，退休后的月待遇都会相应提高，因此在能力范围内保持连续缴费、避免长期按最低档缴费，对退休待遇影响更明显。</p>
+      </section>
+
+      <!-- ========== 适用场景说明 ========== -->
+      <section class="panel edu-panel">
+        <h2 class="panel-title">适用场景说明</h2>
+        <p>临近退休的人，往往最关心「办完退休手续后每月能领多少钱」。把社保缴费记录里的累计缴费年限、个人账户储存额，以及当地公布的计发基数填进来，就能得到基础养老金与个人账户养老金的估算值，便于安排退休后的日常开支。还在缴费阶段的人，可以用它反向验证缴费档次：把平均缴费指数从 0.6 逐步调到 1.0 或 2.0，观察月待遇的变化幅度，再结合当前收入决定是否提高缴费基数。灵活就业人员常年自行选档缴费，也能借这个工具判断「按低档缴 15 年」和「按中档缴 25 年」之间的待遇差距。对家里有中人身份长辈的家庭，勾选「中人」并填写视同缴费年限与当地过渡系数，可以把过渡性养老金一并算入，避免只估算了基础与个人账户两部分。需要提醒的是，计发基数与记账利率每年都会调整，测算值适合用来比较方案之间的相对高低，不宜当作最终的待遇承诺。</p>
+      </section>
+
+      <!-- ========== 常见问题（FAQ） ========== -->
+      <section class="panel edu-panel">
+        <h2 class="panel-title">常见问题</h2>
+        <p><strong>问：社保交满 15 年，退休能领多少养老金？</strong><br>答：15 年是领取基本养老金的最低缴费年限要求，并不对应某个固定金额。实际待遇取决于退休时当地计发基数、本人平均缴费指数、累计缴费年限与个人账户储存额：缴费年限越长、平均指数越高、账户积累越多，月养老金越高。把这几项填入本工具，即可得到按现行公式的估算值。</p>
+        <p><strong>问：基础养老金和个人账户养老金怎么算？</strong><br>答：基础养老金等于（计发基数 + 计发基数 × 平均缴费指数）÷ 2 × 缴费年限 × 1%；个人账户养老金等于个人账户累计储存额 ÷ 计发月数，计发月数按退休年龄对应，50 岁为 195、55 岁为 170、60 岁为 139。两部分相加即为月基本养老金，中人的过渡性养老金另行加算。</p>
+        <p><strong>问：中人过渡性养老金是什么？</strong><br>答：1996 年前参加工作、之后退休的「中人」，在个人账户建立之前的连续工龄没有相应的账户积累，因此按视同缴费年限与过渡系数折算一笔过渡性养老金，与基础养老金、个人账户养老金一并发放。过渡系数多在 1.0% 至 1.4% 之间，具体取值由各省市公布。</p>
+        <p>以上内容仅供数据演算参考，不构成社保、税务或法律建议，具体口径以当地社保经办机构规定为准。</p>
+      </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-tax">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="social-security-calculator.html">
+            <h3>五险一金计算器</h3>
+            <p>测算个人五险一金缴费明细与税前扣除额</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">有尺・金融工具 · 计算结果仅供参考</div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
+    <div class="footer-copy">© 2026 有尺・金融工具 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * 养老金（退休待遇）测算器 —— 业务逻辑
+   * 结构：计发基数参考表 → 取 DOM → 显隐控制 → 计算函数 → 绑定 → 初始化
+   * 说明：基础养老金与过渡性养老金按现行公式估算，个人账户养老金按计发月数折算。
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    // ---------- 1. 各城市计发基数参考值（2025–2026 公开口径，仅供参考） ----------
+    var BASE_MAP = {
+      '北京': 12170,
+      '上海': 12577,
+      '深圳': 11293,
+      '广州': 9493,
+      '东莞': 9493,
+      '杭州': 8537
+    };
+
+    // 退休年龄 → 计发月数
+    var MONTHS_MAP = { '50': 195, '55': 170, '60': 139 };
+
+    // ---------- 2. 获取页面元素 ----------
+    var citySelect = document.getElementById('citySelect');
+    var calcBase = document.getElementById('calcBase');
+    var calcBaseHint = document.getElementById('calcBaseHint');
+    var cityStandardRow = document.getElementById('cityStandardRow');
+    var yearsInput = document.getElementById('years');
+    var accountBalance = document.getElementById('accountBalance');
+    var customIndexItem = document.getElementById('customIndexItem');
+    var customIndex = document.getElementById('customIndex');
+    var customIndexHint = document.getElementById('customIndexHint');
+    var monthsInput = document.getElementById('months');
+    var monthsHint = document.getElementById('monthsHint');
+    var deemedYears = document.getElementById('deemedYears');
+    var transitionRate = document.getElementById('transitionRate');
+    var midItems = Array.prototype.slice.call(document.querySelectorAll('.mid-only'));
+
+    var basisText = document.getElementById('basisText');
+    var calcHint = document.getElementById('calcHint');
+
+    var outBase = document.getElementById('outBase');
+    var outAccount = document.getElementById('outAccount');
+    var outTransition = document.getElementById('outTransition');
+    var transitionSuffix = document.getElementById('transitionSuffix');
+    var outTotal = document.getElementById('outTotal');
+    var outYearly = document.getElementById('outYearly');
+
+    var indexRadios = Array.prototype.slice.call(document.querySelectorAll('input[name="avgIndex"]'));
+    var ageRadios = Array.prototype.slice.call(document.querySelectorAll('input[name="retireAge"]'));
+    var typeRadios = Array.prototype.slice.call(document.querySelectorAll('input[name="insuredType"]'));
+
+    // ---------- 3. 工具函数 ----------
+    function getRadioValue(nodes) {
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].checked) return nodes[i].value;
+      }
+      return '';
+    }
+
+    function refreshOptionStyles() {
+      Array.prototype.slice.call(document.querySelectorAll('.radio-option')).forEach(function (label) {
+        var input = label.querySelector('input');
+        label.classList.toggle('is-checked', !!(input && input.checked));
+      });
+    }
+
+    // 当前生效的平均缴费指数：快捷档位或自定义值
+    function getIndexValue() {
+      var mode = getRadioValue(indexRadios);
+      if (mode === 'custom') {
+        return FT.toNumber(customIndex.value, 0);
+      }
+      return FT.toNumber(mode, 0);
+    }
+
+    function isMid() {
+      return getRadioValue(typeRadios) === 'mid';
+    }
+
+    // 切换城市时预填计发基数
+    function applyCityBase() {
+      var city = citySelect.value;
+      var preset = BASE_MAP[city];
+      if (typeof preset === 'number') {
+        calcBase.value = preset;
+        calcBaseHint.textContent = '已按' + city + '预设值填入，可手动修改';
+        calcBaseHint.classList.remove('is-warn');
+        cityStandardRow.innerHTML = city + '：预设计发基数 <b>' + FT.formatMoney(preset, 0) + '</b> 元/月';
+      } else {
+        calcBase.value = '';
+        calcBaseHint.textContent = '请填写当地最新公布的计发基数';
+        calcBaseHint.classList.add('is-warn');
+        cityStandardRow.innerHTML = city + '：暂未预设，请填写当地最新公布的计发基数';
+      }
+    }
+
+    // 切换退休年龄时带出计发月数
+    function applyMonthsByAge() {
+      var age = getRadioValue(ageRadios);
+      if (MONTHS_MAP[age]) {
+        monthsInput.value = MONTHS_MAP[age];
+        monthsInput.readOnly = true;
+        monthsHint.textContent = '按国家统一计发月数表，' + age + ' 岁对应 ' + MONTHS_MAP[age] + ' 个月';
+        monthsHint.classList.remove('is-warn');
+      } else {
+        monthsInput.readOnly = false;
+        monthsHint.textContent = '请按国家统一计发月数表填写正整数';
+        monthsHint.classList.remove('is-warn');
+      }
+    }
+
+    // 显隐控制：自定义指数、中人参数
+    function refreshVisibility() {
+      var isCustomIndex = getRadioValue(indexRadios) === 'custom';
+      customIndexItem.hidden = !isCustomIndex;
+      midItems.forEach(function (el) { el.hidden = !isMid(); });
+    }
+
+    // ---------- 4. 核心计算 ----------
+    function calculate() {
+      refreshVisibility();
+      refreshOptionStyles();
+
+      var base = Math.max(0, FT.toNumber(calcBase.value, 0));
+      var index = getIndexValue();
+      var years = FT.toNumber(yearsInput.value, 0);
+      var balance = FT.toNumber(accountBalance.value, 0);
+      var months = FT.toNumber(monthsInput.value, 0);
+      var mid = isMid();
+      var deemed = Math.max(0, FT.toNumber(deemedYears.value, 0));
+      var rate = Math.max(0, FT.toNumber(transitionRate.value, 0));
+
+      var warnings = [];
+
+      // 校验：计发基数、缴费年限、平均缴费指数
+      var indexValid = index >= 0.6 && index <= 3;
+      if (getRadioValue(indexRadios) === 'custom') {
+        customIndexHint.classList.toggle('is-warn', !indexValid);
+      }
+      if (base <= 0) warnings.push('计发基数缺失或为 0，相关结果暂按 0 计算');
+      if (years <= 0) warnings.push('累计缴费年限需大于 0');
+      if (!indexValid) warnings.push('平均缴费指数需在 0.6 至 3 之间，当前不计入基础与过渡部分');
+
+      var basePension = 0;
+      if (base > 0 && years > 0 && indexValid) {
+        basePension = (base + base * index) / 2 * years * 0.01;
+      }
+
+      // 校验：个人账户储存额、计发月数
+      var monthsValid = months > 0 && Math.round(months) === months;
+      if (balance < 0) warnings.push('个人账户累计储存额不能为负，已按 0 计算');
+      if (!monthsValid) warnings.push('计发月数需为正整数');
+      var accountPension = (monthsValid && balance > 0) ? balance / months : 0;
+
+      // 过渡性养老金：仅中人
+      var transitionPension = 0;
+      if (mid && base > 0 && indexValid && deemed > 0 && rate > 0) {
+        transitionPension = base * index * deemed * rate / 100;
+      }
+
+      var total = basePension + accountPension + (mid ? transitionPension : 0);
+      var yearly = total * 12;
+
+      // ---------- 渲染结果 ----------
+      FT.renderNumber(outBase, basePension, 'money');
+      FT.renderNumber(outAccount, accountPension, 'money');
+      if (mid) {
+        FT.renderNumber(outTransition, transitionPension, 'money');
+        transitionSuffix.textContent = '元/月';
+      } else {
+        outTransition.textContent = '—';
+        outTransition.classList.remove('is-negative');
+        transitionSuffix.textContent = '';
+      }
+      FT.renderNumber(outTotal, total, 'money');
+      FT.renderNumber(outYearly, yearly, 'money');
+
+      // ---------- 提示行 ----------
+      if (warnings.length) {
+        calcHint.hidden = false;
+        calcHint.textContent = '提示：' + warnings.join('；') + '。仍按可计算部分测算，实际以社保经办机构核定为准。';
+      } else {
+        calcHint.hidden = true;
+        calcHint.textContent = '';
+      }
+
+      // ---------- 计算依据 ----------
+      var parts = [
+        '计发基数 ' + FT.formatMoney(base, 0) + ' 元/月',
+        '缴费年限 ' + FT.formatMoney(years, 1) + ' 年',
+        '平均缴费指数 ' + FT.formatMoney(index, 2),
+        '个人账户储存额 ' + FT.formatMoney(balance, 0) + ' 元',
+        '计发月数 ' + FT.formatMoney(months, 0) + ' 个月'
+      ];
+      if (mid) {
+        parts.push('视同缴费年限 ' + FT.formatMoney(deemed, 1) + ' 年');
+        parts.push('过渡系数 ' + FT.formatMoney(rate, 2) + '%');
+      }
+      basisText.textContent = '本次按' + parts.join('、') + '测算；' + (mid ? '包含过渡性养老金。' : '新人参保不计过渡性养老金。');
+    }
+
+    // ---------- 5. 绑定事件 ----------
+    // 城市切换：预填基数（change 时一次性动作）
+    citySelect.addEventListener('change', applyCityBase);
+    ageRadios.forEach(function (el) {
+      el.addEventListener('change', applyMonthsByAge);
+    });
+
+    // 实时计算：任何输入变化即算，无需点按钮
+    [calcBase, yearsInput, accountBalance, customIndex, monthsInput, deemedYears, transitionRate]
+      .concat(indexRadios, ageRadios, typeRadios, [citySelect])
+      .forEach(function (el) {
+        FT.bindLiveCalc(el, calculate);
+      });
+
+    // ---------- 6. 页面加载后先算一次 ----------
+    applyCityBase();
+    applyMonthsByAge();
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：保存/恢复数字、下拉与单选，恢复后触发原有实时计算（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(document.querySelectorAll(
+      'input[type="number"], input[type="radio"], select'
+    ));
+    if (!els.length) return;
+
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.type === 'radio') {
+          if (!el.name) return;
+          var key = 'radio:' + el.name;
+          if (el.checked) data[key] = el.value;
+          else if (!Object.prototype.hasOwnProperty.call(data, key)) data[key] = '';
+        } else if (el.id) {
+          data[el.id] = el.value;
+        }
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.type === 'radio') {
+        var key = 'radio:' + el.name;
+        if (!Object.prototype.hasOwnProperty.call(saved, key)) return;
+        if (saved[key] === el.value) {
+          el.checked = true;
+          restored = true;
+        } else if (saved[key] !== '') {
+          el.checked = false;
+        }
+      } else if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+  <script src="../js/share.js"></script>
+</body>
+</html>
