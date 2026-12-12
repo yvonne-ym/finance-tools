@@ -108,12 +108,15 @@
       font-weight: 600;
       box-shadow: 0 0 0 3px rgba(43, 87, 154, 0.10);
     }
-    /* 税率档位较多，允许换行；档位内附区间说明 */
-    .form-item .radio-group.is-wrap {
-      flex-wrap: wrap;
+    /* 税率档位：桌面端每行 4 个，平板与移动端每行 2 个 */
+    .form-item .radio-group.rate-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
     }
-    .form-item .radio-group.is-wrap .radio-option {
-      flex: 1 1 120px;
+    .form-item .radio-group.rate-grid .radio-option {
+      flex: none;
+      width: 100%;
     }
     .form-item .radio-option.is-stack {
       flex-direction: row;
@@ -142,6 +145,11 @@
     /* 超出范围的提示（红色） */
     .form-item .hint.is-warn {
       color: #C62828;
+    }
+    @media (max-width: 1024px) {
+      .form-item .radio-group.rate-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
     @media (max-width: 768px) {
       .form-item .radio-option {
@@ -223,10 +231,20 @@ var _hmt = _hmt || [];
             <div class="hint">填 1 表示只测算当年度税优</div>
           </div>
 
-          <!-- 边际税率 -->
+          <!-- 预估账户年化收益率 -->
           <div class="form-item">
+            <label for="annualReturn">预估账户年化收益率</label>
+            <div class="input-wrap">
+              <input type="number" id="annualReturn" value="0" min="0" max="20" step="0.1" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint" id="returnHint">用于多年账户本息估算，投资收益在账户内暂不征税</div>
+          </div>
+
+          <!-- 边际税率（整行通栏） -->
+          <div class="form-item full">
             <label>当前适用边际税率</label>
-            <div class="radio-group is-wrap" role="radiogroup" aria-label="当前适用边际税率">
+            <div class="radio-group rate-grid" role="radiogroup" aria-label="当前适用边际税率">
               <label class="radio-option is-stack">
                 <input type="radio" name="marginalRate" value="3">
                 <span>3%<span class="rate-range">不超过 3.6 万</span></span>
@@ -264,23 +282,13 @@ var _hmt = _hmt || [];
           </div>
 
           <!-- 自定义税率 -->
-          <div class="form-item" id="customRateItem" hidden>
+          <div class="form-item full" id="customRateItem" hidden>
             <label for="customRate">自定义边际税率</label>
             <div class="input-wrap">
               <input type="number" id="customRate" value="10" min="0" max="45" step="0.5" inputmode="decimal">
               <span class="unit">%</span>
             </div>
             <div class="hint" id="customRateHint">可填 0 至 45 之间，超出范围按 10% 处理</div>
-          </div>
-
-          <!-- 预估账户年化收益率 -->
-          <div class="form-item">
-            <label for="annualReturn">预估账户年化收益率</label>
-            <div class="input-wrap">
-              <input type="number" id="annualReturn" value="0" min="0" max="20" step="0.1" inputmode="decimal">
-              <span class="unit">%</span>
-            </div>
-            <div class="hint" id="returnHint">用于多年账户本息估算，投资收益在账户内暂不征税</div>
           </div>
         </div>
 

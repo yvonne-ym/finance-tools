@@ -491,6 +491,11 @@ h4 {
   gap: 18px 22px;
 }
 
+/* 桌面端通栏表单块（移动端规则见文末断点，保持不变） */
+.form-item.full {
+  grid-column: 1 / -1;
+}
+
 .form-item label {
   display: block;
   font-size: 13px;
