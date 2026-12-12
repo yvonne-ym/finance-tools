@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script>(function(){var h=location.hostname;if(location.protocol==='file:'||h===''||h==='localhost'||h==='127.0.0.1'||h==='::1'||h==='[::1]'){return;}if(h==='crfmc.com.cn'){return;}location.replace('https://crfmc.com.cn'+location.pathname+location.search+location.hash);})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人养老金节税测算_每年12000元个税抵扣与领取3%计税 - 有尺・金融工具</title>
+  <meta name="description" content="免费在线个人养老金节税测算器，按 12000 元年度税前扣除限额与当前边际税率，测算缴费期节税额、领取环节 3% 个税与净税优，支持多年缴费与账户增值估算。">
+  <link rel="canonical" href="https://crfmc.com.cn/tools/personal-pension-tax-calculator.html" />
+  <script type="application/ld+json">
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "个人养老金节税测算",
+        "description": "免费在线个人养老金节税测算器，按 12000 元年度税前扣除限额与当前边际税率，测算缴费期节税额、领取环节 3% 个税与净税优，支持多年缴费与账户增值估算。",
+        "url": "https://crfmc.com.cn/tools/personal-pension-tax-calculator.html",
+        "operatingSystem": "Web",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "applicationCategory": "FinanceApplication",
+        "developer": {
+          "@type": "Organization",
+          "name": "有尺・金融工具"
+        },
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "个人养老金一年最多抵扣多少？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "现行规定个人养老金每年的税前扣除限额为 12000 元，实际缴费低于限额的按实际缴费金额扣除，超过限额的部分不能税前扣除。扣除需以个人养老金信息平台出具的扣除凭证为依据，在预扣预缴或年度汇算时申报。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "领取时个税怎么算？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "个人养老金在领取环节不并入综合所得，单独按照 3% 的税率计算个人所得税，由开户银行等机构代扣代缴。也就是说，缴费期按边际税率抵扣，领取期统一按 3% 计税，两者的差额构成本工具测算的净税优。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "是不是税率越高越划算？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在领取环节固定 3% 的前提下，缴费期适用的边际税率越高，抵扣带来的节税金额越大，净税优也越明显；若本身处于 3% 税率档，缴费扣除与领取计税基本相抵，税优空间有限，此时更应关注账户的流动性与长期收益，而不是单纯为了节税而缴费。"
+            }
+          }
+        ]
+      }
+    ]
+  </script>
+  <meta name="keywords" content="个人养老金,个人养老金节税,个人养老金抵扣个税,12000元扣除,边际税率,领取3%计税,第三支柱养老">
+  <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* 单选按钮组：沿用全站输入框的尺寸/圆角/配色（仅本页使用） */
+    .form-item .radio-group {
+      display: flex;
+      gap: 10px;
+    }
+    .form-item .radio-option {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 0;
+      min-width: 0;
+      height: 46px;
+      padding: 0 12px;
+      font-size: 15px;
+      color: var(--color-text);
+      background: #fff;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color var(--transition), background-color var(--transition),
+        color var(--transition), box-shadow var(--transition);
+    }
+    .form-item .radio-option:hover {
+      border-color: var(--color-primary);
+    }
+    .form-item .radio-option input[type="radio"] {
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      margin: 0 8px 0 0;
+      border: none;
+      background: transparent;
+      accent-color: var(--color-primary);
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .form-item .radio-option.is-checked {
+      border-color: var(--color-primary);
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+      font-weight: 600;
+      box-shadow: 0 0 0 3px rgba(43, 87, 154, 0.10);
+    }
+    /* 税率档位较多，允许换行；档位内附区间说明 */
+    .form-item .radio-group.is-wrap {
+      flex-wrap: wrap;
+    }
+    .form-item .radio-group.is-wrap .radio-option {
+      flex: 1 1 120px;
+    }
+    .form-item .radio-option.is-stack {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      height: auto;
+      min-height: 46px;
+      padding: 8px 10px;
+      line-height: 1.35;
+    }
+    .form-item .radio-option .rate-range {
+      display: block;
+      width: 100%;
+      padding-left: 24px;
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--color-muted);
+    }
+    /* 结果区计算依据小字 */
+    .basis {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--color-muted);
+      line-height: 1.7;
+    }
+    /* 超出范围的提示（红色） */
+    .form-item .hint.is-warn {
+      color: #C62828;
+    }
+    @media (max-width: 768px) {
+      .form-item .radio-option {
+        height: 44px;
+        font-size: 14px;
+      }
+      .form-item .radio-option.is-stack {
+        height: auto;
+        min-height: 44px;
+      }
+    }
+  </style>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?6d14c9fbed4a555dbcdbe761c8fcf4be";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</head>
+<body>
+
+  <!-- ========== 顶部导航（返回首页 + 分类入口） ========== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="../index.html">有尺・金融工具</a>
+      <nav class="navbar-menu">
+        <a href="../index.html">首页</a>
+        <a href="../index.html#flex-severance">灵活就业</a>
+        <a href="../index.html#salary-tax">工资个税</a>
+        <a href="../index.html#social-pension">社保养老</a>
+        <a href="../index.html#property-loan">房产贷款</a>
+        <a href="../index.html#personal-finance">理财储蓄</a>
+        <a href="../index.html#project-invest">项目投资</a>
+        <a href="../index.html#business-tax">企业财税</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- 返回首页 -->
+      <div class="tool-header">
+        <nav class="breadcrumb" aria-label="面包屑导航">
+          <a href="../index.html">首页</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <a href="../index.html#social-pension">社保与养老</a>
+          <span class="breadcrumb-sep">&gt;</span>
+          <span class="breadcrumb-current">个人养老金节税测算</span>
+        </nav>
+        <h1>个人养老金节税测算</h1>
+        <p>按每年 12000 元的税前扣除限额与本人边际税率，测算缴费期节税、领取阶段 3% 计税与净税优，并可估算多年缴费后的账户规模。</p>
+      </div>
+
+      <!-- ========== 参数输入区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">参数输入</h2>
+        <div class="form-grid">
+          <!-- 本年度缴费金额 -->
+          <div class="form-item">
+            <label for="annualContribution">本年度缴费金额</label>
+            <div class="input-wrap">
+              <input type="number" id="annualContribution" value="12000" min="0" step="1000" inputmode="decimal">
+              <span class="unit">元</span>
+            </div>
+            <div class="hint" id="contributionHint">年度税前扣除限额 12000 元，超出部分不可扣除</div>
+          </div>
+
+          <!-- 计划缴费年限 -->
+          <div class="form-item">
+            <label for="years">计划缴费年限</label>
+            <div class="input-wrap">
+              <input type="number" id="years" value="1" min="1" step="1" inputmode="numeric">
+              <span class="unit">年</span>
+            </div>
+            <div class="hint">填 1 表示只测算当年度税优</div>
+          </div>
+
+          <!-- 边际税率 -->
+          <div class="form-item">
+            <label>当前适用边际税率</label>
+            <div class="radio-group is-wrap" role="radiogroup" aria-label="当前适用边际税率">
+              <label class="radio-option is-stack">
+                <input type="radio" name="marginalRate" value="3">
+                <span>3%<span class="rate-range">不超过 3.6 万</span></span>
+              </label>
+              <label class="radio-option is-stack">
+                <input type="radio" name="marginalRate" value="10" checked>
+                <span>10%<span class="rate-range">3.6 万–14.4 万</span></span>
+              </label>
+              <label class="radio-option is-stack">
+                <input type="radio" name="marginalRate" value="20">
+                <span>20%<span class="rate-range">14.4 万–30 万</span></span>
+              </label>
+              <label class="radio-option is-stack">
+                <input type="radio" name="marginalRate" value="25">
+                <span>25%<span class="rate-range">30 万–42 万</span></span>
+              </label>
+              <label class="radio-option is-stack">
+                <input type="radio" name="marginalRate" value="30">
+                <span>30%<span class="rate-range">42 万–66 万</span></span>
+              </label>
+              <label class="radio-option is-stack">
+                <input type="radio" name="marginalRate" value="35">
+                <span>35%<span class="rate-range">66 万–96 万</span></span>
+              </label>
+              <label class="radio-option is-stack">
+                <input type="radio" name="marginalRate" value="45">
+                <span>45%<span class="rate-range">超过 96 万</span></span>
+              </label>
+              <label class="radio-option is-stack">
+                <input type="radio" name="marginalRate" value="custom">
+                <span>自定义<span class="rate-range">0–45%</span></span>
+              </label>
+            </div>
+            <div class="hint">经营所得纳税人按自身适用边际税率选择；边际税率越高，节税效果越明显</div>
+          </div>
+
+          <!-- 自定义税率 -->
+          <div class="form-item" id="customRateItem" hidden>
+            <label for="customRate">自定义边际税率</label>
+            <div class="input-wrap">
+              <input type="number" id="customRate" value="10" min="0" max="45" step="0.5" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint" id="customRateHint">可填 0 至 45 之间，超出范围按 10% 处理</div>
+          </div>
+
+          <!-- 预估账户年化收益率 -->
+          <div class="form-item">
+            <label for="annualReturn">预估账户年化收益率</label>
+            <div class="input-wrap">
+              <input type="number" id="annualReturn" value="0" min="0" max="20" step="0.1" inputmode="decimal">
+              <span class="unit">%</span>
+            </div>
+            <div class="hint" id="returnHint">用于多年账户本息估算，投资收益在账户内暂不征税</div>
+          </div>
+        </div>
+
+        <div class="note">
+          计算口径：扣除额 = min(年缴费, 12000)；当年节税 = 扣除额 × 边际税率 ÷ 100；
+          领取环节本金税额 = 扣除额 × 3%；当年净税优 = 扣除额 ×（边际税率 − 3%）÷ 100。
+          多年测算按年末缴费年金终值估算账户规模，领取税额按期末账户 × 3% 计算。
+        </div>
+
+        <div class="note" id="calcHint" hidden></div>
+      </section>
+
+      <!-- ========== 结果展示区 ========== -->
+      <section class="panel">
+        <h2 class="panel-title">计算结果</h2>
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="label">本年度税前扣除额</div>
+            <div class="value"><span id="outDeduction">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">当年节税额</div>
+            <div class="value"><span id="outTaxSaving">0.00</span><span class="suffix">元/年</span></div>
+          </div>
+          <div class="result-item">
+            <div class="label">领取环节税额（本金口径）</div>
+            <div class="value"><span id="outWithdrawTax">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item primary">
+            <div class="label">当年净税优</div>
+            <div class="value"><span id="outNetBenefit">0.00</span><span class="suffix">元</span></div>
+          </div>
+
+          <!-- 多年口径（缴费年限 > 1 时显示） -->
+          <div class="result-item multi-only" hidden>
+            <div class="label">累计缴费本金</div>
+            <div class="value"><span id="outPrincipal">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item multi-only" hidden>
+            <div class="label">期末账户估算</div>
+            <div class="value"><span id="outAccountValue">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item multi-only" hidden>
+            <div class="label">累计领取税额</div>
+            <div class="value"><span id="outTotalWithdrawTax">0.00</span><span class="suffix">元</span></div>
+          </div>
+          <div class="result-item multi-only" hidden>
+            <div class="label">累计净税优</div>
+            <div class="value"><span id="outTotalNetBenefit">0.00</span><span class="suffix">元</span></div>
+          </div>
+        </div>
+
+        <div class="basis" id="basisText">—</div>
+
+        <div class="note">
+          本工具仅为数据演算，不构成税务、投资建议；个人养老金扣除需以信息平台扣除凭证申报，领取计税与待遇规则以税务、人社部门官方口径为准。
+        </div>
+      </section>
+
+      <!-- ========== 科普说明（结果展示区下方） ========== -->
+      <section class="panel edu-panel">
+        <h2 class="panel-title">个人养老金的三环节税优</h2>
+        <p>个人养老金的税收优惠分布在三个环节。缴费环节，每年不超过 12000 元的缴费可以在综合所得或经营所得中据实扣除，直接减少当期应纳税所得额；投资环节，账户内资金购买符合规定的储蓄、理财、基金、商业养老保险等产品，产生的投资收益暂不征收个人所得税，账户可以滚动积累；领取环节，达到领取条件后领取的金额不并入综合所得，单独按 3% 的税率计算个人所得税，由开户机构代扣代缴。因此，净税优可以粗略理解为「缴费期按边际税率省下的税」减去「领取时按 3% 补缴的税」，边际税率越高，这一差额越大。需要注意的是，账户资金原则上封闭运行至达到领取条件，流动性明显弱于普通存款或基金，是否参与要结合自身现金流安排判断。</p>
+      </section>
+
+      <!-- ========== 适用场景说明 ========== -->
+      <section class="panel edu-panel">
+        <h2 class="panel-title">适用场景说明</h2>
+        <p>年度综合所得应纳税所得额落在 10% 及以上税率档的人，是个人养老金税优的主要受益群体：缴满 12000 元，按 10% 档测算一年可省 1200 元，按 20% 档约为 2400 元，边际税率越高，节税金额越可观。对这类人群，本工具可以用来比较「每年缴满」与「按需少缴」的税优差异，并结合计划缴费年限与预期收益率，估算账户最终规模与累计净税优，判断这笔长期资金是否值得锁定。刚进入职场、收入还处在 3% 档的人，缴费扣除与领取计税基本相抵，税优空间有限，此时更应优先保证应急储备与流动性，而不是为了抵税而压缩当期现金流。经营所得纳税人可以把自己的适用边际税率填入自定义框，同样能得到对应的节税结果。需要提醒的是，账户内投资收益虽然暂不征税，但产品本身仍有波动风险，测算结果不代表实际到手金额。</p>
+      </section>
+
+      <!-- ========== 常见问题（FAQ） ========== -->
+      <section class="panel edu-panel">
+        <h2 class="panel-title">常见问题</h2>
+        <p><strong>问：个人养老金一年最多抵扣多少？</strong><br>答：现行规定个人养老金每年的税前扣除限额为 12000 元，实际缴费低于限额的按实际缴费金额扣除，超过限额的部分不能税前扣除。扣除需以个人养老金信息平台出具的扣除凭证为依据，在预扣预缴或年度汇算时申报。</p>
+        <p><strong>问：领取时个税怎么算？</strong><br>答：个人养老金在领取环节不并入综合所得，单独按照 3% 的税率计算个人所得税，由开户银行等机构代扣代缴。也就是说，缴费期按边际税率抵扣，领取期统一按 3% 计税，两者的差额构成本工具测算的净税优。</p>
+        <p><strong>问：是不是税率越高越划算？</strong><br>答：在领取环节固定 3% 的前提下，缴费期适用的边际税率越高，抵扣带来的节税金额越大，净税优也越明显；若本身处于 3% 税率档，缴费扣除与领取计税基本相抵，税优空间有限，此时更应关注账户的流动性与长期收益，而不是单纯为了节税而缴费。</p>
+        <p>以上内容仅供数据演算参考，不构成社保、税务或法律建议，具体口径以税务、人社部门规定为准。</p>
+      </section>
+
+      <!-- ========== 相关工具推荐（同品类，引导继续浏览） ========== -->
+      <section class="panel related-tax">
+        <h2 class="panel-title">相关工具推荐</h2>
+        <div class="related-grid">
+          <a class="related-card" href="social-security-calculator.html">
+            <h3>五险一金计算器</h3>
+            <p>测算个人五险一金缴费明细与税前扣除额</p>
+          </a>
+          <a class="related-card" href="pension-retirement-calculator.html">
+            <h3>养老金（退休待遇）测算器</h3>
+            <p>按缴费年限、平均缴费指数、个人账户储存额与退休年龄，测算基础养老金、个人账户养老金，中人可加算过渡性养老金。</p>
+          </a>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========== 底部合规声明（强制显示） ========== -->
+  <footer class="footer">
+    <div class="compliance">
+      <strong>合规声明：</strong>本工具站仅提供数据演算，不构成任何投资、理财、投融资建议，实操请咨询持证专业人士。
+    </div>
+    <div class="footer-copy">有尺・金融工具 · 计算结果仅供参考</div>
+    <div class="footer-nav">
+      <a href="../privacy.html">隐私政策</a>
+      <span class="sep">|</span>
+      <a href="../disclaimer.html">免责声明</a>
+      <span class="sep">|</span>
+      <a href="../about.html">关于我们</a>
+      <span class="sep">|</span>
+      <a href="../contact.html">联系我们</a>
+    </div>
+    <div class="footer-copy">© 2026 有尺・金融工具 版权所有</div>
+  </footer>
+
+  <!-- 公共方法（必须在业务脚本之前引入） -->
+  <script src="../js/common.js"></script>
+
+  <script>
+  /* =============================================================
+   * 个人养老金节税测算 —— 业务逻辑
+   * 结构：常量 → 取 DOM → 显隐控制 → 计算函数 → 绑定 → 初始化
+   * 说明：年度口径按扣除限额封顶，多年口径按年末缴费年金终值估算账户规模。
+   * ============================================================= */
+  (function () {
+    'use strict';
+
+    var FT = window.FinanceTools;
+
+    // 年度税前扣除限额与领取环节税率
+    var DEDUCTION_LIMIT = 12000;
+    var WITHDRAW_RATE = 3;
+
+    // ---------- 1. 获取页面元素 ----------
+    var contributionInput = document.getElementById('annualContribution');
+    var contributionHint = document.getElementById('contributionHint');
+    var yearsInput = document.getElementById('years');
+    var customRateItem = document.getElementById('customRateItem');
+    var customRate = document.getElementById('customRate');
+    var customRateHint = document.getElementById('customRateHint');
+    var annualReturn = document.getElementById('annualReturn');
+    var returnHint = document.getElementById('returnHint');
+
+    var basisText = document.getElementById('basisText');
+    var calcHint = document.getElementById('calcHint');
+
+    var outDeduction = document.getElementById('outDeduction');
+    var outTaxSaving = document.getElementById('outTaxSaving');
+    var outWithdrawTax = document.getElementById('outWithdrawTax');
+    var outNetBenefit = document.getElementById('outNetBenefit');
+    var outPrincipal = document.getElementById('outPrincipal');
+    var outAccountValue = document.getElementById('outAccountValue');
+    var outTotalWithdrawTax = document.getElementById('outTotalWithdrawTax');
+    var outTotalNetBenefit = document.getElementById('outTotalNetBenefit');
+    var multiItems = Array.prototype.slice.call(document.querySelectorAll('.multi-only'));
+
+    var rateRadios = Array.prototype.slice.call(document.querySelectorAll('input[name="marginalRate"]'));
+
+    // ---------- 2. 工具函数 ----------
+    function getRadioValue(nodes) {
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].checked) return nodes[i].value;
+      }
+      return '';
+    }
+
+    function refreshOptionStyles() {
+      Array.prototype.slice.call(document.querySelectorAll('.radio-option')).forEach(function (label) {
+        var input = label.querySelector('input');
+        label.classList.toggle('is-checked', !!(input && input.checked));
+      });
+    }
+
+    // 当前生效的边际税率（快捷档位或自定义值）
+    function getRateValue() {
+      var mode = getRadioValue(rateRadios);
+      if (mode === 'custom') {
+        return FT.toNumber(customRate.value, 10);
+      }
+      return FT.toNumber(mode, 0);
+    }
+
+    // 显隐：自定义税率输入框
+    function refreshVisibility() {
+      customRateItem.hidden = getRadioValue(rateRadios) !== 'custom';
+    }
+
+    // 年金终值：年末缴费，r 为小数
+    function futureValue(payment, r, n) {
+      if (r <= 0) return payment * n;
+      return payment * (Math.pow(1 + r, n) - 1) / r;
+    }
+
+    // ---------- 3. 核心计算 ----------
+    function calculate() {
+      refreshVisibility();
+      refreshOptionStyles();
+
+      var warnings = [];
+
+      // 年度缴费：负数按 0 处理，扣除额按 12000 封顶
+      var rawContribution = FT.toNumber(contributionInput.value, 0);
+      var contribution = rawContribution < 0 ? 0 : rawContribution;
+      var deduction = Math.min(contribution, DEDUCTION_LIMIT);
+      if (rawContribution > DEDUCTION_LIMIT) {
+        contributionHint.textContent = '超出 12000 元/年限额的部分不可税前扣除，扣除额已按 12000 元封顶';
+        contributionHint.classList.add('is-warn');
+        warnings.push('年缴费 ' + FT.formatMoney(rawContribution, 0) + ' 元，其中超出 12000 元的部分不可税前扣除');
+      } else if (rawContribution < 0) {
+        contributionHint.textContent = '缴费金额不能为负，已按 0 计算';
+        contributionHint.classList.add('is-warn');
+      } else {
+        contributionHint.textContent = '年度税前扣除限额 12000 元，超出部分不可扣除';
+        contributionHint.classList.remove('is-warn');
+      }
+
+      // 边际税率：0–45%
+      var rate = getRateValue();
+      var rateValid = rate >= 0 && rate <= 45;
+      if (getRadioValue(rateRadios) === 'custom') {
+        customRateHint.classList.toggle('is-warn', !rateValid);
+      }
+      if (!rateValid) {
+        warnings.push('自定义边际税率需在 0 至 45 之间，已按 10% 计算');
+        rate = 10;
+      }
+
+      // 缴费年限：小于 1 按 1 处理
+      var years = FT.toNumber(yearsInput.value, 1);
+      if (!(years >= 1)) {
+        years = 1;
+        warnings.push('缴费年限需大于等于 1，已按 1 年计算');
+      }
+      years = Math.round(years);
+
+      // 年化收益率：0–20%
+      var returnRate = FT.toNumber(annualReturn.value, 0);
+      var returnValid = returnRate >= 0 && returnRate <= 20;
+      returnHint.classList.toggle('is-warn', !returnValid);
+      if (!returnValid) {
+        returnRate = 0;
+        warnings.push('预估年化收益率需在 0 至 20 之间，已按 0 计算');
+      }
+
+      // ---------- 年度口径 ----------
+      var taxSaving = deduction * rate / 100;
+      var withdrawTax = deduction * WITHDRAW_RATE / 100;
+      var netBenefit = deduction * (rate - WITHDRAW_RATE) / 100;
+
+      FT.renderNumber(outDeduction, deduction, 'money');
+      FT.renderNumber(outTaxSaving, taxSaving, 'money');
+      FT.renderNumber(outWithdrawTax, withdrawTax, 'money');
+      FT.renderNumber(outNetBenefit, netBenefit, 'money');
+
+      if (Math.abs(rate - WITHDRAW_RATE) < 1e-9) {
+        warnings.push('当前处于 3% 税率档，缴费扣除与领取计税基本相抵，节税空间有限');
+      }
+
+      // ---------- 多年口径（缴费年限 > 1 时展示） ----------
+      var isMulti = years > 1;
+      multiItems.forEach(function (el) { el.hidden = !isMulti; });
+
+      if (isMulti) {
+        var principal = contribution * years;
+        var totalTaxSaving = principal * rate / 100;
+        var accountValue = futureValue(contribution, returnRate / 100, years);
+        var totalWithdrawTax = accountValue * WITHDRAW_RATE / 100;
+        var totalNetBenefit = totalTaxSaving - totalWithdrawTax;
+
+        FT.renderNumber(outPrincipal, principal, 'money');
+        FT.renderNumber(outAccountValue, accountValue, 'money');
+        FT.renderNumber(outTotalWithdrawTax, totalWithdrawTax, 'money');
+        FT.renderNumber(outTotalNetBenefit, totalNetBenefit, 'money');
+      }
+
+      // ---------- 提示行 ----------
+      if (warnings.length) {
+        calcHint.hidden = false;
+        calcHint.textContent = '提示：' + warnings.join('；') + '。';
+      } else {
+        calcHint.hidden = true;
+        calcHint.textContent = '';
+      }
+
+      // ---------- 计算依据 ----------
+      var parts = [
+        '年缴费 ' + FT.formatMoney(contribution, 0) + ' 元',
+        '扣除限额 ' + FT.formatMoney(DEDUCTION_LIMIT, 0) + ' 元/年',
+        '边际税率 ' + FT.formatMoney(rate, 2) + '%',
+        '缴费年限 ' + FT.formatMoney(years, 0) + ' 年',
+        '年化收益率 ' + FT.formatMoney(returnRate, 2) + '%'
+      ];
+      basisText.textContent = '本次按' + parts.join('、') + '测算；领取环节按 ' + WITHDRAW_RATE + '% 单独计税。' + (isMulti ? '' : '缴费年限为 1 年，不展示多年累计口径。');
+    }
+
+    // ---------- 4. 绑定实时计算：任何输入变化即算，无需点按钮 ----------
+    [contributionInput, yearsInput, customRate, annualReturn]
+      .concat(rateRadios)
+      .forEach(function (el) {
+        FT.bindLiveCalc(el, calculate);
+      });
+
+    // ---------- 5. 页面加载后先算一次 ----------
+    calculate();
+  })();
+  </script>
+
+  <script>
+  /* 输入参数本地记忆：保存/恢复数字与单选，恢复后触发原有实时计算（key 按页面路径隔离） */
+  (function () {
+    'use strict';
+    var KEY = 'xyztools:memory:' + location.pathname;
+    var els = Array.prototype.slice.call(document.querySelectorAll(
+      'input[type="number"], input[type="radio"]'
+    ));
+    if (!els.length) return;
+
+    function save() {
+      var data = {};
+      els.forEach(function (el) {
+        if (el.type === 'radio') {
+          if (!el.name) return;
+          var key = 'radio:' + el.name;
+          if (el.checked) data[key] = el.value;
+          else if (!Object.prototype.hasOwnProperty.call(data, key)) data[key] = '';
+        } else if (el.id) {
+          data[el.id] = el.value;
+        }
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* 隐私模式等场景静默失败 */ }
+    }
+    els.forEach(function (el) {
+      el.addEventListener('input', save);
+      el.addEventListener('change', save);
+    });
+    window.addEventListener('beforeunload', save);
+    window.addEventListener('pagehide', save);
+
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved) return;
+    var restored = false;
+    els.forEach(function (el) {
+      if (el.type === 'radio') {
+        var key = 'radio:' + el.name;
+        if (!Object.prototype.hasOwnProperty.call(saved, key)) return;
+        if (saved[key] === el.value) {
+          el.checked = true;
+          restored = true;
+        } else if (saved[key] !== '') {
+          el.checked = false;
+        }
+      } else if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+        el.value = saved[el.id];
+        restored = true;
+      }
+    });
+    if (!restored) return;
+    els.forEach(function (el) {
+      ['input', 'change'].forEach(function (type) {
+        var ev;
+        try { ev = new Event(type, { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
+        el.dispatchEvent(ev);
+      });
+    });
+  })();
+  </script>
+  <script src="../js/share.js"></script>
+</body>
+</html>
