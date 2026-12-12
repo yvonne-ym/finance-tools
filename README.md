@@ -1,6 +1,6 @@
 # 有尺・金融工具（CRFMC）
 
-> 一站式免费金融财税在线计算平台｜32 款工具 · 免注册 · 本地计算
+> 一站式免费金融财税在线计算平台｜34 款工具 · 免注册 · 本地计算
 
 **在线访问：https://crfmc.com.cn/**
 
@@ -10,12 +10,14 @@
 
 ## 一、工具清单
 
-### 个税社保（10）
+### 个税社保（12）
 
 | 工具 | 说明 | 链接 |
 | --- | --- | --- |
 | 工资个税计算器 | 累计预扣法算每月到手工资，输出逐月明细 | https://crfmc.com.cn/tools/salary-tax.html |
 | 五险一金计算器 | 测算个人五险一金缴费明细与税前扣除额 | https://crfmc.com.cn/tools/social-security-calculator.html |
+| 养老金（退休待遇）测算器 | 按缴费年限、缴费指数与个人账户储存额估算退休后按月领取的基本养老金 | https://crfmc.com.cn/tools/pension-retirement-calculator.html |
+| 个人养老金节税测算 | 按 12000 元年度扣除限额与边际税率测算缴费节税、领取 3% 税负与净税优 | https://crfmc.com.cn/tools/personal-pension-tax-calculator.html |
 | 年终奖个税对比计算器 | 单独计税与合并计税对比，给出税额差额 | https://crfmc.com.cn/tools/year-end-bonus-tax.html |
 | 个税年度汇算计算器 | 全年综合所得汇算补退税测算 | https://crfmc.com.cn/tools/annual-tax-calculator.html |
 | 劳务报酬个税计算器 | 按次测算预扣预缴税额与税后到手金额 | https://crfmc.com.cn/tools/labor-remuneration-tax.html |
@@ -89,7 +91,7 @@
 
 ```
 ├── index.html          # 首页（工具导航）
-├── tools/              # 32 个计算工具页面
+├── tools/              # 34 个计算工具页面
 ├── css/                # 全站样式
 ├── js/                 # 公共脚本（common.js、share.js）
 ├── about.html          # 关于我们
