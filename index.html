@@ -17,7 +17,7 @@
       "name": "有尺・金融工具",
       "alternateName": "有尺・金融工具站",
       "url": "https://crfmc.com.cn/",
-      "description": "一站式免费金融财税测算平台，覆盖个税社保、房贷理财、企业财税、投资测算等多类在线计算工具，所有计算均在本地浏览器完成，数据安全不上传。",
+      "description": "一站式免费金融财税测算平台，覆盖个税薪酬、社保养老、房产贷款、理财储蓄、投融资测算、企业财税等多类在线计算工具，所有计算均在本地浏览器完成，数据安全不上传。",
       "inLanguage": "zh-CN"
     }
   </script>
@@ -29,6 +29,33 @@
     .hot-section .tool-card:hover {
       background: #FEF7F7;
       border-color: #FBE3E3;
+    }
+    /* 「灵活就业与离职补偿」分区：暖橙色系标签与 hover */
+    .section-flex-severance .tool-card .tag {
+      color: #E65100;
+      background: #FFF3E0;
+    }
+    .section-flex-severance .tool-card:hover {
+      background: #FFF8F0;
+      border-color: #FFE0B2;
+    }
+    /* 「社保与养老」分区：青蓝色系标签与 hover */
+    .section-social-pension .tool-card .tag {
+      color: #00838F;
+      background: #E0F7FA;
+    }
+    .section-social-pension .tool-card:hover {
+      background: #F0FBFC;
+      border-color: #B2EBF2;
+    }
+    /* 「家庭理财与储蓄」分区：靛蓝色系标签与 hover */
+    .section-personal-finance .tool-card .tag {
+      color: #3949AB;
+      background: #E8EAF6;
+    }
+    .section-personal-finance .tool-card:hover {
+      background: #F3F4FB;
+      border-color: #C5CAE9;
     }
   </style>
 <script>
@@ -51,10 +78,13 @@ var _hmt = _hmt || [];
       <!-- 右侧：分类导航 -->
       <nav class="navbar-menu">
         <a href="index.html">首页</a>
-        <a href="index.html#tax">个税社保</a>
-        <a href="index.html#invest">房贷理财</a>
-        <a href="index.html#corporate">企业财税</a>
-        <a href="index.html#financing">投资测算</a>
+        <a href="index.html#flex-severance">灵活就业</a>
+        <a href="index.html#salary-tax">工资个税</a>
+        <a href="index.html#social-pension">社保养老</a>
+        <a href="index.html#property-loan">房产贷款</a>
+        <a href="index.html#personal-finance">理财储蓄</a>
+        <a href="index.html#project-invest">项目投资</a>
+        <a href="index.html#business-tax">企业财税</a>
       </nav>
     </div>
   </header>
@@ -68,7 +98,7 @@ var _hmt = _hmt || [];
 
       <!-- 首屏导语：站点定位说明（位于导航下方、热门工具之上） -->
       <div class="intro">
-        <p>一站式金融财税测算平台，涵盖理财收益、个税社保、投融资测算等多类在线计算工具，所有计算均在本地浏览器完成，数据安全不上传，结果仅供参考。</p>
+        <p>一站式金融财税测算平台，涵盖个税薪酬、社保养老、房产贷款、理财储蓄、投融资测算、企业财税等在线计算工具；所有计算均在浏览器本地完成，数据不上传，结果仅供参考。</p>
       </div>
 
       <!-- 热门工具快速入口：位于导航下方、首屏之上，1 秒直达核心工具 -->
@@ -101,20 +131,38 @@ var _hmt = _hmt || [];
         </div>
       </section>
 
-      <!-- 分类一：个税社保 -->
-      <section class="section section-tax" id="tax">
-        <h2 class="section-title">个税社保</h2>
+      <!-- 分类一：灵活就业与离职补偿 -->
+      <section class="section section-flex-severance" id="flex-severance">
+        <h2 class="section-title">灵活就业与离职补偿</h2>
+        <div class="card-grid">
+          <a class="tool-card" href="tools/flexible-social-security-calculator.html">
+            <h3>灵活就业社保缴费计算器</h3>
+            <p>15城默认参数，测算养老医保缴费金额</p>
+            <span class="tag">社保 · 灵活就业</span>
+          </a>
+
+          <a class="tool-card" href="tools/severance-compensation-calculator.html">
+            <h3>离职补偿金计算器</h3>
+            <p>N / 2N 与代通知金测算，自动处理高薪封顶</p>
+            <span class="tag">劳动补偿 · N+1</span>
+          </a>
+
+          <a class="tool-card" href="tools/severance-pay-tax-calculator.html">
+            <h3>离职补偿金个税计算器</h3>
+            <p>一次性经济补偿金个税测算</p>
+            <span class="tag">个税 · 离职补偿</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 分类二：工资薪金与劳务个税 -->
+      <section class="section section-tax" id="salary-tax">
+        <h2 class="section-title">工资薪金与劳务个税</h2>
         <div class="card-grid">
           <a class="tool-card" href="tools/salary-tax.html">
             <h3>工资个税计算器</h3>
             <p>按累计预扣法计算工资薪金个人所得税，支持五险一金与专项附加扣除，输出每月到手工资。</p>
             <span class="tag">个税 · 工资</span>
-          </a>
-
-          <a class="tool-card" href="tools/social-security-calculator.html">
-            <h3>五险一金计算器</h3>
-            <p>测算个人五险一金缴费明细与税前扣除额</p>
-            <span class="tag">社保 · 公积金</span>
           </a>
 
           <a class="tool-card" href="tools/year-end-bonus-tax.html">
@@ -140,36 +188,24 @@ var _hmt = _hmt || [];
             <p>已知税后收入反推税前工资与个税</p>
             <span class="tag">个税 · 薪资测算</span>
           </a>
+        </div>
+      </section>
 
-          <a class="tool-card" href="tools/severance-compensation-calculator.html">
-            <h3>离职补偿金计算器</h3>
-            <p>N / 2N 与代通知金测算，自动处理高薪封顶</p>
-            <span class="tag">劳动补偿 · N+1</span>
-          </a>
-
-          <a class="tool-card" href="tools/severance-pay-tax-calculator.html">
-            <h3>离职补偿金个税计算器</h3>
-            <p>一次性经济补偿金个税测算</p>
-            <span class="tag">个税 · 离职补偿</span>
-          </a>
-
-          <a class="tool-card" href="tools/flexible-social-security-calculator.html">
-            <h3>灵活就业社保缴费计算器</h3>
-            <p>15城默认参数，测算养老医保缴费金额</p>
-            <span class="tag">社保 · 灵活就业</span>
-          </a>
-
-          <a class="tool-card" href="tools/rental-tax-calculator.html">
-            <h3>房屋租金税费计算器</h3>
-            <p>测算个人出租住房的增值税、房产税、个税与综合税费，输出税后到手租金。</p>
-            <span class="tag">房租 · 综合税费</span>
+      <!-- 分类三：社保与养老 -->
+      <section class="section section-social-pension" id="social-pension">
+        <h2 class="section-title">社保与养老</h2>
+        <div class="card-grid">
+          <a class="tool-card" href="tools/social-security-calculator.html">
+            <h3>五险一金计算器</h3>
+            <p>测算个人五险一金缴费明细与税前扣除额</p>
+            <span class="tag">社保 · 公积金</span>
           </a>
         </div>
       </section>
 
-      <!-- 分类二：房贷理财 -->
-      <section class="section section-invest" id="invest">
-        <h2 class="section-title">房贷理财</h2>
+      <!-- 分类四：房产与贷款 -->
+      <section class="section section-invest" id="property-loan">
+        <h2 class="section-title">房产与贷款</h2>
         <div class="card-grid">
           <a class="tool-card" href="tools/loan-calculator.html">
             <h3>贷款月供计算器</h3>
@@ -195,6 +231,18 @@ var _hmt = _hmt || [];
             <span class="tag">房贷 · LPR</span>
           </a>
 
+          <a class="tool-card" href="tools/rental-tax-calculator.html">
+            <h3>房屋租金税费计算器</h3>
+            <p>测算个人出租住房的增值税、房产税、个税与综合税费，输出税后到手租金。</p>
+            <span class="tag">房租 · 综合税费</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 分类五：家庭理财与储蓄 -->
+      <section class="section section-personal-finance" id="personal-finance">
+        <h2 class="section-title">家庭理财与储蓄</h2>
+        <div class="card-grid">
           <a class="tool-card" href="tools/compound-calculator.html">
             <h3>复利定投计算器</h3>
             <p>按每月固定投入与年化收益率，测算若干年后的期末总资产、总收益与收益占比。</p>
@@ -227,39 +275,9 @@ var _hmt = _hmt || [];
         </div>
       </section>
 
-      <!-- 分类三：企业财税 -->
-      <section class="section section-tax" id="corporate">
-        <h2 class="section-title">企业财税</h2>
-        <div class="card-grid">
-          <a class="tool-card" href="tools/vat-simple-calculator.html">
-            <h3>增值税简易测算计算器</h3>
-            <p>输入含税收入与征收率，换算不含税收入并测算应交增值税税额。</p>
-            <span class="tag">增值税 · 简易计税</span>
-          </a>
-
-          <a class="tool-card" href="tools/stamp-duty-calculator.html">
-            <h3>企业印花税测算计算器</h3>
-            <p>选择应税税目并输入合同计税金额，快速测算应交印花税金额。</p>
-            <span class="tag">印花税 · 应税凭证</span>
-          </a>
-
-          <a class="tool-card" href="tools/business-income-tax.html">
-            <h3>经营所得个税计算器</h3>
-            <p>按五级超额累进税率测算经营所得个税，输出应缴税额与实际税负率。</p>
-            <span class="tag">经营所得 · 个体户</span>
-          </a>
-
-          <a class="tool-card" href="tools/corporate-income-tax.html">
-            <h3>企业所得税简易计算器</h3>
-            <p>自动区分小型微利与一般企业口径，测算年度所得税额、适用税率与税后利润。</p>
-            <span class="tag">企业所得税 · 小微</span>
-          </a>
-        </div>
-      </section>
-
-      <!-- 分类四：投资测算 -->
-      <section class="section section-financing" id="financing">
-        <h2 class="section-title">投资测算</h2>
+      <!-- 分类六：项目投融资测算 -->
+      <section class="section section-financing" id="project-invest">
+        <h2 class="section-title">项目投融资测算</h2>
         <div class="card-grid">
           <a class="tool-card" href="tools/irr-calculator.html">
             <h3>IRR 内部收益率计算器</h3>
@@ -313,6 +331,36 @@ var _hmt = _hmt || [];
             <h3>可转债强赎价格测算器</h3>
             <p>测算正股强赎触发价与风险</p>
             <span class="tag">可转债 · 强赎风险</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 分类七：企业财税 -->
+      <section class="section section-tax" id="business-tax">
+        <h2 class="section-title">企业财税</h2>
+        <div class="card-grid">
+          <a class="tool-card" href="tools/vat-simple-calculator.html">
+            <h3>增值税简易测算计算器</h3>
+            <p>输入含税收入与征收率，换算不含税收入并测算应交增值税税额。</p>
+            <span class="tag">增值税 · 简易计税</span>
+          </a>
+
+          <a class="tool-card" href="tools/stamp-duty-calculator.html">
+            <h3>企业印花税测算计算器</h3>
+            <p>选择应税税目并输入合同计税金额，快速测算应交印花税金额。</p>
+            <span class="tag">印花税 · 应税凭证</span>
+          </a>
+
+          <a class="tool-card" href="tools/business-income-tax.html">
+            <h3>经营所得个税计算器</h3>
+            <p>按五级超额累进税率测算经营所得个税，输出应缴税额与实际税负率。</p>
+            <span class="tag">经营所得 · 个体户</span>
+          </a>
+
+          <a class="tool-card" href="tools/corporate-income-tax.html">
+            <h3>企业所得税简易计算器</h3>
+            <p>自动区分小型微利与一般企业口径，测算年度所得税额、适用税率与税后利润。</p>
+            <span class="tag">企业所得税 · 小微</span>
           </a>
         </div>
       </section>

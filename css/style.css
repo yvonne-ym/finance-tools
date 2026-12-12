@@ -97,7 +97,7 @@ h4 {
   max-width: var(--max-width);
   margin: 0 auto;
   padding: 0 32px;                 /* 左右内边距加大，布局更透气 */
-  height: 64px;
+  min-height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -121,17 +121,24 @@ h4 {
 .navbar-menu {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;           /* 导航横向滚动但不显示滚动条 */
+}
+
+.navbar-menu::-webkit-scrollbar {
+  display: none;
 }
 
 .navbar-menu a {
   position: relative;
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-radius: var(--radius);
   color: var(--color-text-sub);
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 /* hover：文字变主色 + 底部细线条过渡出现 */
@@ -886,6 +893,8 @@ table.data-table tbody tr:hover {
 
   .navbar-menu {
     gap: 4px;
+    flex-wrap: wrap;               /* 移动端恢复 chips 换行，不做抽屉菜单 */
+    overflow-x: visible;
   }
 
   .navbar-menu a {

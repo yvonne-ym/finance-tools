@@ -96,15 +96,15 @@
    *   2. 同一 slug 不得在 TOOLS 中重复出现。
    * ============================================================= */
 
-  // 全站分类：顺序即页面展示顺序，anchor 对应首页锚点
+  // 全站分类：顺序即页面展示顺序，anchor 对应首页锚点，navLabel 用于顶部导航短标签
   FinanceTools.CATEGORIES = [
-    { id: 'flex-severance',    name: '灵活就业与离职补偿', anchor: '#flex-severance' },
-    { id: 'salary-tax',        name: '工资薪金与劳务个税', anchor: '#salary-tax' },
-    { id: 'social-pension',    name: '社保与养老',         anchor: '#social-pension' },
-    { id: 'property-loan',     name: '房产与贷款',         anchor: '#property-loan' },
-    { id: 'personal-finance',  name: '家庭理财与储蓄',     anchor: '#personal-finance' },
-    { id: 'project-invest',    name: '项目投融资测算',     anchor: '#project-invest' },
-    { id: 'business-tax',      name: '企业财税',           anchor: '#business-tax' }
+    { id: 'flex-severance',    name: '灵活就业与离职补偿', anchor: '#flex-severance',   navLabel: '灵活就业' },
+    { id: 'salary-tax',        name: '工资薪金与劳务个税', anchor: '#salary-tax',       navLabel: '工资个税' },
+    { id: 'social-pension',    name: '社保与养老',         anchor: '#social-pension',   navLabel: '社保养老' },
+    { id: 'property-loan',     name: '房产与贷款',         anchor: '#property-loan',    navLabel: '房产贷款' },
+    { id: 'personal-finance',  name: '家庭理财与储蓄',     anchor: '#personal-finance', navLabel: '理财储蓄' },
+    { id: 'project-invest',    name: '项目投融资测算',     anchor: '#project-invest',   navLabel: '项目投资' },
+    { id: 'business-tax',      name: '企业财税',           anchor: '#business-tax',     navLabel: '企业财税' }
   ];
 
   // 全站工具：slug 为文件名去掉 .html，description 取自首页工具卡片现有文案
