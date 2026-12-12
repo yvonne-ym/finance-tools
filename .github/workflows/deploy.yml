@@ -27,9 +27,14 @@ jobs:
             -i ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_ID }} \
             -k ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_SECRET }}
 
-      - name: Remove excluded files
+      - name: Clean up temporary files
         run: |
-          rm -rf .github .git docs .gitignore
+          rm -rf .github .git docs .gitignore \
+               ossutil-v1.7.18-linux-amd64.zip \
+               ossutil-v1.7.18-linux-amd64 \
+               ossutil_output \
+               .ossutilconfig \
+               ossutil
 
       - name: Sync files to OSS
         run: |
