@@ -14,10 +14,7 @@ jobs:
 
       - name: Install ossutil
         run: |
-          cd /tmp
-          wget -q https://gosspublic.alicdn.com/ossutil/1.7.18/ossutil-v1.7.18-linux-amd64.zip
-          unzip -q ossutil-v1.7.18-linux-amd64.zip
-          sudo mv ossutil-v1.7.18-linux-amd64/ossutil /usr/local/bin/
+          curl -fsSL https://gosspublic.alicdn.com/ossutil/install.sh | bash
           ossutil --version
 
       - name: Configure ossutil
@@ -27,13 +24,13 @@ jobs:
             -i ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_ID }} \
             -k ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_SECRET }}
 
+      - name: Remove excluded files
+        run: |
+          rm -rf .github .git docs .gitignore
+
       - name: Sync files to OSS
         run: |
           ossutil cp ./ oss://finance-tools-xyz/ \
             --recursive \
             --force \
-            --update \
-            --exclude ".github/*" \
-            --exclude ".git/*" \
-            --exclude ".gitignore"
-            --exclude "docs/*"
+            --update
