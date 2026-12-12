@@ -14,31 +14,24 @@ jobs:
 
       - name: Download ossutil
         run: |
-          wget -q https://gosspublic.alicdn.com/ossutil/1.7.18/ossutil-v1.7.18-linux-amd64.zip
-          unzip -q ossutil-v1.7.18-linux-amd64.zip
-          mv ossutil-v1.7.18-linux-amd64/ossutil64 ./ossutil
-          chmod +x ./ossutil
-          ./ossutil --version
+          mkdir -p /tmp/ossutil
+          wget -q https://gosspublic.alicdn.com/ossutil/1.7.18/ossutil-v1.7.18-linux-amd64.zip -O /tmp/ossutil/ossutil.zip
+          unzip -q /tmp/ossutil/ossutil.zip -d /tmp/ossutil/
 
       - name: Configure ossutil
         run: |
-          ./ossutil config \
+          /tmp/ossutil/ossutil-v1.7.18-linux-amd64/ossutil64 config \
             -e oss-cn-hongkong.aliyuncs.com \
             -i ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_ID }} \
             -k ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_SECRET }}
 
-      - name: Clean up temporary files
+      - name: Clean up website directory
         run: |
-          rm -rf .github .git docs .gitignore \
-               ossutil-v1.7.18-linux-amd64.zip \
-               ossutil-v1.7.18-linux-amd64 \
-               ossutil_output \
-               .ossutilconfig \
-               ossutil
+          rm -rf .github .git docs .gitignore
 
       - name: Sync files to OSS
         run: |
-          ./ossutil cp ./ oss://finance-tools-xyz/ \
+          /tmp/ossutil/ossutil-v1.7.18-linux-amd64/ossutil64 cp ./ oss://finance-tools-xyz/ \
             --recursive \
             --force \
             --update
