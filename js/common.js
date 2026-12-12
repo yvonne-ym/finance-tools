@@ -110,16 +110,16 @@
   // 全站工具：slug 为文件名去掉 .html，description 取自首页工具卡片现有文案
   FinanceTools.TOOLS = [
     // flex-severance 灵活就业与离职补偿
-    { slug: 'flexible-social-security-calculator', name: '灵活就业社保缴费计算器', category: 'flex-severance', description: '15城默认参数，测算养老医保缴费金额', related: [] },
-    { slug: 'severance-compensation-calculator',   name: '离职补偿金计算器',       category: 'flex-severance', description: 'N / 2N 与代通知金测算，自动处理高薪封顶', related: [] },
-    { slug: 'severance-pay-tax-calculator',        name: '离职补偿金个税计算器',   category: 'flex-severance', description: '一次性经济补偿金个税测算', related: [] },
+    { slug: 'flexible-social-security-calculator', name: '灵活就业社保缴费计算器', category: 'flex-severance', description: '15城默认参数，测算养老医保缴费金额', related: ['severance-compensation-calculator', 'severance-pay-tax-calculator'] },
+    { slug: 'severance-compensation-calculator',   name: '离职补偿金计算器',       category: 'flex-severance', description: 'N / 2N 与代通知金测算，自动处理高薪封顶', related: ['flexible-social-security-calculator', 'severance-pay-tax-calculator'] },
+    { slug: 'severance-pay-tax-calculator',        name: '离职补偿金个税计算器',   category: 'flex-severance', description: '一次性经济补偿金个税测算', related: ['flexible-social-security-calculator', 'severance-compensation-calculator'] },
 
     // salary-tax 工资薪金与劳务个税
-    { slug: 'salary-tax',             name: '工资个税计算器',     category: 'salary-tax', description: '按累计预扣法计算工资薪金个人所得税，支持五险一金与专项附加扣除，输出每月到手工资。', related: [] },
-    { slug: 'year-end-bonus-tax',     name: '年终奖个税对比计算器', category: 'salary-tax', description: '同时测算单独计税与合并计税的个税，给出两者差额并推荐更划算的方式。', related: [] },
-    { slug: 'annual-tax-calculator',  name: '个税年度汇算计算器', category: 'salary-tax', description: '全年综合所得汇算补退税测算', related: [] },
-    { slug: 'labor-remuneration-tax', name: '劳务报酬个税计算器', category: 'salary-tax', description: '按次测算劳务报酬的应纳税所得额、应预扣预缴个税与税后实际到手金额。', related: [] },
-    { slug: 'tax-reverse-calculator', name: '税后工资反推税前计算器', category: 'salary-tax', description: '已知税后收入反推税前工资与个税', related: [] },
+    { slug: 'salary-tax',             name: '工资个税计算器',     category: 'salary-tax', description: '按累计预扣法计算工资薪金个人所得税，支持五险一金与专项附加扣除，输出每月到手工资。', related: ['year-end-bonus-tax', 'annual-tax-calculator', 'labor-remuneration-tax', 'tax-reverse-calculator'] },
+    { slug: 'year-end-bonus-tax',     name: '年终奖个税对比计算器', category: 'salary-tax', description: '同时测算单独计税与合并计税的个税，给出两者差额并推荐更划算的方式。', related: ['salary-tax', 'annual-tax-calculator', 'labor-remuneration-tax', 'tax-reverse-calculator'] },
+    { slug: 'annual-tax-calculator',  name: '个税年度汇算计算器', category: 'salary-tax', description: '全年综合所得汇算补退税测算', related: ['salary-tax', 'year-end-bonus-tax', 'labor-remuneration-tax', 'tax-reverse-calculator'] },
+    { slug: 'labor-remuneration-tax', name: '劳务报酬个税计算器', category: 'salary-tax', description: '按次测算劳务报酬的应纳税所得额、应预扣预缴个税与税后实际到手金额。', related: ['salary-tax', 'year-end-bonus-tax', 'annual-tax-calculator', 'tax-reverse-calculator'] },
+    { slug: 'tax-reverse-calculator', name: '税后工资反推税前计算器', category: 'salary-tax', description: '已知税后收入反推税前工资与个税', related: ['salary-tax', 'year-end-bonus-tax', 'annual-tax-calculator', 'labor-remuneration-tax'] },
 
     // social-pension 社保与养老
     { slug: 'social-security-calculator', name: '五险一金计算器', category: 'social-pension', description: '测算个人五险一金缴费明细与税前扣除额', related: ['pension-retirement-calculator', 'personal-pension-tax-calculator'] },
@@ -127,35 +127,35 @@
     { slug: 'personal-pension-tax-calculator', name: '个人养老金节税测算', category: 'social-pension', description: '按 12000 元年度税前扣除限额与边际税率，测算个人养老金缴费期节税额、领取环节 3% 税负与净税优，支持多年缴费估算。', related: ['social-security-calculator', 'pension-retirement-calculator'] },
 
     // property-loan 房产与贷款
-    { slug: 'loan-calculator',             name: '贷款月供计算器',   category: 'property-loan', description: '等额本息与等额本金对比：月供、首月月供、每月递减金额、总利息及利息差额。', related: [] },
-    { slug: 'loan-prepayment-calculator',  name: '提前还款计算器',   category: 'property-loan', description: '缩短年限与减少月供两种方案对比', related: [] },
-    { slug: 'housing-fund-loan-calculator',name: '公积金贷款计算器', category: 'property-loan', description: '公积金贷款月供与总利息测算', related: [] },
-    { slug: 'lpr-calculator',              name: '房贷LPR利率换算计算器', category: 'property-loan', description: 'LPR加点算实际利率与月供', related: [] },
-    { slug: 'rental-tax-calculator',       name: '房屋租金税费计算器', category: 'property-loan', description: '测算个人出租住房的增值税、房产税、个税与综合税费，输出税后到手租金。', related: [] },
+    { slug: 'loan-calculator',             name: '贷款月供计算器',   category: 'property-loan', description: '等额本息与等额本金对比：月供、首月月供、每月递减金额、总利息及利息差额。', related: ['loan-prepayment-calculator', 'housing-fund-loan-calculator', 'lpr-calculator', 'rental-tax-calculator'] },
+    { slug: 'loan-prepayment-calculator',  name: '提前还款计算器',   category: 'property-loan', description: '缩短年限与减少月供两种方案对比', related: ['loan-calculator', 'housing-fund-loan-calculator', 'lpr-calculator', 'rental-tax-calculator'] },
+    { slug: 'housing-fund-loan-calculator',name: '公积金贷款计算器', category: 'property-loan', description: '公积金贷款月供与总利息测算', related: ['loan-calculator', 'loan-prepayment-calculator', 'lpr-calculator', 'rental-tax-calculator'] },
+    { slug: 'lpr-calculator',              name: '房贷LPR利率换算计算器', category: 'property-loan', description: 'LPR加点算实际利率与月供', related: ['loan-calculator', 'loan-prepayment-calculator', 'housing-fund-loan-calculator', 'rental-tax-calculator'] },
+    { slug: 'rental-tax-calculator',       name: '房屋租金税费计算器', category: 'property-loan', description: '测算个人出租住房的增值税、房产税、个税与综合税费，输出税后到手租金。', related: ['loan-calculator', 'loan-prepayment-calculator', 'housing-fund-loan-calculator', 'lpr-calculator'] },
 
     // personal-finance 家庭理财与储蓄
-    { slug: 'compound-calculator',    name: '复利定投计算器',           category: 'personal-finance', description: '按每月固定投入与年化收益率，测算若干年后的期末总资产、总收益与收益占比。', related: [] },
-    { slug: 'one-time-finance',       name: '一次性理财到期收益计算器', category: 'personal-finance', description: '输入本金、年化收益率与持有天数，测算到期本息总额与总收益金额。', related: [] },
-    { slug: 'saving-goal',            name: '目标储蓄规划器',           category: 'personal-finance', description: '已知目标金额与储蓄年限，反推每月需存入金额与累计总投入。', related: [] },
-    { slug: 'fund-profit-calculator', name: '基金持仓盈亏计算器',       category: 'personal-finance', description: '按成本净值与当前净值测算持仓总成本、当前市值、浮动盈亏与盈亏比例。', related: [] },
-    { slug: 'dividend-yield-calculator', name: '股息率与分红再投资计算器', category: 'personal-finance', description: '测算股息率与分红再投复利收益', related: [] },
+    { slug: 'compound-calculator',    name: '复利定投计算器',           category: 'personal-finance', description: '按每月固定投入与年化收益率，测算若干年后的期末总资产、总收益与收益占比。', related: ['one-time-finance', 'saving-goal', 'fund-profit-calculator', 'dividend-yield-calculator'] },
+    { slug: 'one-time-finance',       name: '一次性理财到期收益计算器', category: 'personal-finance', description: '输入本金、年化收益率与持有天数，测算到期本息总额与总收益金额。', related: ['compound-calculator', 'saving-goal', 'fund-profit-calculator', 'dividend-yield-calculator'] },
+    { slug: 'saving-goal',            name: '目标储蓄规划器',           category: 'personal-finance', description: '已知目标金额与储蓄年限，反推每月需存入金额与累计总投入。', related: ['compound-calculator', 'one-time-finance', 'fund-profit-calculator', 'dividend-yield-calculator'] },
+    { slug: 'fund-profit-calculator', name: '基金持仓盈亏计算器',       category: 'personal-finance', description: '按成本净值与当前净值测算持仓总成本、当前市值、浮动盈亏与盈亏比例。', related: ['compound-calculator', 'one-time-finance', 'saving-goal', 'dividend-yield-calculator'] },
+    { slug: 'dividend-yield-calculator', name: '股息率与分红再投资计算器', category: 'personal-finance', description: '测算股息率与分红再投复利收益', related: ['compound-calculator', 'one-time-finance', 'saving-goal', 'fund-profit-calculator'] },
 
     // project-invest 项目投融资测算
-    { slug: 'irr-calculator',                   name: 'IRR 内部收益率计算器',   category: 'project-invest', description: '按初始投资与每年现金流回款，迭代求解项目年化内部收益率与静态回本年限。', related: [] },
-    { slug: 'npv-calculator',                   name: 'NPV 净现值计算器',       category: 'project-invest', description: '输入初始投资、折现率与第 1~10 年现金流，计算项目净现值与累计现金流总额。', related: [] },
-    { slug: 'payback-period-calculator',        name: '静态投资回收期测算器',   category: 'project-invest', description: '逐年累计净现金流，定位由负转正的年份，测算项目回本周期与期末累计现金流。', related: [] },
-    { slug: 'break-even-calculator',            name: '盈亏平衡点测算器',       category: 'project-invest', description: '按固定成本与单品售价、变动成本，测算保本销量、保本销售额与边际贡献率。', related: [] },
-    { slug: 'equity-dilution-calculator',       name: '股权稀释简易测算器',     category: 'project-invest', description: '按投前估值与融资金额，测算融资后总股本、创始人持股比例与新投资者持股比例。', related: [] },
-    { slug: 'time-value-money',                 name: '货币时间价值计算器',     category: 'project-invest', description: '支持算终值与算现值两种模式切换，完成复利终值与复利现值的换算。', related: [] },
-    { slug: 'convertible-bond-value',           name: '可转债转股价值计算器',   category: 'project-invest', description: '计算可转债的转股价值与转股溢价率，判断相对正股的估值高低。', related: [] },
-    { slug: 'convertible-bond-yield',           name: '可转债到期保本收益计算器', category: 'project-invest', description: '按票面利率与到期赎回价测算持有到期的总利息、本息合计与到期年化收益率。', related: [] },
-    { slug: 'convertible-bond-call-calculator', name: '可转债强赎价格测算器',   category: 'project-invest', description: '测算正股强赎触发价与风险', related: [] },
+    { slug: 'irr-calculator',                   name: 'IRR 内部收益率计算器',   category: 'project-invest', description: '按初始投资与每年现金流回款，迭代求解项目年化内部收益率与静态回本年限。', related: ['npv-calculator', 'payback-period-calculator', 'break-even-calculator', 'equity-dilution-calculator', 'time-value-money', 'convertible-bond-value', 'convertible-bond-yield', 'convertible-bond-call-calculator'] },
+    { slug: 'npv-calculator',                   name: 'NPV 净现值计算器',       category: 'project-invest', description: '输入初始投资、折现率与第 1~10 年现金流，计算项目净现值与累计现金流总额。', related: ['irr-calculator', 'payback-period-calculator', 'break-even-calculator', 'equity-dilution-calculator', 'time-value-money', 'convertible-bond-value', 'convertible-bond-yield', 'convertible-bond-call-calculator'] },
+    { slug: 'payback-period-calculator',        name: '静态投资回收期测算器',   category: 'project-invest', description: '逐年累计净现金流，定位由负转正的年份，测算项目回本周期与期末累计现金流。', related: ['irr-calculator', 'npv-calculator', 'break-even-calculator', 'equity-dilution-calculator', 'time-value-money', 'convertible-bond-value', 'convertible-bond-yield', 'convertible-bond-call-calculator'] },
+    { slug: 'break-even-calculator',            name: '盈亏平衡点测算器',       category: 'project-invest', description: '按固定成本与单品售价、变动成本，测算保本销量、保本销售额与边际贡献率。', related: ['irr-calculator', 'npv-calculator', 'payback-period-calculator', 'equity-dilution-calculator', 'time-value-money', 'convertible-bond-value', 'convertible-bond-yield', 'convertible-bond-call-calculator'] },
+    { slug: 'equity-dilution-calculator',       name: '股权稀释简易测算器',     category: 'project-invest', description: '按投前估值与融资金额，测算融资后总股本、创始人持股比例与新投资者持股比例。', related: ['irr-calculator', 'npv-calculator', 'payback-period-calculator', 'break-even-calculator', 'time-value-money', 'convertible-bond-value', 'convertible-bond-yield', 'convertible-bond-call-calculator'] },
+    { slug: 'time-value-money',                 name: '货币时间价值计算器',     category: 'project-invest', description: '支持算终值与算现值两种模式切换，完成复利终值与复利现值的换算。', related: ['irr-calculator', 'npv-calculator', 'payback-period-calculator', 'break-even-calculator', 'equity-dilution-calculator', 'convertible-bond-value', 'convertible-bond-yield', 'convertible-bond-call-calculator'] },
+    { slug: 'convertible-bond-value',           name: '可转债转股价值计算器',   category: 'project-invest', description: '计算可转债的转股价值与转股溢价率，判断相对正股的估值高低。', related: ['irr-calculator', 'npv-calculator', 'payback-period-calculator', 'break-even-calculator', 'equity-dilution-calculator', 'time-value-money', 'convertible-bond-yield', 'convertible-bond-call-calculator'] },
+    { slug: 'convertible-bond-yield',           name: '可转债到期保本收益计算器', category: 'project-invest', description: '按票面利率与到期赎回价测算持有到期的总利息、本息合计与到期年化收益率。', related: ['irr-calculator', 'npv-calculator', 'payback-period-calculator', 'break-even-calculator', 'equity-dilution-calculator', 'time-value-money', 'convertible-bond-value', 'convertible-bond-call-calculator'] },
+    { slug: 'convertible-bond-call-calculator', name: '可转债强赎价格测算器',   category: 'project-invest', description: '测算正股强赎触发价与风险', related: ['irr-calculator', 'npv-calculator', 'payback-period-calculator', 'break-even-calculator', 'equity-dilution-calculator', 'time-value-money', 'convertible-bond-value', 'convertible-bond-yield'] },
 
     // business-tax 企业财税
-    { slug: 'vat-simple-calculator',   name: '增值税简易测算计算器', category: 'business-tax', description: '输入含税收入与征收率，换算不含税收入并测算应交增值税税额。', related: [] },
-    { slug: 'stamp-duty-calculator',   name: '企业印花税测算计算器', category: 'business-tax', description: '选择应税税目并输入合同计税金额，快速测算应交印花税金额。', related: [] },
-    { slug: 'business-income-tax',     name: '经营所得个税计算器',   category: 'business-tax', description: '按五级超额累进税率测算经营所得个税，输出应缴税额与实际税负率。', related: [] },
-    { slug: 'corporate-income-tax',    name: '企业所得税简易计算器', category: 'business-tax', description: '自动区分小型微利与一般企业口径，测算年度所得税额、适用税率与税后利润。', related: [] }
+    { slug: 'vat-simple-calculator',   name: '增值税简易测算计算器', category: 'business-tax', description: '输入含税收入与征收率，换算不含税收入并测算应交增值税税额。', related: ['stamp-duty-calculator', 'business-income-tax', 'corporate-income-tax'] },
+    { slug: 'stamp-duty-calculator',   name: '企业印花税测算计算器', category: 'business-tax', description: '选择应税税目并输入合同计税金额，快速测算应交印花税金额。', related: ['vat-simple-calculator', 'business-income-tax', 'corporate-income-tax'] },
+    { slug: 'business-income-tax',     name: '经营所得个税计算器',   category: 'business-tax', description: '按五级超额累进税率测算经营所得个税，输出应缴税额与实际税负率。', related: ['vat-simple-calculator', 'stamp-duty-calculator', 'corporate-income-tax'] },
+    { slug: 'corporate-income-tax',    name: '企业所得税简易计算器', category: 'business-tax', description: '自动区分小型微利与一般企业口径，测算年度所得税额、适用税率与税后利润。', related: ['vat-simple-calculator', 'stamp-duty-calculator', 'business-income-tax'] }
   ];
 
   // 自动回填 related：同分类内除自身外的其他工具 slug（后续步骤再人工细化）
