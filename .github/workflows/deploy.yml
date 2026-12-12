@@ -12,14 +12,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install ossutil
+      - name: Download ossutil
         run: |
-          curl -fsSL https://gosspublic.alicdn.com/ossutil/install.sh | bash
-          ossutil --version
+          wget -q https://gosspublic.alicdn.com/ossutil/1.7.18/ossutil-v1.7.18-linux-amd64.zip
+          unzip -q ossutil-v1.7.18-linux-amd64.zip
+          mv ossutil-v1.7.18-linux-amd64/ossutil64 ./ossutil
+          chmod +x ./ossutil
+          ./ossutil --version
 
       - name: Configure ossutil
         run: |
-          ossutil config \
+          ./ossutil config \
             -e oss-cn-hongkong.aliyuncs.com \
             -i ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_ID }} \
             -k ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_SECRET }}
@@ -30,7 +33,7 @@ jobs:
 
       - name: Sync files to OSS
         run: |
-          ossutil cp ./ oss://finance-tools-xyz/ \
+          ./ossutil cp ./ oss://finance-tools-xyz/ \
             --recursive \
             --force \
             --update
