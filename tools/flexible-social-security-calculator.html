@@ -202,6 +202,36 @@
         font-size: 14px;
       }
     }
+    .form-item.city-item {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 16px;
+      row-gap: 8px;
+    }
+    .form-item.city-item > label {
+      margin-bottom: 0;
+      flex: 0 0 auto;
+    }
+    .form-item.city-item > select {
+      flex: 0 0 auto;
+      width: auto;
+      max-width: 100%;
+    }
+    .form-item.city-item > .hint {
+      margin: 0 0 0 auto;
+      text-align: right;
+      flex: 1 1 320px;
+      min-width: 0;
+    }
+    @media (max-width: 768px) {
+      .form-item.city-item > .hint {
+        flex: 1 1 100%;
+        margin-left: 0;
+        text-align: left;
+      }
+    }
   </style>
 <script>
 var _hmt = _hmt || [];
@@ -253,7 +283,7 @@ var _hmt = _hmt || [];
         <h2 class="panel-title">参数输入</h2>
         <div class="form-grid">
           <!-- 参保城市 -->
-          <div class="form-item">
+          <div class="form-item city-item">
             <label for="citySelect">参保城市</label>
             <select id="citySelect">
               <option value="北京" selected>北京</option>
