@@ -552,8 +552,8 @@ var _hmt = _hmt || [];
       { name: '郑州', pensionMin: 4500, pensionMax: 22500, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4500, medicalMax: 22500, medicalRate: 8 },
       { name: '东莞', pensionMin: 5521, pensionMax: 27603, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5521, medicalMax: 27603, medicalRate: 8 },
       { name: '天津', pensionMin: 5124, pensionMax: 25620, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5124, medicalMax: 25620, medicalRate: 8, medicalRef: true },
-      { name: '大连', pensionMin: 4359, pensionMax: 21792, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4359, medicalMax: 21792, medicalRate: 8, medicalRef: true },
-      { name: '沈阳', pensionMin: 4359, pensionMax: 21792, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4359, medicalMax: 21792, medicalRate: 8, medicalRef: true },
+      { name: '大连', pensionMin: 4533, pensionMax: 22665, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 499.59, medicalMin: 0, medicalMax: 0, medicalRate: 0, levels: [60, 70, 80, 90, 100, 200, 300] },
+      { name: '沈阳', pensionMin: 4533, pensionMax: 22665, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 484.56, medicalMin: 0, medicalMax: 0, medicalRate: 0, levels: [60, 70, 80, 90, 100, 200, 300] },
       { name: '无锡', pensionMin: 4952, pensionMax: 24762, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4952, medicalMax: 24762, medicalRate: 8, medicalRef: true },
       { name: '佛山', pensionMin: 4775, pensionMax: 27549, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4775, medicalMax: 27549, medicalRate: 8, medicalRef: true },
       { name: '合肥', pensionMin: 4311, pensionMax: 21556, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4311, medicalMax: 21556, medicalRate: 8, medicalRef: true },
@@ -565,6 +565,9 @@ var _hmt = _hmt || [];
 
     var CITY_MAP = {};
     CITIES.forEach(function (c) { CITY_MAP[c.name] = c; });
+
+    // 未配置 levels 的城市使用全局默认档位
+    var DEFAULT_LEVELS = [60, 80, 100, 150, 200, 300];
 
     // ---------- 2. 获取页面元素 ----------
     var citySelect = document.getElementById('citySelect');
@@ -621,6 +624,25 @@ var _hmt = _hmt || [];
       if (max > 0 && value > max) return max;
       if (value < min) return min;
       return value;
+    }
+
+    // 按城市档位重建缴费档次下拉：city.levels || DEFAULT_LEVELS
+    // 文案为「数值%」，value 为数值；尽量保留已选档位，否则默认 100（含 100 时），否则第一项
+    function syncLevelOptions(city) {
+      var levels = (city && city.levels && city.levels.length) ? city.levels : DEFAULT_LEVELS;
+      var prevVal = parseInt(levelSelect.value, 10);
+      var html = '';
+      for (var i = 0; i < levels.length; i++) {
+        html += '<option value="' + levels[i] + '">' + levels[i] + '%</option>';
+      }
+      levelSelect.innerHTML = html;
+      if (levels.indexOf(prevVal) > -1) {
+        levelSelect.value = String(prevVal);
+      } else if (levels.indexOf(100) > -1) {
+        levelSelect.value = '100';
+      } else if (levels.length) {
+        levelSelect.value = String(levels[0]);
+      }
     }
 
     // 读取当前生效的城市参数（「其他」取自定义参数）
@@ -790,15 +812,24 @@ var _hmt = _hmt || [];
     }
 
     // ---------- 5. 绑定实时计算：任何输入变化即算，无需点按钮 ----------
-    [citySelect, levelSelect, otherMedicalMode, pensionCheck, medicalCheck,
+    // 城市切换时先同步档位下拉，再计算（syncLevelOptions 必须先于 calculate / refreshVisibility）
+    function onCityChange() {
+      var city = getCityParams();
+      syncLevelOptions(city);
+      calculate();
+    }
+
+    [levelSelect, otherMedicalMode, pensionCheck, medicalCheck,
       customPensionBase, customMedicalBase, otherPensionMin, otherPensionMax,
       otherPensionRate, otherMedicalBase, otherMedicalRate]
       .concat(radioModes)
       .forEach(function (el) {
         FT.bindLiveCalc(el, calculate);
       });
+    FT.bindLiveCalc(citySelect, onCityChange);
 
-    // ---------- 6. 页面加载后先算一次 ----------
+    // ---------- 6. 页面加载后先同步档位再算一次 ----------
+    syncLevelOptions(getCityParams());
     calculate();
   })();
   </script>
