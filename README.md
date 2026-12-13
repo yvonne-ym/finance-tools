@@ -24,7 +24,7 @@
 | 税后工资反推税前计算器 | 已知税后收入反推税前工资与个税 | https://crfmc.com.cn/tools/tax-reverse-calculator.html |
 | 离职补偿金计算器 | N / 2N 与代通知金测算，自动处理高薪封顶 | https://crfmc.com.cn/tools/severance-compensation-calculator.html |
 | 离职补偿金个税计算器 | 一次性经济补偿金个税测算 | https://crfmc.com.cn/tools/severance-pay-tax-calculator.html |
-| 灵活就业社保缴费计算器 | 15 城默认参数，测算养老医保缴费金额 | https://crfmc.com.cn/tools/flexible-social-security-calculator.html |
+| 灵活就业社保缴费计算器 | 25 城默认参数，测算养老医保缴费金额 | https://crfmc.com.cn/tools/flexible-social-security-calculator.html |
 | 房屋租金税费计算器 | 个人出租住房的增值税、房产税、个税与综合税费 | https://crfmc.com.cn/tools/rental-tax-calculator.html |
 
 ### 房贷理财（9）

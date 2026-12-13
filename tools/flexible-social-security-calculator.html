@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>灵活就业社保缴费计算器_养老医保月缴测算 - 有尺・金融工具</title>
-  <meta name="description" content="免费在线灵活就业社保缴费计算器，内置15个主流城市默认参数，支持缴费档次与自定义基数，测算养老、医保月缴费与全年缴费总额。">
+  <meta name="description" content="免费在线灵活就业社保缴费计算器，内置25个主流城市默认参数，支持缴费档次与自定义基数，测算养老、医保月缴费与全年缴费总额。">
   <link rel="canonical" href="https://crfmc.com.cn/tools/flexible-social-security-calculator.html" />
   <script type="application/ld+json">
     [
@@ -13,7 +13,7 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "灵活就业社保缴费计算器",
-        "description": "免费在线灵活就业社保缴费计算器，内置15个主流城市默认参数，支持缴费档次与自定义基数，测算养老、医保月缴费与全年缴费总额。",
+        "description": "免费在线灵活就业社保缴费计算器，内置25个主流城市默认参数，支持缴费档次与自定义基数，测算养老、医保月缴费与全年缴费总额。",
         "url": "https://crfmc.com.cn/tools/flexible-social-security-calculator.html",
         "operatingSystem": "Web",
         "offers": {
@@ -245,7 +245,7 @@ var _hmt = _hmt || [];
           <span class="breadcrumb-current">灵活就业社保缴费计算器</span>
         </nav>
         <h1>灵活就业社保缴费计算器</h1>
-        <p>内置 15 个主流城市默认参数，支持缴费档次与自定义基数，测算养老、医保的月缴费与全年缴费总额。</p>
+        <p>内置 25 个主流城市默认参数，支持缴费档次与自定义基数，测算养老、医保的月缴费与全年缴费总额。</p>
       </div>
 
       <!-- ========== 参数输入区 ========== -->
@@ -271,9 +271,19 @@ var _hmt = _hmt || [];
               <option value="长沙">长沙</option>
               <option value="郑州">郑州</option>
               <option value="东莞">东莞</option>
+              <option value="天津">天津</option>
+              <option value="大连">大连</option>
+              <option value="沈阳">沈阳</option>
+              <option value="无锡">无锡</option>
+              <option value="佛山">佛山</option>
+              <option value="合肥">合肥</option>
+              <option value="济南">济南</option>
+              <option value="福州">福州</option>
+              <option value="南昌">南昌</option>
+              <option value="宁波">宁波</option>
               <option value="其他">其他（自定义参数）</option>
             </select>
-            <div class="hint">城市参数按当地公开标准整理，可直接切换</div>
+            <div class="hint">养老基数按当地公开标准整理；新增城市医保比例为参考值，均可切换或自定义修改</div>
           </div>
 
           <!-- 当地缴费标准信息卡（随城市切换实时刷新，选择「其他」时隐藏） -->
@@ -461,7 +471,7 @@ var _hmt = _hmt || [];
     <!-- ========== 适用场景说明 ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">适用场景说明</h2>
-      <p>离开公司做自由职业、开工作室或暂时待业的人，往往会考虑以灵活就业身份继续缴纳社保。2026年各地缴费基数和比例仍有差异，选60%档还是100%档、只交养老还是养老加医保，直接影响每月支出和未来待遇。本工具内置15个城市的默认参数，输入缴费基数和险种组合，就能测算每月养老、医保缴费额以及全年总支出。对于刚离职、收入还不稳定的人，可以先按较低基数过渡，等业务稳定后再调整；对于准备长期自由职业的人，则可以把社保成本计入年度预算，与商业保险、储蓄计划一起综合考虑，避免只盯着眼前缴费而忽略长期保障。每年社保基数调整后重新测算一次，能及时发现缴费上涨对月度现金流的影响，并据此调整接单节奏。</p>
+      <p>离开公司做自由职业、开工作室或暂时待业的人，往往会考虑以灵活就业身份继续缴纳社保。2026年各地缴费基数和比例仍有差异，选60%档还是100%档、只交养老还是养老加医保，直接影响每月支出和未来待遇。本工具内置25 个城市的默认参数，输入缴费基数和险种组合，就能测算每月养老、医保缴费额以及全年总支出。对于刚离职、收入还不稳定的人，可以先按较低基数过渡，等业务稳定后再调整；对于准备长期自由职业的人，则可以把社保成本计入年度预算，与商业保险、储蓄计划一起综合考虑，避免只盯着眼前缴费而忽略长期保障。每年社保基数调整后重新测算一次，能及时发现缴费上涨对月度现金流的影响，并据此调整接单节奏。</p>
     </section>
 
     <!-- ========== 常见问题（FAQ） ========== -->
@@ -540,7 +550,17 @@ var _hmt = _hmt || [];
       { name: '青岛', pensionMin: 4800, pensionMax: 24000, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4800, medicalMax: 4800, medicalRate: 9 },
       { name: '长沙', pensionMin: 4106, pensionMax: 20529, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4106, medicalMax: 20529, medicalRate: 8 },
       { name: '郑州', pensionMin: 4500, pensionMax: 22500, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4500, medicalMax: 22500, medicalRate: 8 },
-      { name: '东莞', pensionMin: 5521, pensionMax: 27603, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5521, medicalMax: 27603, medicalRate: 8 }
+      { name: '东莞', pensionMin: 5521, pensionMax: 27603, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5521, medicalMax: 27603, medicalRate: 8 },
+      { name: '天津', pensionMin: 5124, pensionMax: 25620, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5124, medicalMax: 25620, medicalRate: 8, medicalRef: true },
+      { name: '大连', pensionMin: 4359, pensionMax: 21792, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4359, medicalMax: 21792, medicalRate: 8, medicalRef: true },
+      { name: '沈阳', pensionMin: 4359, pensionMax: 21792, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4359, medicalMax: 21792, medicalRate: 8, medicalRef: true },
+      { name: '无锡', pensionMin: 4952, pensionMax: 24762, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4952, medicalMax: 24762, medicalRate: 8, medicalRef: true },
+      { name: '佛山', pensionMin: 4775, pensionMax: 27549, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4775, medicalMax: 27549, medicalRate: 8, medicalRef: true },
+      { name: '合肥', pensionMin: 4311, pensionMax: 21556, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4311, medicalMax: 21556, medicalRate: 8, medicalRef: true },
+      { name: '济南', pensionMin: 4504, pensionMax: 22518, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4504, medicalMax: 22518, medicalRate: 8, medicalRef: true },
+      { name: '福州', pensionMin: 4043, pensionMax: 22607, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4043, medicalMax: 22607, medicalRate: 8, medicalRef: true },
+      { name: '南昌', pensionMin: 3915, pensionMax: 19575, pensionRate: 20, medicalMode: 'ratio', medicalMin: 3915, medicalMax: 19575, medicalRate: 8, medicalRef: true },
+      { name: '宁波', pensionMin: 5122, pensionMax: 25611, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5122, medicalMax: 25611, medicalRate: 8, medicalRef: true }
     ];
 
     var CITY_MAP = {};
@@ -661,15 +681,16 @@ var _hmt = _hmt || [];
         + '</b> 元 ~ 上限 <b>' + FT.formatMoney(city.pensionMax, 0)
         + '</b> 元；个人缴费比例 <b>' + FT.formatMoney(city.pensionRate, 0) + '%</b>';
 
+      var medicalRefHint = city.medicalRef ? '（医保比例为参考值，可在自定义参数中调整）' : '';
       if (city.medicalMode === 'fixed') {
         cityStandardMedical.innerHTML = '医疗保险：固定缴费 <b>' + FT.formatMoney(city.medicalFixed, 2) + '</b> 元/月';
       } else if (Math.round(city.medicalMin) === Math.round(city.medicalMax)) {
         cityStandardMedical.innerHTML = '医疗保险：缴费基数 <b>' + FT.formatMoney(city.medicalMin, 0)
-          + '</b> 元，比例 <b>' + FT.formatMoney(city.medicalRate, 0) + '%</b>';
+          + '</b> 元，比例 <b>' + FT.formatMoney(city.medicalRate, 0) + '%</b>' + medicalRefHint;
       } else {
         cityStandardMedical.innerHTML = '医疗保险：缴费基数 <b>' + FT.formatMoney(city.medicalMin, 0)
           + '</b> 元 ~ <b>' + FT.formatMoney(city.medicalMax, 0) + '</b> 元，比例 <b>'
-          + FT.formatMoney(city.medicalRate, 0) + '%</b>';
+          + FT.formatMoney(city.medicalRate, 0) + '%</b>' + medicalRefHint;
       }
     }
 

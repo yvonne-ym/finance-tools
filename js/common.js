@@ -110,7 +110,7 @@
   // 全站工具：slug 为文件名去掉 .html，description 取自首页工具卡片现有文案
   FinanceTools.TOOLS = [
     // flex-severance 灵活就业与离职补偿
-    { slug: 'flexible-social-security-calculator', name: '灵活就业社保缴费计算器', category: 'flex-severance', description: '15城默认参数，测算养老医保缴费金额', related: ['severance-compensation-calculator', 'severance-pay-tax-calculator'] },
+    { slug: 'flexible-social-security-calculator', name: '灵活就业社保缴费计算器', category: 'flex-severance', description: '25城默认参数，测算养老医保缴费金额', related: ['severance-compensation-calculator', 'severance-pay-tax-calculator'] },
     { slug: 'severance-compensation-calculator',   name: '离职补偿金计算器',       category: 'flex-severance', description: 'N / 2N 与代通知金测算，自动处理高薪封顶', related: ['flexible-social-security-calculator', 'severance-pay-tax-calculator'] },
     { slug: 'severance-pay-tax-calculator',        name: '离职补偿金个税计算器',   category: 'flex-severance', description: '一次性经济补偿金个税测算', related: ['flexible-social-security-calculator', 'severance-compensation-calculator'] },
 
