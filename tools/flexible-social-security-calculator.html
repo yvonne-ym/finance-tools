@@ -551,6 +551,8 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/data/social-standards.js"></script>
+  <script src="../js/data/social-standards-store.js"></script>
 
   <script>
   /* =============================================================
@@ -563,35 +565,13 @@ var _hmt = _hmt || [];
 
     var FT = window.FinanceTools;
 
-    // ---------- 1. 城市默认参数（2026 年通用标准，仅供参考） ----------
-    // medicalMode：fixed = 固定额；ratio = 按基数比例
-    var CITIES = [
-      { name: '北京', pensionMin: 7270, pensionMax: 36348, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 593.68, medicalMin: 0, medicalMax: 0, medicalRate: 0 },
-      { name: '上海', pensionMin: 7546, pensionMax: 37731, pensionRate: 20, medicalMode: 'ratio', medicalMin: 7546, medicalMax: 37731, medicalRate: 10 },
-      { name: '广州', pensionMin: 5521, pensionMax: 27603, pensionRate: 20, medicalMode: 'ratio', medicalMin: 6234, medicalMax: 31170, medicalRate: 8, medicalNote: '以个人申报工资收入为缴费基数；长期护理保险按当地规定执行' },
-      { name: '深圳', pensionMin: 5521, pensionMax: 27603, pensionRate: 20, medicalMode: 'ratio', medicalMin: 6727, medicalMax: 33633, medicalRate: 8 },
-      { name: '杭州', pensionMin: 5122, pensionMax: 25611, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 473.67, medicalMin: 0, medicalMax: 0, medicalRate: 0 },
-      { name: '成都', pensionMin: 4699, pensionMax: 23493, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 595.18, medicalMin: 0, medicalMax: 0, medicalRate: 0, medicalNote: '统账结合（不含生育）口径；含生育为 645.30 元/月，单建统筹为 313.24 元/月', levels: [60, 80, 100, 150, 200, 250, 300] },
-      { name: '重庆', pensionMin: 4553, pensionMax: 22765, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 569.25, medicalMin: 0, medicalMax: 0, medicalRate: 0, medicalNote: '二档口径；一档为 258.75 元/月，长期护理保险另计' },
-      { name: '武汉', pensionMin: 4552, pensionMax: 22761, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 371.18, medicalMin: 0, medicalMax: 0, medicalRate: 0, medicalNote: '含每月 7 元大额医疗保险费' },
-      { name: '西安', pensionMin: 4737, pensionMax: 23685, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 407.20, medicalMin: 0, medicalMax: 0, medicalRate: 0, medicalNote: '含每月 8 元大额医疗补助；8% 为 2026 年阶段性减征费率' },
-      { name: '苏州', pensionMin: 5025, pensionMax: 25127, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 407, medicalMin: 0, medicalMax: 0, medicalRate: 0, levelHint: '苏州官方设12个固定基数档，百分比档不完全对应；精确测算请切换「自定义基数」，输入6000、7000……25127元等官方档次金额' },
-      { name: '南京', pensionMin: 5025, pensionMax: 25127, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5025, medicalMax: 25127, medicalRate: 8, medicalRef: true, medicalNote: '费率按单位7%+个人2%之和降1个百分点执行；另需每月缴纳10元大病医疗救助费，未计入测算' },
-      { name: '青岛', pensionMin: 4573, pensionMax: 22863, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4573, medicalMax: 22863, medicalRate: 9 },
-      { name: '长沙', pensionMin: 4106, pensionMax: 20529, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 372.22, medicalMin: 0, medicalMax: 0, medicalRate: 0, medicalNote: '含生育保险与每月 15 元大病保险费' },
-      { name: '郑州', pensionMin: 3912, pensionMax: 19560, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 521.60, medicalMin: 0, medicalMax: 0, medicalRate: 0, medicalNote: '按省社平 80% 为基数、10% 费率（含生育 1%、阶段性降 1%）', levels: [60, 100, 200, 300] },
-      { name: '东莞', pensionMin: 5521, pensionMax: 27603, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4775, medicalMax: 27549, medicalRate: 7.5, medicalNote: '2026年7—12月统账结合（有个账）口径：5%+2%+大额补助0.5%；上半年同口径合计6.8%；医保按本人申报工资收入核定' },
-      { name: '天津', pensionMin: 5180, pensionMax: 25902, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5180, medicalMax: 5180, medicalRate: 8.5 },
-      { name: '大连', pensionMin: 4533, pensionMax: 22665, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 499.59, medicalMin: 0, medicalMax: 0, medicalRate: 0, levels: [60, 70, 80, 90, 100, 200, 300] },
-      { name: '沈阳', pensionMin: 4533, pensionMax: 22665, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 484.56, medicalMin: 0, medicalMax: 0, medicalRate: 0, levels: [60, 70, 80, 90, 100, 200, 300] },
-      { name: '无锡', pensionMin: 5025, pensionMax: 25127, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5025, medicalMax: 25127, medicalRate: 8, medicalNote: '按单位7%+个人2%之和降1个百分点执行；大额医疗费用补助与生育保险是否由个人承担以当地核定为准', levelHint: '无锡灵活就业医保同样设多个固定基数档，百分比档不完全对应；精确测算请切换「自定义基数」输入官方档次金额' },
-      { name: '佛山', pensionMin: 5521, pensionMax: 27603, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4669, medicalMax: 9660, medicalRate: 6.5, medicalNote: '统账结合口径（4.5%+2%）；单建统筹为 4.5%' },
-      { name: '合肥', pensionMin: 4354, pensionMax: 21772, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 278.66, medicalMin: 0, medicalMax: 0, medicalRate: 0 },
-      { name: '济南', pensionMin: 4573, pensionMax: 22863, pensionRate: 20, medicalMode: 'fixed', medicalFixed: 411.57, medicalMin: 0, medicalMax: 0, medicalRate: 0, medicalNote: '建立个人账户口径；不建账户为 330.11 元/月' },
-      { name: '福州', pensionMin: 4579, pensionMax: 22893, pensionRate: 20, medicalMode: 'ratio', medicalMin: 4579, medicalMax: 4579, medicalRate: 10 },
-      { name: '南昌', pensionMin: 3990, pensionMax: 19947, pensionRate: 20, medicalMode: 'ratio', medicalMin: 8238, medicalMax: 8238, medicalRate: 8.8, medicalNote: '医保基数按南昌市全口径月平均工资 8238 元，费率含生育保险 0.8%，按年一次性缴纳；大病保险另计' },
-      { name: '宁波', pensionMin: 5122, pensionMax: 25611, pensionRate: 20, medicalMode: 'ratio', medicalMin: 5122, medicalMax: 5122, medicalRate: 10.5, medicalNote: '含生育保险0.5%；灵活就业医保基数按省社平60%核定；长期护理保险另按当地规定执行' }
-    ];
+    // ---------- 1. 城市参数：统一来自 js/data/social-standards.js ----------
+    // 页面只取当前生效期间，并映射为既有计算逻辑使用的字段结构。
+    var SocialStandards = window.FinanceTools && window.FinanceTools.SocialStandards;
+    if (!SocialStandards) {
+      throw new Error('社保参数数据层未加载：social-standards-store.js');
+    }
+    var CITIES = SocialStandards.getCities();
 
     var CITY_MAP = {};
     CITIES.forEach(function (c) { CITY_MAP[c.name] = c; });

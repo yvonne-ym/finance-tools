@@ -1,257 +1,116 @@
-/*!
- * 社保参数数据层校验脚本
- * 用法：node scripts/validate-social-data.js
- * 说明：无第三方依赖。逐字段无损比对 js/data/social-standards.js 与页面内 var CITIES，
- *      并做结构与一致性检查。任何比对失败以退出码 1 结束。
- */
-'use strict';
+const fs = require('fs');
+const path = require('path');
 
-var fs = require('fs');
-var path = require('path');
+const data = require('../js/data/social-standards.js');
+const store = require('../js/data/social-standards-store.js');
 
-var ROOT = path.resolve(__dirname, '..');
-var DATA_FILE = path.join(ROOT, 'js', 'data', 'social-standards.js');
-var HTML_FILE = path.join(ROOT, 'tools', 'flexible-social-security-calculator.html');
+const htmlPath = path.join(__dirname, '../tools/flexible-social-security-calculator.html');
+const html = fs.readFileSync(htmlPath, 'utf8');
 
-var SHARED_FIELDS = [
-  'name', 'pensionMin', 'pensionMax', 'pensionRate',
-  'medicalMode', 'medicalFixed', 'medicalMin', 'medicalMax', 'medicalRate',
-  'medicalNote', 'medicalRef', 'levels', 'levelHint'
-];
+const errors = [];
+const warnings = [];
 
-var CONFIDENCE_VALUES = ['official', 'derived', 'reference'];
-var TIER_MODES = ['default-percent', 'percent-list', 'amount-list', 'any-integer'];
-var MUNICIPALITIES = ['北京市', '上海市', '天津市', '重庆市'];
-
-var errors = [];
-var warnings = [];
-
-function fail(msg) {
-  errors.push(msg);
+function assert(condition, message) {
+  if (!condition) errors.push(message);
 }
 
-function warn(msg) {
-  warnings.push(msg);
-}
+const records = Array.isArray(data.records) ? data.records : [];
+assert(records.length === 25, `数据记录数应为 25，实际为 ${records.length}`);
 
-function isBlank(v) {
-  return v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
-}
-
-function isYearMonth(v) {
-  return typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
-}
-
-// 数组按值比较；缺失字段与 undefined 视为等同
-function sameValue(a, b) {
-  if (Array.isArray(a) || Array.isArray(b)) {
-    if (!Array.isArray(a) || !Array.isArray(b)) return false;
-    if (a.length !== b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] !== b[i]) return false;
-    }
-    return true;
-  }
-  return a === b;
-}
-
-function show(v) {
-  if (v === undefined) return 'undefined';
-  if (Array.isArray(v)) return JSON.stringify(v);
-  return JSON.stringify(v);
-}
-
-// ---------- 1. 载入数据层 ----------
-var social;
-try {
-  social = require(DATA_FILE);
-} catch (e) {
-  console.error('无法载入数据文件：' + DATA_FILE);
-  console.error(e.message);
-  process.exit(1);
-}
-
-var records = social && Array.isArray(social.records) ? social.records : [];
-console.log('数据文件：js/data/social-standards.js');
-console.log('记录条数：' + records.length);
-
-if (records.length !== 25) {
-  fail('records 应为 25 条，实际 ' + records.length + ' 条');
-}
-
-// ---------- 2. 从页面提取 CITIES ----------
-var html;
-try {
-  html = fs.readFileSync(HTML_FILE, 'utf8');
-} catch (e) {
-  console.error('无法读取页面文件：' + HTML_FILE);
-  console.error(e.message);
-  process.exit(1);
-}
-
-var match = html.match(/var\s+CITIES\s*=\s*(\[[\s\S]*?\];)/);
-var htmlCities;
-if (!match) {
-  console.error('未能在页面中找到 var CITIES = [...]; 定义');
-  process.exit(1);
-}
-
-try {
-  htmlCities = new Function('return ' + match[1].replace(/;$/, ''))();
-} catch (e) {
-  console.error('解析页面 CITIES 失败：' + e.message);
-  process.exit(1);
-}
-
-console.log('页面 CITIES 条数：' + htmlCities.length);
-
-if (htmlCities.length !== 25) {
-  fail('页面 CITIES 应为 25 条，实际 ' + htmlCities.length + ' 条');
-}
-
-// ---------- 3. 无损比对 ----------
-var byName = {};
-records.forEach(function (r) {
-  if (byName[r.name]) fail('数据中城市名重复：' + r.name);
-  byName[r.name] = r;
-});
-
-var comparedCount = 0;
-htmlCities.forEach(function (city) {
-  var rec = byName[city.name];
-  if (!rec) {
-    fail('数据缺少城市：' + city.name);
-    return;
-  }
-  comparedCount++;
-  SHARED_FIELDS.forEach(function (field) {
-    var hv = city[field];
-    var dv = rec[field];
-    if (!sameValue(hv, dv)) {
-      fail('字段不一致 -> 城市:' + city.name + ' 字段:' + field +
-        ' | HTML值:' + show(hv) + ' | 数据值:' + show(dv));
-    }
-  });
-});
+const ids = new Set();
+const confidenceCount = { official: 0, derived: 0, reference: 0 };
 
 records.forEach(function (r) {
-  var found = htmlCities.some(function (c) { return c.name === r.name; });
-  if (!found) fail('数据中存在页面没有的城市：' + (r.name || '(空名)'));
-});
+  if (!r.id || ids.has(r.id)) errors.push(`id 为空或重复：${r.name || r.id}`);
+  ids.add(r.id);
 
-// ---------- 4. 结构校验 ----------
-var idSet = {};
-records.forEach(function (r, i) {
-  var tag = '记录[' + i + '] ' + (r.name || '(空名)');
-
-  if (isBlank(r.id)) fail(tag + '：id 为空');
-  if (!isBlank(r.id)) {
-    if (idSet[r.id]) fail(tag + '：id 重复 ' + r.id);
-    idSet[r.id] = true;
+  if (!r.province) errors.push(`${r.name}: province 为空`);
+  if (!r.regionCode) errors.push(`${r.name}: regionCode 为空`);
+  if (!r.periodLabel) errors.push(`${r.name}: periodLabel 为空`);
+  if (!/^\d{4}-\d{2}$/.test(r.effectiveFrom || '')) {
+    errors.push(`${r.name}: effectiveFrom 不是 YYYY-MM`);
   }
-  if (isBlank(r.province)) fail(tag + '：province 为空');
-  if (isBlank(r.regionCode)) fail(tag + '：regionCode 为空');
-  if (isBlank(r.periodLabel)) fail(tag + '：periodLabel 为空');
-
-  if (!isYearMonth(r.effectiveFrom)) fail(tag + '：effectiveFrom 不是 YYYY-MM（' + show(r.effectiveFrom) + '）');
-  if (r.effectiveTo !== null && !isYearMonth(r.effectiveTo)) {
-    fail(tag + '：effectiveTo 应为 null 或 YYYY-MM（' + show(r.effectiveTo) + '）');
+  if (r.effectiveTo !== null && r.effectiveTo !== undefined && !/^\d{4}-\d{2}$/.test(r.effectiveTo)) {
+    errors.push(`${r.name}: effectiveTo 必须为 null 或 YYYY-MM`);
   }
 
-  if (typeof r.pensionMin !== 'number' || !(r.pensionMin > 0)) fail(tag + '：pensionMin 应大于 0');
-  if (typeof r.pensionMax !== 'number' || r.pensionMax < r.pensionMin) fail(tag + '：pensionMax 应不小于 pensionMin');
+  if (!(r.pensionMin > 0) || !(r.pensionMax >= r.pensionMin)) {
+    errors.push(`${r.name}: 养老基数上下限非法`);
+  }
 
   if (r.medicalMode === 'fixed') {
-    if (typeof r.medicalFixed !== 'number' || !(r.medicalFixed > 0)) fail(tag + '：fixed 模式 medicalFixed 应大于 0');
+    if (!(r.medicalFixed > 0)) errors.push(`${r.name}: fixed 医保金额非法`);
   } else if (r.medicalMode === 'ratio') {
-    if (typeof r.medicalRate !== 'number' || !(r.medicalRate > 0)) fail(tag + '：ratio 模式 medicalRate 应大于 0');
-    var hasBase = (typeof r.medicalMin === 'number' && r.medicalMin > 0) ||
-      (typeof r.medicalMax === 'number' && r.medicalMax > 0) ||
-      (typeof r.medicalBaseFixed === 'number' && r.medicalBaseFixed > 0);
-    if (!hasBase) fail(tag + '：ratio 模式缺少有效医保基数（medicalMin/medicalMax/medicalBaseFixed）');
+    if (!(r.medicalRate > 0)) errors.push(`${r.name}: ratio 医保费率非法`);
+    const hasBase = (r.medicalMin > 0) || (r.medicalBaseFixed > 0);
+    if (!hasBase) errors.push(`${r.name}: ratio 医保缺少有效基数`);
   } else {
-    fail(tag + '：medicalMode 非法（' + show(r.medicalMode) + '）');
+    errors.push(`${r.name}: medicalMode 非法`);
   }
 
-  if (CONFIDENCE_VALUES.indexOf(r.medicalConfidence) === -1) {
-    fail(tag + '：medicalConfidence 非法（' + show(r.medicalConfidence) + '）');
+  if (!['default-percent', 'percent-list', 'amount-list', 'any-integer'].includes(r.tierMode)) {
+    errors.push(`${r.name}: tierMode 非法`);
   }
-  if (TIER_MODES.indexOf(r.tierMode) === -1) {
-    fail(tag + '：tierMode 非法（' + show(r.tierMode) + '）');
+
+  if (!['official', 'derived', 'reference'].includes(r.medicalConfidence)) {
+    errors.push(`${r.name}: medicalConfidence 非法`);
+  } else {
+    confidenceCount[r.medicalConfidence] += 1;
+  }
+
+  if (!r.sourcePensionUrl || !r.sourceMedicalUrl) {
+    warnings.push(`${r.name}: 来源链接待补`);
   }
 });
 
-// ---------- 5. 警告 ----------
-var emptySource = [];
-records.forEach(function (r) {
-  if (isBlank(r.sourcePensionUrl) || isBlank(r.sourceMedicalUrl)) {
-    emptySource.push(r.name);
-  }
-});
-if (emptySource.length) {
-  warn('来源链接待补（sourcePensionUrl 或 sourceMedicalUrl 为空）：' + emptySource.join('、'));
+const active = store.getActiveRecords('2026-12');
+assert(active.length === 25, `2026-12 生效城市应为 25，实际为 ${active.length}`);
+
+const selectMatch = html.match(/<select id="citySelect">([\s\S]*?)<\/select>/);
+assert(!!selectMatch, '未找到 #citySelect');
+
+let optionNames = [];
+if (selectMatch) {
+  optionNames = Array.from(selectMatch[1].matchAll(/<option[^>]*value="([^"]+)"/g))
+    .map(function (m) { return m[1]; })
+    .filter(function (name) { return name !== '其他'; });
 }
 
-var refWithoutRef = [];
-records.forEach(function (r) {
-  if (r.medicalConfidence === 'reference' && r.medicalRef !== true) {
-    refWithoutRef.push(r.name);
-  }
-});
-if (refWithoutRef.length) {
-  warn('medicalConfidence=reference 但 medicalRef 不为 true：' + refWithoutRef.join('、'));
-}
+assert(optionNames.length === 25, `静态城市 option 应为 25 个，实际 ${optionNames.length}`);
+assert(
+  JSON.stringify(optionNames) === JSON.stringify(active.map(function (r) { return r.name; })),
+  '静态 option 顺序与当前生效数据城市顺序不一致'
+);
 
-var group = {};
-records.forEach(function (r) {
-  if (MUNICIPALITIES.indexOf(r.province) > -1) return;
-  var key = r.province + '|' + r.effectiveFrom;
-  if (!group[key]) group[key] = [];
-  group[key].push(r);
-});
-Object.keys(group).forEach(function (key) {
-  var list = group[key];
-  if (list.length < 2) return;
-  var first = list[0];
-  var mismatch = list.filter(function (r) {
-    return r.pensionMin !== first.pensionMin || r.pensionMax !== first.pensionMax;
-  });
-  if (mismatch.length) {
-    var detail = list.map(function (r) {
-      return r.name + '(' + r.pensionMin + '/' + r.pensionMax + ')';
-    }).join('、');
-    warn('同省同生效期养老基数不一致：' + key.replace('|', ' ') + ' -> ' + detail);
-  }
-});
+assert(html.includes('../js/data/social-standards.js'), 'HTML 未引入 social-standards.js');
+assert(html.includes('../js/data/social-standards-store.js'), 'HTML 未引入 social-standards-store.js');
+assert(!/var CITIES\s*=\s*\[/.test(html), 'HTML 中仍存在内联 var CITIES 数组');
 
-// ---------- 6. 汇总 ----------
-var stat = { official: 0, derived: 0, reference: 0 };
-records.forEach(function (r) {
-  if (stat[r.medicalConfidence] !== undefined) stat[r.medicalConfidence]++;
-});
+const cityMap = store.getCityMap('2026-12');
+assert(cityMap['北京'].medicalFixed === 593.68, '北京医保固定额映射错误');
+assert(cityMap['上海'].medicalRate === 10, '上海医保费率映射错误');
+assert(cityMap['天津'].medicalRate === 8.5, '天津医保费率映射错误');
+assert(cityMap['杭州'].medicalFixed === 473.67, '杭州医保固定额映射错误');
+assert(cityMap['广州'].medicalMin === 6234 && cityMap['广州'].medicalMax === 31170, '广州医保基数映射错误');
+assert(cityMap['宁波'].medicalMin === 5122 && cityMap['宁波'].medicalRate === 10.5, '宁波医保映射错误');
+assert(cityMap['南京'].medicalRef === true, '南京 medicalRef 必须保留为 true');
+assert(!Object.prototype.hasOwnProperty.call(cityMap['无锡'], 'medicalRef'), '无锡不应映射出 medicalRef');
+assert(JSON.stringify(cityMap['成都'].levels) === JSON.stringify([60, 80, 100, 150, 200, 250, 300]), '成都 levels 映射错误');
+assert(JSON.stringify(cityMap['郑州'].levels) === JSON.stringify([60, 100, 200, 300]), '郑州 levels 映射错误');
 
-console.log('');
-if (warnings.length) {
-  console.log('警告（' + warnings.length + '）：');
-  warnings.forEach(function (w) { console.log('  [WARN] ' + w); });
-  console.log('');
-} else {
-  console.log('警告（0）：无');
-  console.log('');
-}
+console.log('数据文件：js/data/social-standards.js');
+console.log('生效期间：2026-12，记录数：' + active.length);
+console.log('静态 option 比对：' + (optionNames.length === 25 ? '25 / 25 顺序一致' : '失败'));
+console.log('confidence 分布：official=' + confidenceCount.official
+  + '，derived=' + confidenceCount.derived
+  + '，reference=' + confidenceCount.reference);
+console.log('警告数：' + warnings.length);
+warnings.forEach(function (w) { console.log('[WARN] ' + w); });
 
 if (errors.length) {
-  console.log('错误（' + errors.length + '）：');
-  errors.forEach(function (e) { console.log('  [ERROR] ' + e); });
-  console.log('');
-  console.log('比对城市数：' + comparedCount + ' / ' + records.length);
-  console.log('SOCIAL DATA VALIDATION FAILED');
+  console.error('\n校验失败：');
+  errors.forEach(function (e) { console.error('[ERROR] ' + e); });
   process.exit(1);
 }
 
-console.log('比对城市数：' + comparedCount + ' / 25（逐字段无损比对通过）');
-console.log('城市总数：' + records.length);
-console.log('confidence 分布：official=' + stat.official + '，derived=' + stat.derived + '，reference=' + stat.reference);
-console.log('警告数：' + warnings.length);
-console.log('SOCIAL DATA VALIDATION PASSED');
-process.exit(0);
+console.log('SOCIAL DATA STORE VALIDATION PASSED');
