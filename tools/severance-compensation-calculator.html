@@ -122,7 +122,8 @@
     }
     /* 数据来源折叠面板 */
     .comp-source-panel {
-      margin: 10px 0 0;
+      grid-column: 1 / -1;
+      margin: 0;
       border: 1px solid var(--color-border);
       border-radius: var(--radius);
       background: #fff;
@@ -310,11 +311,6 @@ var _hmt = _hmt || [];
               <option value="__manual__" selected>手动填写 / 其他城市</option>
             </select>
             <div class="hint" id="compCityHint">选择城市后可带出已核验的补偿金口径参考工资；未配置城市请手动填写。</div>
-
-            <details class="comp-source-panel" id="compSourcePanel">
-              <summary id="compSourceSummary">数据来源与更新时间</summary>
-              <div class="comp-source-body" id="compSourceBody"></div>
-            </details>
           </div>
 
           <!-- 当地职工月平均工资 -->
@@ -326,6 +322,11 @@ var _hmt = _hmt || [];
             </div>
             <div class="hint">用于判定三倍封顶；该口径通常不同于养老保险缴费基数下限，不能直接用养老基数反推。</div>
           </div>
+
+          <details class="comp-source-panel full" id="compSourcePanel">
+            <summary id="compSourceSummary">数据来源与更新时间</summary>
+            <div class="comp-source-body" id="compSourceBody"></div>
+          </details>
 
           <!-- 解除情形 -->
           <div class="form-item full">
@@ -677,13 +678,12 @@ var _hmt = _hmt || [];
       if (!panel || !summary || !body) return;
 
       body.textContent = '';
+      summary.textContent = '数据来源与更新时间';
 
       var legalNote = '法律口径提示：经济补偿封顶采用的工资序列、历史工龄分段及地方裁判规则，以当地人社部门、劳动仲裁或法院最新口径为准。';
 
       if (!cityName || cityName === '__manual__') {
-        summary.textContent = '数据来源与更新时间';
-
-        body.appendChild(createSourceRow('当前状态', '手动填写 / 其他城市，未绑定单一城市来源'));
+        body.appendChild(createSourceRow('城市', '手动填写 / 其他城市'));
         body.appendChild(createSourceRow('填写建议', '请以当地人社、统计部门、政府公告或裁判口径公布的上年度职工月平均工资为准。'));
         appendRemark(body, legalNote);
         return;
@@ -692,11 +692,11 @@ var _hmt = _hmt || [];
       var item = compMap[cityName];
 
       if (!item || !(item.avgWageCompMonthly > 0)) {
-        summary.textContent = '数据来源与更新时间（' + cityName + '·待核验）';
-
+        body.appendChild(createSourceRow('城市', cityName));
         body.appendChild(createSourceRow('当前状态', '该城市尚未维护已核验的补偿金口径工资'));
         body.appendChild(createSourceRow('填写建议', '请手动填写当地公布的上年度职工月平均工资，并保留官方来源链接供后续核对。'));
         appendRemark(body, '养老保险全口径社平工资、医保基数和补偿金封顶工资可能属于不同统计口径，不应直接互相替代。');
+        appendRemark(body, legalNote);
         return;
       }
 
@@ -704,8 +704,7 @@ var _hmt = _hmt || [];
       var basisText = COMP_BASIS_LABELS[item.compWageBasis] || '当地公布工资口径';
       var confidenceText = COMP_CONFIDENCE_LABELS[item.compConfidence] || '参考值';
 
-      summary.textContent = '数据来源与更新时间（' + cityName + '·' + yearText + '度）';
-
+      body.appendChild(createSourceRow('城市', cityName));
       body.appendChild(createSourceRow('数据年度', yearText));
       body.appendChild(createSourceRow('月平均工资', FT.formatMoney(item.avgWageCompMonthly) + ' 元/月'));
 
@@ -715,6 +714,10 @@ var _hmt = _hmt || [];
 
       body.appendChild(createSourceRow('工资口径', basisText));
       body.appendChild(createSourceRow('数据级别', confidenceText));
+
+      if (item.compPublishedAt) {
+        body.appendChild(createSourceRow('发布日期', item.compPublishedAt));
+      }
 
       if (item.compVerifiedAt) {
         body.appendChild(createSourceRow('核验日期', item.compVerifiedAt));
@@ -735,10 +738,14 @@ var _hmt = _hmt || [];
     }
 
     function onCompCityChange(event) {
-      // 本地记忆脚本恢复时会派发非真实 change 事件；不得用默认城市值覆盖已保存工资。
-      if (event && event.isTrusted === false) return;
-
       var cityName = compCitySelect.value;
+
+      // 本地记忆恢复时也会派发 change：只同步提示和来源面板，不能用默认工资覆盖已保存值。
+      if (event && event.isTrusted === false) {
+        renderCompUI(cityName);
+        return;
+      }
+
       var item = compMap[cityName];
 
       if (item && item.avgWageCompMonthly > 0) {
@@ -752,10 +759,14 @@ var _hmt = _hmt || [];
     if (compCitySelect) {
       compCitySelect.addEventListener('change', onCompCityChange);
 
-      // 本地记忆恢复脚本在本脚本之后同步执行；延迟一帧只刷新提示和来源面板，不覆盖输入值。
-      window.setTimeout(function () {
+      // 兜底处理脚本执行顺序、浏览器表单恢复和 bfcache：只刷新面板，不覆盖工资输入。
+      function syncCompCityUI() {
         renderCompUI(compCitySelect.value);
-      }, 0);
+      }
+
+      window.setTimeout(syncCompCityUI, 0);
+      window.addEventListener('load', syncCompCityUI);
+      window.addEventListener('pageshow', syncCompCityUI);
     }
 
     // ---------- 6. 绑定实时计算：输入/切换即算，无需点按钮 ----------

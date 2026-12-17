@@ -169,13 +169,20 @@ assert(!/appendSourceLink\(compCityHint/.test(severanceHtml), '城市提示中�
 assert(typeof store.getMeta === 'function', 'store 应导出 getMeta 方法');
 
 const cityHintPos = severanceHtml.indexOf('id="compCityHint"');
-const panelPos = severanceHtml.indexOf('id="compSourcePanel"');
 const socialLabelPos = severanceHtml.indexOf('for="socialAvg"');
+const panelPos = severanceHtml.indexOf('id="compSourcePanel"');
+const terminationPos = severanceHtml.indexOf('name="terminationType"');
 
-assert(cityHintPos > -1 && panelPos > cityHintPos && socialLabelPos > panelPos, '来源面板应移动到城市选择项内，并位于社平工资输入项之前');
+assert(cityHintPos > -1 && socialLabelPos > cityHintPos && panelPos > socialLabelPos && terminationPos > panelPos,
+  '来源面板应位于城市和社平工资输入项之后、解除情形之前，并独占整行');
+assert(/<details class="comp-source-panel full" id="compSourcePanel">/.test(severanceHtml), '来源面板应使用整行布局');
 assert(!severanceHtml.includes('数据层更新'), '用户面板不应展示数据层全局更新时间');
 assert(!severanceHtml.includes('补偿适用口径待复核'), '数据级别文案不应混合法律适用判断');
+assert(!severanceHtml.includes("'数据来源与更新时间（'"), '面板标题不应拼接城市和年度括号');
+assert(severanceHtml.includes('发布日期'), '已配置城市面板应展示官方发布日期');
 assert(severanceHtml.includes('核验日期'), '已配置城市面板应展示核验日期');
+assert(/isTrusted === false[\s\S]{0,160}renderCompUI\(cityName\)/.test(severanceHtml),
+  '本地记忆恢复触发的非真实 change 事件也应同步城市来源面板');
 
 console.log('数据文件：js/data/social-standards.js');
 console.log('生效期间：2026-12，记录数：' + active.length);
