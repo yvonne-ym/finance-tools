@@ -168,6 +168,15 @@ assert(severanceHtml.includes('renderCompSourcePanel'), '缺少来源面板渲�
 assert(!/appendSourceLink\(compCityHint/.test(severanceHtml), '城市提示中不应继续直接渲染长来源链接');
 assert(typeof store.getMeta === 'function', 'store 应导出 getMeta 方法');
 
+const cityHintPos = severanceHtml.indexOf('id="compCityHint"');
+const panelPos = severanceHtml.indexOf('id="compSourcePanel"');
+const socialLabelPos = severanceHtml.indexOf('for="socialAvg"');
+
+assert(cityHintPos > -1 && panelPos > cityHintPos && socialLabelPos > panelPos, '来源面板应移动到城市选择项内，并位于社平工资输入项之前');
+assert(!severanceHtml.includes('数据层更新'), '用户面板不应展示数据层全局更新时间');
+assert(!severanceHtml.includes('补偿适用口径待复核'), '数据级别文案不应混合法律适用判断');
+assert(severanceHtml.includes('核验日期'), '已配置城市面板应展示核验日期');
+
 console.log('数据文件：js/data/social-standards.js');
 console.log('生效期间：2026-12，记录数：' + active.length);
 console.log('静态 option 比对：' + (optionNames.length === 25 ? '25 / 25 顺序一致' : '失败'));

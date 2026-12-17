@@ -122,19 +122,18 @@
     }
     /* 数据来源折叠面板 */
     .comp-source-panel {
-      grid-column: 1 / -1;
-      margin: -4px 0 2px;
+      margin: 10px 0 0;
       border: 1px solid var(--color-border);
       border-radius: var(--radius);
-      background: #f8fafc;
+      background: #fff;
       overflow: hidden;
     }
 
     .comp-source-panel > summary {
       display: flex;
       align-items: center;
-      padding: 10px 14px;
-      font-size: 13px;
+      padding: 8px 10px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--color-primary);
       cursor: pointer;
@@ -158,7 +157,7 @@
     }
 
     .comp-source-body {
-      padding: 2px 14px 12px;
+      padding: 0 10px 10px;
       font-size: 12.5px;
       line-height: 1.75;
       color: #666;
@@ -166,7 +165,7 @@
 
     .comp-source-row {
       display: grid;
-      grid-template-columns: 92px minmax(0, 1fr);
+      grid-template-columns: 76px minmax(0, 1fr);
       gap: 10px;
       padding: 3px 0;
     }
@@ -311,6 +310,11 @@ var _hmt = _hmt || [];
               <option value="__manual__" selected>手动填写 / 其他城市</option>
             </select>
             <div class="hint" id="compCityHint">选择城市后可带出已核验的补偿金口径参考工资；未配置城市请手动填写。</div>
+
+            <details class="comp-source-panel" id="compSourcePanel">
+              <summary id="compSourceSummary">数据来源与更新时间</summary>
+              <div class="comp-source-body" id="compSourceBody"></div>
+            </details>
           </div>
 
           <!-- 当地职工月平均工资 -->
@@ -357,12 +361,6 @@ var _hmt = _hmt || [];
             <div class="hint">代通知金按实际月平均工资计算，不参与封顶</div>
           </div>
         </div>
-
-        <!-- 数据来源与更新时间：随城市选择动态渲染 -->
-        <details class="comp-source-panel" id="compSourcePanel">
-          <summary id="compSourceSummary">数据来源与更新时间</summary>
-          <div class="comp-source-body" id="compSourceBody"></div>
-        </details>
 
         <div class="note">
           计算口径：<code>工龄折算月数 = 整年 + 剩余月数折算（≥6 个月计 1 个月，&lt;6 个月计 0.5 个月）</code>；
@@ -614,14 +612,10 @@ var _hmt = _hmt || [];
     };
 
     var COMP_CONFIDENCE_LABELS = {
-      official: '明确补偿口径',
-      derived: '官方工资数据/年值折算，补偿适用口径待复核',
-      reference: '相关工资口径，需谨慎采用'
+      official: '官方文件明确用于补偿封顶',
+      derived: '官方统计数据（月值为年值折算或取整）',
+      reference: '相关工资口径，适用前需核对'
     };
-
-    var dataMeta = SocialDataStore && SocialDataStore.getMeta
-      ? SocialDataStore.getMeta()
-      : {};
 
     function createSourceRow(label, value, href) {
       var row = document.createElement('div');
@@ -673,7 +667,7 @@ var _hmt = _hmt || [];
         return;
       }
 
-      compCityHint.textContent = '已带出 ' + cityName + ' 参考工资，可手动修改；请展开下方“数据来源与更新时间”核对口径。';
+      compCityHint.textContent = '已带出 ' + cityName + ' 参考工资，可手动修改；来源与核验日期见下方面板。';
     }
 
     function renderCompSourcePanel(cityName) {
@@ -684,13 +678,14 @@ var _hmt = _hmt || [];
 
       body.textContent = '';
 
+      var legalNote = '法律口径提示：经济补偿封顶采用的工资序列、历史工龄分段及地方裁判规则，以当地人社部门、劳动仲裁或法院最新口径为准。';
+
       if (!cityName || cityName === '__manual__') {
         summary.textContent = '数据来源与更新时间';
 
         body.appendChild(createSourceRow('当前状态', '手动填写 / 其他城市，未绑定单一城市来源'));
-        body.appendChild(createSourceRow('法律口径', '经济补偿封顶按劳动合同解除或终止时适用的法律及用人单位所在地公布的上年度职工月平均工资执行。'));
-        body.appendChild(createSourceRow('填写建议', '请以当地人社、统计部门、政府公告或当地裁判口径为准；不要直接使用养老保险缴费基数下限反推。'));
-        appendRemark(body, '本工具仅作测算参考，具体补偿基数、年限分段、高收入封顶及历史工龄计算以当地经办机构、劳动仲裁或司法口径为准。');
+        body.appendChild(createSourceRow('填写建议', '请以当地人社、统计部门、政府公告或裁判口径公布的上年度职工月平均工资为准。'));
+        appendRemark(body, legalNote);
         return;
       }
 
@@ -701,7 +696,6 @@ var _hmt = _hmt || [];
 
         body.appendChild(createSourceRow('当前状态', '该城市尚未维护已核验的补偿金口径工资'));
         body.appendChild(createSourceRow('填写建议', '请手动填写当地公布的上年度职工月平均工资，并保留官方来源链接供后续核对。'));
-        body.appendChild(createSourceRow('数据层更新', dataMeta.updatedAt || '未记录'));
         appendRemark(body, '养老保险全口径社平工资、医保基数和补偿金封顶工资可能属于不同统计口径，不应直接互相替代。');
         return;
       }
@@ -720,12 +714,19 @@ var _hmt = _hmt || [];
       }
 
       body.appendChild(createSourceRow('工资口径', basisText));
-      body.appendChild(createSourceRow('可信级别', confidenceText));
-      body.appendChild(createSourceRow('官方发布', item.compPublishedAt || '未记录'));
-      body.appendChild(createSourceRow('本次核验', item.compVerifiedAt || '未记录'));
-      body.appendChild(createSourceRow('数据层更新', dataMeta.updatedAt || '未记录'));
+      body.appendChild(createSourceRow('数据级别', confidenceText));
+
+      if (item.compVerifiedAt) {
+        body.appendChild(createSourceRow('核验日期', item.compVerifiedAt));
+      }
+
       body.appendChild(createSourceRow('来源链接', item.sourceCompUrl || '', item.sourceCompUrl));
-      appendRemark(body, item.compRemark);
+
+      if (item.compRemark) {
+        appendRemark(body, item.compRemark);
+      }
+
+      appendRemark(body, legalNote);
     }
 
     function renderCompUI(cityName) {
