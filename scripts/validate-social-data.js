@@ -59,7 +59,14 @@ records.forEach(function (r) {
   }
 
   if (!r.sourcePensionUrl || !r.sourceMedicalUrl) {
-    warnings.push(`${r.name}: 来源链接待补`);
+    errors.push(`${r.name}: sourcePensionUrl 或 sourceMedicalUrl 为空`);
+  } else {
+    if (!/^https?:\/\/\S+$/.test(r.sourcePensionUrl)) {
+      errors.push(`${r.name}: sourcePensionUrl 格式非法`);
+    }
+    if (!/^https?:\/\/\S+$/.test(r.sourceMedicalUrl)) {
+      errors.push(`${r.name}: sourceMedicalUrl 格式非法`);
+    }
   }
 });
 
@@ -93,8 +100,20 @@ assert(cityMap['天津'].medicalRate === 8.5, '天津医保费率映射错误');
 assert(cityMap['杭州'].medicalFixed === 473.67, '杭州医保固定额映射错误');
 assert(cityMap['广州'].medicalMin === 6234 && cityMap['广州'].medicalMax === 31170, '广州医保基数映射错误');
 assert(cityMap['宁波'].medicalMin === 5122 && cityMap['宁波'].medicalRate === 10.5, '宁波医保映射错误');
-assert(cityMap['南京'].medicalRef === true, '南京 medicalRef 必须保留为 true');
-assert(!Object.prototype.hasOwnProperty.call(cityMap['无锡'], 'medicalRef'), '无锡不应映射出 medicalRef');
+const nanjingRecord = records.find(function (r) { return r.id === 'nanjing'; });
+const wuxiRecord = records.find(function (r) { return r.id === 'wuxi'; });
+const shanghaiRecord = records.find(function (r) { return r.id === 'shanghai'; });
+const chongqingRecord = records.find(function (r) { return r.id === 'chongqing'; });
+
+assert(nanjingRecord.medicalConfidence === 'official', '南京 medicalConfidence 应为 official');
+assert(
+  !Object.prototype.hasOwnProperty.call(cityMap['南京'], 'medicalRef'),
+  '南京已有官方来源，legacy 映射中不应再出现 medicalRef'
+);
+assert(/10\s*元/.test(cityMap['南京'].medicalNote || ''), '南京备注应说明10元大病救助');
+assert(/0\.2\s*%/.test(cityMap['无锡'].medicalNote || ''), '无锡备注应说明0.2%大额补助未计入');
+assert(shanghaiRecord.avgWageFullMonthly === 12577, '上海全口径月平均工资应为12577');
+assert(chongqingRecord.avgWageFullYearly === 91059, '重庆年度平均工资应为91059');
 assert(JSON.stringify(cityMap['成都'].levels) === JSON.stringify([60, 80, 100, 150, 200, 250, 300]), '成都 levels 映射错误');
 assert(JSON.stringify(cityMap['郑州'].levels) === JSON.stringify([60, 100, 200, 300]), '郑州 levels 映射错误');
 
@@ -104,6 +123,11 @@ console.log('静态 option 比对：' + (optionNames.length === 25 ? '25 / 25 �
 console.log('confidence 分布：official=' + confidenceCount.official
   + '，derived=' + confidenceCount.derived
   + '，reference=' + confidenceCount.reference);
+const sourceFilled = records.filter(function (r) {
+  return /^https?:\/\/\S+$/.test(r.sourcePensionUrl)
+    && /^https?:\/\/\S+$/.test(r.sourceMedicalUrl);
+}).length;
+console.log('来源链接：' + sourceFilled + ' / ' + records.length);
 console.log('警告数：' + warnings.length);
 warnings.forEach(function (w) { console.log('[WARN] ' + w); });
 
