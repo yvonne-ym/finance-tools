@@ -91,9 +91,18 @@ assert(
 
 assert(html.includes('../js/data/social-standards.js'), 'HTML 未引入 social-standards.js');
 assert(html.includes('../js/data/social-standards-store.js'), 'HTML 未引入 social-standards-store.js');
+assert(html.includes('../js/source-panel.js'), '灵活就业页面未引入通用来源面板组件');
+assert(html.includes('id="socialSourcePanel"'), '灵活就业页面缺少来源面板容器');
+assert(html.includes('SourcePanel.render(socialSourcePanel'), '灵活就业页面缺少来源面板渲染调用');
 assert(!/var CITIES\s*=\s*\[/.test(html), 'HTML 中仍存在内联 var CITIES 数组');
 
+const sourcePanelPath = path.join(__dirname, '../js/source-panel.js');
+assert(fs.existsSync(sourcePanelPath), '缺少通用来源面板组件 js/source-panel.js');
+assert(fs.readFileSync(sourcePanelPath, 'utf8').includes('FinanceTools.SourcePanel'), '来源面板组件未导出 FinanceTools.SourcePanel');
+assert(typeof store.getSocialDetailMap === 'function', 'store 应导出 getSocialDetailMap 方法');
+
 const cityMap = store.getCityMap('2026-12');
+const socialDetailMap = store.getSocialDetailMap('2026-12');
 assert(cityMap['北京'].medicalFixed === 593.68, '北京医保固定额映射错误');
 assert(cityMap['上海'].medicalRate === 10, '上海医保费率映射错误');
 assert(cityMap['天津'].medicalRate === 8.5, '天津医保费率映射错误');
@@ -114,6 +123,10 @@ assert(/10\s*元/.test(cityMap['南京'].medicalNote || ''), '南京备注应说
 assert(/0\.2\s*%/.test(cityMap['无锡'].medicalNote || ''), '无锡备注应说明0.2%大额补助未计入');
 assert(shanghaiRecord.avgWageFullMonthly === 12577, '上海全口径月平均工资应为12577');
 assert(chongqingRecord.avgWageFullYearly === 91059, '重庆年度平均工资应为91059');
+
+assert(/^https:\/\//.test(socialDetailMap['南京'].sourcePensionUrl || ''), '南京养老来源链接应通过详情接口输出');
+assert(/^https:\/\//.test(socialDetailMap['南京'].sourceMedicalUrl || ''), '南京医保来源链接应通过详情接口输出');
+assert(socialDetailMap['南京'].verifiedAt === '2026-12-13', '南京核验日期应通过详情接口输出');
 assert(JSON.stringify(cityMap['成都'].levels) === JSON.stringify([60, 80, 100, 150, 200, 250, 300]), '成都 levels 映射错误');
 assert(JSON.stringify(cityMap['郑州'].levels) === JSON.stringify([60, 100, 200, 300]), '郑州 levels 映射错误');
 

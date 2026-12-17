@@ -323,6 +323,8 @@ var _hmt = _hmt || [];
             <div class="city-standard-row" id="cityStandardMedical">—</div>
           </div>
 
+          <div class="ft-source-slot" id="socialSourcePanel"></div>
+
           <!-- 参保险种 -->
           <div class="form-item">
             <label>参保险种</label>
@@ -553,6 +555,7 @@ var _hmt = _hmt || [];
   <script src="../js/common.js"></script>
   <script src="../js/data/social-standards.js"></script>
   <script src="../js/data/social-standards-store.js"></script>
+  <script src="../js/source-panel.js"></script>
 
   <script>
   /* =============================================================
@@ -575,6 +578,11 @@ var _hmt = _hmt || [];
 
     var CITY_MAP = {};
     CITIES.forEach(function (c) { CITY_MAP[c.name] = c; });
+
+    var SOCIAL_DETAIL_MAP = typeof SocialStandards.getSocialDetailMap === 'function'
+      ? SocialStandards.getSocialDetailMap()
+      : {};
+    var SourcePanel = FT.SourcePanel;
 
     // 未配置 levels 的城市使用全局默认档位
     var DEFAULT_LEVELS = [60, 80, 100, 150, 200, 300];
@@ -602,6 +610,7 @@ var _hmt = _hmt || [];
     var cityStandard = document.getElementById('cityStandard');
     var cityStandardPension = document.getElementById('cityStandardPension');
     var cityStandardMedical = document.getElementById('cityStandardMedical');
+    var socialSourcePanel = document.getElementById('socialSourcePanel');
     var levelBaseValue = document.getElementById('levelBaseValue');
     var basisText = document.getElementById('basisText');
     var pensionRangeHint = document.getElementById('pensionRangeHint');
@@ -691,6 +700,7 @@ var _hmt = _hmt || [];
       otherItems.forEach(function (el) { el.hidden = !isOther; });
 
       renderCityStandard(city);
+      renderSocialSource();
 
       pensionRangeHint.textContent = '当前养老基数范围：'
         + FT.formatMoney(city.pensionMin) + ' ~ ' + FT.formatMoney(city.pensionMax) + ' 元';
@@ -733,6 +743,71 @@ var _hmt = _hmt || [];
           + '</b> 元 ~ <b>' + FT.formatMoney(city.medicalMax, 0) + '</b> 元，比例 <b>'
           + formatRate(city.medicalRate) + '%</b>' + medicalRefHint + medicalNoteText;
       }
+    }
+
+    var MEDICAL_CONFIDENCE_LABELS = {
+      official: '官方文件口径',
+      derived: '按官方费率或公开规则推导',
+      reference: '参考口径，以当地经办机构核定为准'
+    };
+
+    // 渲染养老/医保数据来源面板；「其他」为手动参数，不绑定伪造来源和日期。
+    function renderSocialSource() {
+      if (!socialSourcePanel || !SourcePanel) return;
+
+      var cityName = citySelect.value;
+
+      // 面板内容只与城市有关；输入基数、勾选险种会频繁触发 calculate，
+      // 城市未变化时跳过重绘，避免用户展开面板后被输入操作自动收起。
+      if (socialSourcePanel.dataset.renderedCity === cityName) return;
+      socialSourcePanel.dataset.renderedCity = cityName;
+
+      if (cityName === '其他') {
+        SourcePanel.render(socialSourcePanel, {
+          summary: '数据来源与更新时间',
+          rows: [
+            { label: '城市', value: '其他（自定义参数）' },
+            { label: '填写建议', value: '请以当地人社、医保、税务部门或政府官网公布的最新基数、比例和固定金额为准。' }
+          ],
+          notes: [
+            '手动城市不绑定单一官方来源，也不展示未经核验的发布或核验日期。',
+            '养老、医保参数请分别核对；医保固定额、大额补助、生育保险等规则以当地经办机构最新核定为准。'
+          ]
+        });
+        return;
+      }
+
+      var record = SOCIAL_DETAIL_MAP[cityName] || {};
+      var periodText = record.periodLabel
+        || (record.effectiveFrom ? record.effectiveFrom + ' 起执行' : '未记录执行期间');
+      var confidenceText = MEDICAL_CONFIDENCE_LABELS[record.medicalConfidence] || '';
+      var notes = [];
+
+      if (record.dataRemark) notes.push(record.dataRemark);
+      // 医保口径备注（如大额补助未计入）在上方标准卡中仍展示，这里同步一份便于对照来源核验。
+      if (record.medicalNote) notes.push(record.medicalNote);
+      notes.push('缴费基数、费率、大额补助及减免政策以当地人社、医保、税务等经办机构最新核定为准。');
+
+      SourcePanel.render(socialSourcePanel, {
+        summary: '数据来源与更新时间',
+        rows: [
+          { label: '城市', value: cityName },
+          { label: '执行期间', value: periodText },
+          {
+            label: '养老来源',
+            value: record.sourcePensionUrl ? '查看养老缴费依据' : '未记录',
+            href: record.sourcePensionUrl
+          },
+          {
+            label: '医保来源',
+            value: record.sourceMedicalUrl ? '查看医保缴费依据' : '未记录',
+            href: record.sourceMedicalUrl
+          }
+        ].concat(confidenceText ? [{ label: '医保级别', value: confidenceText }] : [])
+          .concat(record.publishedAt ? [{ label: '发布日期', value: record.publishedAt }] : [])
+          .concat(record.verifiedAt ? [{ label: '核验日期', value: record.verifiedAt }] : []),
+        notes: notes
+      });
     }
 
     // ---------- 4. 核心计算 ----------

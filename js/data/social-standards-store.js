@@ -134,6 +134,21 @@
     return map;
   }
 
+  // 来源面板需要保留来源链接、核验日期、口径备注等审计字段；
+  // 这些字段不参与既有计算映射，因此单独提供详情记录，避免 getCities() 字段无限膨胀。
+  function getSocialDetails(date) {
+    // 当前详情面板只读数据，直接返回生效记录，避免引入 Object.assign 等额外兼容处理。
+    return getActiveRecords(date);
+  }
+
+  function getSocialDetailMap(date) {
+    var map = {};
+    getSocialDetails(date).forEach(function (record) {
+      map[record.name] = record;
+    });
+    return map;
+  }
+
   function getMeta() {
     return data.meta || {};
   }
@@ -151,6 +166,8 @@
     getCompensationMap: getCompensationMap,
     getCities: getCities,
     getCityMap: getCityMap,
+    getSocialDetails: getSocialDetails,
+    getSocialDetailMap: getSocialDetailMap,
     getMeta: getMeta
   };
 });
