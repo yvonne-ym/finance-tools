@@ -137,6 +137,14 @@ compensationRecords.forEach(function (r) {
   if (!/^https?:\/\/\S+$/.test(r.sourceCompUrl || '')) {
     errors.push(`${r.name}: sourceCompUrl 为空或格式非法`);
   }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.compPublishedAt || '')) {
+    errors.push(`${r.name}: compPublishedAt 必须为 YYYY-MM-DD`);
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.compVerifiedAt || '')) {
+    errors.push(`${r.name}: compVerifiedAt 必须为 YYYY-MM-DD`);
+  }
 });
 
 const compMap = store.getCompensationMap('2026-12');
@@ -153,6 +161,12 @@ assert(severanceHtml.includes('id="compCitySelect"'), '离职补偿金页面缺�
 assert(severanceHtml.includes('../js/data/social-standards.js'), '离职补偿金页面未引入数据文件');
 assert(severanceHtml.includes('../js/data/social-standards-store.js'), '离职补偿金页面未引入数据 store');
 assert(!/var\s+CITIES\s*=/.test(severanceHtml), '离职补偿金页面不应复制一份 CITIES 数组');
+assert(severanceHtml.includes('id="compSourcePanel"'), '离职补偿金页面缺少来源折叠面板');
+assert(severanceHtml.includes('id="compSourceBody"'), '离职补偿金页面缺少来源面板内容容器');
+assert(severanceHtml.includes('数据来源与更新时间'), '离职补偿金页面缺少来源面板标题');
+assert(severanceHtml.includes('renderCompSourcePanel'), '缺少来源面板渲染函数');
+assert(!/appendSourceLink\(compCityHint/.test(severanceHtml), '城市提示中不应继续直接渲染长来源链接');
+assert(typeof store.getMeta === 'function', 'store 应导出 getMeta 方法');
 
 console.log('数据文件：js/data/social-standards.js');
 console.log('生效期间：2026-12，记录数：' + active.length);

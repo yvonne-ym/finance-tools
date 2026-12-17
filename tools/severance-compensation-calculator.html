@@ -120,6 +120,88 @@
     .form-item.full {
       grid-column: 1 / -1;
     }
+    /* 数据来源折叠面板 */
+    .comp-source-panel {
+      grid-column: 1 / -1;
+      margin: -4px 0 2px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    .comp-source-panel > summary {
+      display: flex;
+      align-items: center;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-primary);
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+    }
+
+    .comp-source-panel > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .comp-source-panel > summary::before {
+      content: "▸";
+      display: inline-block;
+      margin-right: 8px;
+      transition: transform var(--transition);
+    }
+
+    .comp-source-panel[open] > summary::before {
+      transform: rotate(90deg);
+    }
+
+    .comp-source-body {
+      padding: 2px 14px 12px;
+      font-size: 12.5px;
+      line-height: 1.75;
+      color: #666;
+    }
+
+    .comp-source-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 10px;
+      padding: 3px 0;
+    }
+
+    .comp-source-label {
+      color: #8a94a6;
+      flex: 0 0 auto;
+    }
+
+    .comp-source-value {
+      min-width: 0;
+      color: var(--color-text);
+      word-break: break-word;
+    }
+
+    .comp-source-value a {
+      color: var(--color-primary);
+      text-decoration: underline;
+      word-break: break-all;
+    }
+
+    .comp-source-remark {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--color-border);
+      color: #666;
+    }
+
+    @media (max-width: 640px) {
+      .comp-source-row {
+        grid-template-columns: 1fr;
+        gap: 2px;
+      }
+    }
+
     /* 高薪封顶提示条 */
     .cap-alert {
       margin-bottom: 18px;
@@ -275,6 +357,12 @@ var _hmt = _hmt || [];
             <div class="hint">代通知金按实际月平均工资计算，不参与封顶</div>
           </div>
         </div>
+
+        <!-- 数据来源与更新时间：随城市选择动态渲染 -->
+        <details class="comp-source-panel" id="compSourcePanel">
+          <summary id="compSourceSummary">数据来源与更新时间</summary>
+          <div class="comp-source-body" id="compSourceBody"></div>
+        </details>
 
         <div class="note">
           计算口径：<code>工龄折算月数 = 整年 + 剩余月数折算（≥6 个月计 1 个月，&lt;6 个月计 0.5 个月）</code>；
@@ -531,15 +619,43 @@ var _hmt = _hmt || [];
       reference: '相关工资口径，需谨慎采用'
     };
 
-    function appendSourceLink(container, url) {
-      if (!/^https?:\/\/\S+$/.test(url || '')) return;
-      var link = document.createElement('a');
-      link.href = url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = '查看来源';
-      container.appendChild(document.createTextNode(' '));
-      container.appendChild(link);
+    var dataMeta = SocialDataStore && SocialDataStore.getMeta
+      ? SocialDataStore.getMeta()
+      : {};
+
+    function createSourceRow(label, value, href) {
+      var row = document.createElement('div');
+      row.className = 'comp-source-row';
+
+      var labelEl = document.createElement('span');
+      labelEl.className = 'comp-source-label';
+      labelEl.textContent = label;
+
+      var valueEl = document.createElement('span');
+      valueEl.className = 'comp-source-value';
+
+      if (href && /^https?:\/\/\S+$/.test(href)) {
+        var link = document.createElement('a');
+        link.href = href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = value || href;
+        valueEl.appendChild(link);
+      } else {
+        valueEl.textContent = value || '未记录';
+      }
+
+      row.appendChild(labelEl);
+      row.appendChild(valueEl);
+      return row;
+    }
+
+    function appendRemark(body, text) {
+      if (!text) return;
+      var remark = document.createElement('div');
+      remark.className = 'comp-source-remark';
+      remark.textContent = text;
+      body.appendChild(remark);
     }
 
     function renderCompHint(cityName) {
@@ -547,35 +663,78 @@ var _hmt = _hmt || [];
       compCityHint.textContent = '';
 
       if (!cityName || cityName === '__manual__') {
-        compCityHint.textContent = '选择城市后可带出已核验的补偿金口径参考工资；未配置城市请手动填写。';
+        compCityHint.textContent = '可选择城市带出已核验参考工资；未配置城市请手动填写。';
         return;
       }
 
       var item = compMap[cityName];
       if (!item || !(item.avgWageCompMonthly > 0)) {
-        compCityHint.textContent = cityName + ' 的补偿金口径工资尚未核验，不会自动覆盖当前数值；请按当地人社、统计部门或裁判口径手动填写。';
+        compCityHint.textContent = cityName + ' 的补偿金口径工资尚未核验，请手动填写；可展开下方面板查看填写依据。';
         return;
       }
 
-      var yearText = item.compWageYear ? (item.compWageYear + '年度') : '';
+      compCityHint.textContent = '已带出 ' + cityName + ' 参考工资，可手动修改；请展开下方“数据来源与更新时间”核对口径。';
+    }
+
+    function renderCompSourcePanel(cityName) {
+      var panel = document.getElementById('compSourcePanel');
+      var summary = document.getElementById('compSourceSummary');
+      var body = document.getElementById('compSourceBody');
+      if (!panel || !summary || !body) return;
+
+      body.textContent = '';
+
+      if (!cityName || cityName === '__manual__') {
+        summary.textContent = '数据来源与更新时间';
+
+        body.appendChild(createSourceRow('当前状态', '手动填写 / 其他城市，未绑定单一城市来源'));
+        body.appendChild(createSourceRow('法律口径', '经济补偿封顶按劳动合同解除或终止时适用的法律及用人单位所在地公布的上年度职工月平均工资执行。'));
+        body.appendChild(createSourceRow('填写建议', '请以当地人社、统计部门、政府公告或当地裁判口径为准；不要直接使用养老保险缴费基数下限反推。'));
+        appendRemark(body, '本工具仅作测算参考，具体补偿基数、年限分段、高收入封顶及历史工龄计算以当地经办机构、劳动仲裁或司法口径为准。');
+        return;
+      }
+
+      var item = compMap[cityName];
+
+      if (!item || !(item.avgWageCompMonthly > 0)) {
+        summary.textContent = '数据来源与更新时间（' + cityName + '·待核验）';
+
+        body.appendChild(createSourceRow('当前状态', '该城市尚未维护已核验的补偿金口径工资'));
+        body.appendChild(createSourceRow('填写建议', '请手动填写当地公布的上年度职工月平均工资，并保留官方来源链接供后续核对。'));
+        body.appendChild(createSourceRow('数据层更新', dataMeta.updatedAt || '未记录'));
+        appendRemark(body, '养老保险全口径社平工资、医保基数和补偿金封顶工资可能属于不同统计口径，不应直接互相替代。');
+        return;
+      }
+
+      var yearText = item.compWageYear ? (item.compWageYear + '年') : '未记录';
       var basisText = COMP_BASIS_LABELS[item.compWageBasis] || '当地公布工资口径';
       var confidenceText = COMP_CONFIDENCE_LABELS[item.compConfidence] || '参考值';
 
-      compCityHint.appendChild(document.createTextNode(
-        yearText + '参考工资：' + FT.formatMoney(item.avgWageCompMonthly)
-        + ' 元/月（' + basisText + '；' + confidenceText + '）。可手动修改。'
-      ));
-      appendSourceLink(compCityHint, item.sourceCompUrl);
+      summary.textContent = '数据来源与更新时间（' + cityName + '·' + yearText + '度）';
 
-      if (item.compRemark) {
-        var remark = document.createElement('div');
-        remark.textContent = item.compRemark;
-        compCityHint.appendChild(remark);
+      body.appendChild(createSourceRow('数据年度', yearText));
+      body.appendChild(createSourceRow('月平均工资', FT.formatMoney(item.avgWageCompMonthly) + ' 元/月'));
+
+      if (item.avgWageCompYearly != null) {
+        body.appendChild(createSourceRow('年度工资', FT.formatMoney(item.avgWageCompYearly) + ' 元/年'));
       }
+
+      body.appendChild(createSourceRow('工资口径', basisText));
+      body.appendChild(createSourceRow('可信级别', confidenceText));
+      body.appendChild(createSourceRow('官方发布', item.compPublishedAt || '未记录'));
+      body.appendChild(createSourceRow('本次核验', item.compVerifiedAt || '未记录'));
+      body.appendChild(createSourceRow('数据层更新', dataMeta.updatedAt || '未记录'));
+      body.appendChild(createSourceRow('来源链接', item.sourceCompUrl || '', item.sourceCompUrl));
+      appendRemark(body, item.compRemark);
+    }
+
+    function renderCompUI(cityName) {
+      renderCompHint(cityName);
+      renderCompSourcePanel(cityName);
     }
 
     function onCompCityChange(event) {
-      // 本地记忆脚本恢复时会派发非真实 change 事件；此时不得用默认值覆盖已保存的 socialAvg。
+      // 本地记忆脚本恢复时会派发非真实 change 事件；不得用默认城市值覆盖已保存工资。
       if (event && event.isTrusted === false) return;
 
       var cityName = compCitySelect.value;
@@ -585,15 +744,16 @@ var _hmt = _hmt || [];
         inputSocialAvg.value = item.avgWageCompMonthly;
       }
 
-      renderCompHint(cityName);
+      renderCompUI(cityName);
       calculate();
     }
 
     if (compCitySelect) {
       compCitySelect.addEventListener('change', onCompCityChange);
-      // 本地记忆恢复脚本在本脚本之后同步执行；延迟一帧仅刷新来源说明，不覆盖输入值。
+
+      // 本地记忆恢复脚本在本脚本之后同步执行；延迟一帧只刷新提示和来源面板，不覆盖输入值。
       window.setTimeout(function () {
-        renderCompHint(compCitySelect.value);
+        renderCompUI(compCitySelect.value);
       }, 0);
     }
 

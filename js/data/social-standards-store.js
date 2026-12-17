@@ -134,6 +134,10 @@
     return map;
   }
 
+  function getMeta() {
+    return data.meta || {};
+  }
+
   return {
     LEGACY_FIELDS: LEGACY_FIELDS,
     COMP_FIELDS: COMP_FIELDS,
@@ -146,6 +150,7 @@
     getCompensationRecords: getCompensationRecords,
     getCompensationMap: getCompensationMap,
     getCities: getCities,
-    getCityMap: getCityMap
+    getCityMap: getCityMap,
+    getMeta: getMeta
   };
 });
