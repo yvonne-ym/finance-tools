@@ -24,6 +24,22 @@
     'levelHint'
   ];
 
+  var COMP_FIELDS = [
+    'id',
+    'name',
+    'province',
+    'regionCode',
+    'avgWageCompMonthly',
+    'avgWageCompYearly',
+    'compWageYear',
+    'compWageBasis',
+    'compConfidence',
+    'sourceCompUrl',
+    'compPublishedAt',
+    'compVerifiedAt',
+    'compRemark'
+  ];
+
   function monthKey(date) {
     if (typeof date === 'string') return date.slice(0, 7);
     var y = date.getFullYear();
@@ -72,6 +88,40 @@
     return city;
   }
 
+  function toCompensationRecord(record) {
+    var item = {};
+    COMP_FIELDS.forEach(function (field) {
+      if (record[field] !== undefined) item[field] = record[field];
+    });
+    return item;
+  }
+
+  function getRegionList(date) {
+    return getActiveRecords(date).map(function (record) {
+      return {
+        id: record.id,
+        name: record.name,
+        hasCompensation: record.avgWageCompMonthly != null
+      };
+    });
+  }
+
+  function getCompensationRecords(date) {
+    return getActiveRecords(date)
+      .filter(function (record) {
+        return record.avgWageCompMonthly != null || record.avgWageCompYearly != null;
+      })
+      .map(toCompensationRecord);
+  }
+
+  function getCompensationMap(date) {
+    var map = {};
+    getCompensationRecords(date).forEach(function (item) {
+      map[item.name] = item;
+    });
+    return map;
+  }
+
   function getCities(date) {
     return getActiveRecords(date).map(toLegacyCity);
   }
@@ -86,10 +136,15 @@
 
   return {
     LEGACY_FIELDS: LEGACY_FIELDS,
+    COMP_FIELDS: COMP_FIELDS,
     monthKey: monthKey,
     isActive: isActive,
     getActiveRecords: getActiveRecords,
     toLegacyCity: toLegacyCity,
+    toCompensationRecord: toCompensationRecord,
+    getRegionList: getRegionList,
+    getCompensationRecords: getCompensationRecords,
+    getCompensationMap: getCompensationMap,
     getCities: getCities,
     getCityMap: getCityMap
   };

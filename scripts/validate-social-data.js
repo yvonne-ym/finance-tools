@@ -117,6 +117,43 @@ assert(chongqingRecord.avgWageFullYearly === 91059, '重庆年度平均工资应
 assert(JSON.stringify(cityMap['成都'].levels) === JSON.stringify([60, 80, 100, 150, 200, 250, 300]), '成都 levels 映射错误');
 assert(JSON.stringify(cityMap['郑州'].levels) === JSON.stringify([60, 100, 200, 300]), '郑州 levels 映射错误');
 
+const compensationRecords = records.filter(function (r) {
+  return r.avgWageCompMonthly != null || r.avgWageCompYearly != null;
+});
+
+compensationRecords.forEach(function (r) {
+  if (!(r.avgWageCompMonthly > 0)) {
+    errors.push(`${r.name}: 已配置补偿金记录时 avgWageCompMonthly 必须为正数`);
+  }
+  if (!Number.isInteger(r.compWageYear)) {
+    errors.push(`${r.name}: compWageYear 必须为整数年份`);
+  }
+  if (!['urban-non-private-on-duty', 'full-caliber-employment', 'on-duty-monthly-official'].includes(r.compWageBasis)) {
+    errors.push(`${r.name}: compWageBasis 非法`);
+  }
+  if (!['official', 'derived', 'reference'].includes(r.compConfidence)) {
+    errors.push(`${r.name}: compConfidence 非法`);
+  }
+  if (!/^https?:\/\/\S+$/.test(r.sourceCompUrl || '')) {
+    errors.push(`${r.name}: sourceCompUrl 为空或格式非法`);
+  }
+});
+
+const compMap = store.getCompensationMap('2026-12');
+assert(Object.keys(compMap).length === 4, `补偿金试点城市应为 4 个，实际 ${Object.keys(compMap).length}`);
+assert(compMap['北京'].avgWageCompYearly === 240133, '北京补偿金年度工资错误');
+assert(Math.abs(compMap['北京'].avgWageCompMonthly - 20011.08) < 0.01, '北京补偿金月折算工资错误');
+assert(compMap['上海'].avgWageCompMonthly === 12577, '上海补偿金参考工资错误');
+assert(Math.abs(compMap['广州'].avgWageCompMonthly - 14310.92) < 0.01, '广州补偿金月折算工资错误');
+assert(compMap['深圳'].avgWageCompMonthly === 16157, '深圳补偿金月工资错误');
+
+const severanceHtmlPath = path.join(__dirname, '../tools/severance-compensation-calculator.html');
+const severanceHtml = fs.readFileSync(severanceHtmlPath, 'utf8');
+assert(severanceHtml.includes('id="compCitySelect"'), '离职补偿金页面缺少城市选择器');
+assert(severanceHtml.includes('../js/data/social-standards.js'), '离职补偿金页面未引入数据文件');
+assert(severanceHtml.includes('../js/data/social-standards-store.js'), '离职补偿金页面未引入数据 store');
+assert(!/var\s+CITIES\s*=/.test(severanceHtml), '离职补偿金页面不应复制一份 CITIES 数组');
+
 console.log('数据文件：js/data/social-standards.js');
 console.log('生效期间：2026-12，记录数：' + active.length);
 console.log('静态 option 比对：' + (optionNames.length === 25 ? '25 / 25 顺序一致' : '失败'));
@@ -128,6 +165,7 @@ const sourceFilled = records.filter(function (r) {
     && /^https?:\/\/\S+$/.test(r.sourceMedicalUrl);
 }).length;
 console.log('来源链接：' + sourceFilled + ' / ' + records.length);
+console.log('补偿金口径：' + compensationRecords.length + ' 城已配置');
 console.log('警告数：' + warnings.length);
 warnings.forEach(function (w) { console.log('[WARN] ' + w); });
 

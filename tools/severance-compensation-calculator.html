@@ -222,14 +222,23 @@ var _hmt = _hmt || [];
             <div class="hint">满 6 个月按 1 年计，不满 6 个月按 0.5 个月计</div>
           </div>
 
-          <!-- 当地社平工资 -->
+          <!-- 用工地城市：仅带出已核验的补偿金参考工资 -->
+          <div class="form-item">
+            <label for="compCitySelect">用工地城市</label>
+            <select id="compCitySelect">
+              <option value="__manual__" selected>手动填写 / 其他城市</option>
+            </select>
+            <div class="hint" id="compCityHint">选择城市后可带出已核验的补偿金口径参考工资；未配置城市请手动填写。</div>
+          </div>
+
+          <!-- 当地职工月平均工资 -->
           <div class="form-item">
             <label for="socialAvg">当地上年度职工月平均工资</label>
             <div class="input-wrap">
               <input type="number" id="socialAvg" value="12000" min="0" step="100" inputmode="decimal">
               <span class="unit">元/月</span>
             </div>
-            <div class="hint">用于判定三倍社平工资封顶</div>
+            <div class="hint">用于判定三倍封顶；该口径通常不同于养老保险缴费基数下限，不能直接用养老基数反推。</div>
           </div>
 
           <!-- 解除情形 -->
@@ -377,6 +386,8 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/data/social-standards.js"></script>
+  <script src="../js/data/social-standards-store.js"></script>
 
   <script>
   /* =============================================================
@@ -398,6 +409,8 @@ var _hmt = _hmt || [];
     var inputExtraMonths = document.getElementById('extraMonths'); // 剩余月数
     var inputSocialAvg = document.getElementById('socialAvg');     // 当地社平月工资
     var inputNoticePay = document.getElementById('noticePay');     // 代通知金
+    var compCitySelect = document.getElementById('compCitySelect');
+    var compCityHint = document.getElementById('compCityHint');
 
     var capAlert = document.getElementById('capAlert');
     var baseLabel = document.getElementById('baseLabel');
@@ -487,6 +500,101 @@ var _hmt = _hmt || [];
       noticeItem.hidden = !hasNotice;
       FT.renderNumber(outNotice, notice, 'money');
       FT.renderNumber(outTotal, total, 'money');
+    }
+
+    // ---------- 5.5 补偿金口径城市数据 ----------
+    var compRegionList = [];
+    var compMap = {};
+    var SocialDataStore = window.FinanceTools && window.FinanceTools.SocialStandards;
+
+    if (SocialDataStore) {
+      compRegionList = SocialDataStore.getRegionList();
+      compMap = SocialDataStore.getCompensationMap();
+
+      compRegionList.forEach(function (region) {
+        var option = document.createElement('option');
+        option.value = region.name;
+        option.textContent = region.name;
+        compCitySelect.appendChild(option);
+      });
+    }
+
+    var COMP_BASIS_LABELS = {
+      'urban-non-private-on-duty': '城镇非私营单位在岗职工平均工资',
+      'full-caliber-employment': '全口径城镇单位就业人员平均工资',
+      'on-duty-monthly-official': '官方公布在岗职工月平均工资'
+    };
+
+    var COMP_CONFIDENCE_LABELS = {
+      official: '明确补偿口径',
+      derived: '官方工资数据/年值折算，补偿适用口径待复核',
+      reference: '相关工资口径，需谨慎采用'
+    };
+
+    function appendSourceLink(container, url) {
+      if (!/^https?:\/\/\S+$/.test(url || '')) return;
+      var link = document.createElement('a');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = '查看来源';
+      container.appendChild(document.createTextNode(' '));
+      container.appendChild(link);
+    }
+
+    function renderCompHint(cityName) {
+      if (!compCityHint) return;
+      compCityHint.textContent = '';
+
+      if (!cityName || cityName === '__manual__') {
+        compCityHint.textContent = '选择城市后可带出已核验的补偿金口径参考工资；未配置城市请手动填写。';
+        return;
+      }
+
+      var item = compMap[cityName];
+      if (!item || !(item.avgWageCompMonthly > 0)) {
+        compCityHint.textContent = cityName + ' 的补偿金口径工资尚未核验，不会自动覆盖当前数值；请按当地人社、统计部门或裁判口径手动填写。';
+        return;
+      }
+
+      var yearText = item.compWageYear ? (item.compWageYear + '年度') : '';
+      var basisText = COMP_BASIS_LABELS[item.compWageBasis] || '当地公布工资口径';
+      var confidenceText = COMP_CONFIDENCE_LABELS[item.compConfidence] || '参考值';
+
+      compCityHint.appendChild(document.createTextNode(
+        yearText + '参考工资：' + FT.formatMoney(item.avgWageCompMonthly)
+        + ' 元/月（' + basisText + '；' + confidenceText + '）。可手动修改。'
+      ));
+      appendSourceLink(compCityHint, item.sourceCompUrl);
+
+      if (item.compRemark) {
+        var remark = document.createElement('div');
+        remark.textContent = item.compRemark;
+        compCityHint.appendChild(remark);
+      }
+    }
+
+    function onCompCityChange(event) {
+      // 本地记忆脚本恢复时会派发非真实 change 事件；此时不得用默认值覆盖已保存的 socialAvg。
+      if (event && event.isTrusted === false) return;
+
+      var cityName = compCitySelect.value;
+      var item = compMap[cityName];
+
+      if (item && item.avgWageCompMonthly > 0) {
+        inputSocialAvg.value = item.avgWageCompMonthly;
+      }
+
+      renderCompHint(cityName);
+      calculate();
+    }
+
+    if (compCitySelect) {
+      compCitySelect.addEventListener('change', onCompCityChange);
+      // 本地记忆恢复脚本在本脚本之后同步执行；延迟一帧仅刷新来源说明，不覆盖输入值。
+      window.setTimeout(function () {
+        renderCompHint(compCitySelect.value);
+      }, 0);
     }
 
     // ---------- 6. 绑定实时计算：输入/切换即算，无需点按钮 ----------
