@@ -83,6 +83,18 @@
     input.addEventListener('change', handler);
   };
 
+  /**
+   * 全局禁用数字输入框滚轮改值。
+   * 滚轮发生在已聚焦的 number 输入框上时先移除焦点，避免误改金额、年限等参数；
+   * 不调用 preventDefault，保留页面本身的滚动。事件委托对后续动态生成的输入框同样生效。
+   */
+  document.addEventListener('wheel', function (event) {
+    var target = event.target;
+    if (!target || target.tagName !== 'INPUT' || target.type !== 'number') return;
+    if (document.activeElement !== target) return;
+    target.blur();
+  }, { passive: true, capture: true });
+
   /* =============================================================
    * 分类与工具注册表（单一事实源）
    * 说明：
