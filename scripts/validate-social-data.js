@@ -141,7 +141,14 @@ compensationRecords.forEach(function (r) {
   if (!Number.isInteger(r.compWageYear)) {
     errors.push(`${r.name}: compWageYear 必须为整数年份`);
   }
-  if (!['urban-non-private-on-duty', 'full-caliber-employment', 'on-duty-monthly-official'].includes(r.compWageBasis)) {
+  if (![
+    'urban-non-private-on-duty',
+    'urban-non-private-employed',
+    'urban-unit-on-duty',
+    'all-employees-monthly-official',
+    'full-caliber-employment',
+    'on-duty-monthly-official'
+  ].includes(r.compWageBasis)) {
     errors.push(`${r.name}: compWageBasis 非法`);
   }
   if (!['official', 'derived', 'reference'].includes(r.compConfidence)) {
@@ -161,12 +168,19 @@ compensationRecords.forEach(function (r) {
 });
 
 const compMap = store.getCompensationMap('2026-12');
-assert(Object.keys(compMap).length === 4, `补偿金试点城市应为 4 个，实际 ${Object.keys(compMap).length}`);
+assert(Object.keys(compMap).length === 25, `补偿金工资城市应为 25 个，实际 ${Object.keys(compMap).length}`);
 assert(compMap['北京'].avgWageCompYearly === 240133, '北京补偿金年度工资错误');
 assert(Math.abs(compMap['北京'].avgWageCompMonthly - 20011.08) < 0.01, '北京补偿金月折算工资错误');
 assert(compMap['上海'].avgWageCompMonthly === 12577, '上海补偿金参考工资错误');
 assert(Math.abs(compMap['广州'].avgWageCompMonthly - 14310.92) < 0.01, '广州补偿金月折算工资错误');
 assert(compMap['深圳'].avgWageCompMonthly === 16157, '深圳补偿金月工资错误');
+assert(Math.abs(compMap['杭州'].avgWageCompMonthly - 14484.75) < 0.01, '杭州补偿金月折算工资错误');
+assert(Math.abs(compMap['成都'].avgWageCompMonthly - 10989.50) < 0.01, '成都就业人员口径月工资错误');
+assert(Math.abs(compMap['武汉'].avgWageCompMonthly - 9757.92) < 0.01, '武汉城镇单位在岗口径月工资错误');
+assert(compMap['天津'].avgWageCompMonthly === 8634, '天津全市职工月平均工资错误');
+assert(Math.abs(compMap['重庆'].avgWageCompMonthly - 10464.17) < 0.01, '重庆在岗职工口径月工资错误');
+const tianjinRecord = records.find(function (r) { return r.name === '天津'; });
+assert(tianjinRecord.avgWageFullMonthly === 8634, '天津社保待遇月工资字段应同步');
 
 const severanceHtmlPath = path.join(__dirname, '../tools/severance-compensation-calculator.html');
 const severanceHtml = fs.readFileSync(severanceHtmlPath, 'utf8');
@@ -178,6 +192,9 @@ assert(severanceHtml.includes('id="compSourcePanel"'), '离职补偿金页面缺
 assert(severanceHtml.includes('id="compSourceBody"'), '离职补偿金页面缺少来源面板内容容器');
 assert(severanceHtml.includes('数据来源与更新时间'), '离职补偿金页面缺少来源面板标题');
 assert(severanceHtml.includes('renderCompSourcePanel'), '缺少来源面板渲染函数');
+assert(severanceHtml.includes("'urban-non-private-employed'"), '补偿金页面缺少就业人员口径标签');
+assert(severanceHtml.includes("'urban-unit-on-duty'"), '补偿金页面缺少城镇单位口径标签');
+assert(severanceHtml.includes("'all-employees-monthly-official'"), '补偿金页面缺少全市职工月值口径标签');
 assert(!/appendSourceLink\(compCityHint/.test(severanceHtml), '城市提示中不应继续直接渲染长来源链接');
 assert(typeof store.getMeta === 'function', 'store 应导出 getMeta 方法');
 
