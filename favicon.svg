@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3A6FB8"/>
+      <stop offset="1" stop-color="#244A86"/>
+    </linearGradient>
+  </defs>
+  <!-- 圆角底 -->
+  <rect x="0" y="0" width="64" height="64" rx="14" fill="url(#bg)"/>
+  <!-- 尺身 -->
+  <rect x="10" y="25" width="44" height="15" rx="3.5" fill="#FFFFFF"/>
+  <!-- 刻度（长短交替） -->
+  <g stroke="#2B579A" stroke-width="2.4" stroke-linecap="round">
+    <line x1="17" y1="25" x2="17" y2="31"/>
+    <line x1="23" y1="25" x2="23" y2="34"/>
+    <line x1="29" y1="25" x2="29" y2="31"/>
+    <line x1="35" y1="25" x2="35" y2="34"/>
+    <line x1="41" y1="25" x2="41" y2="31"/>
+    <line x1="47" y1="25" x2="47" y2="34"/>
+  </g>
+</svg>
