@@ -1311,3 +1311,88 @@ body.share-lock {
 @media (max-width: 768px) {
   .home-title { font-size: 22px; margin-bottom: 10px; }
 }
+
+/* ===== 城市工资口径对比表（仅作用于 .wage-caliber-table） ===== */
+table.data-table.wage-caliber-table {
+  min-width: 960px;
+  white-space: normal;
+  table-layout: auto;
+}
+
+table.data-table.wage-caliber-table th,
+table.data-table.wage-caliber-table td {
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.6;
+  font-size: 12.5px;
+  word-break: break-word;
+}
+
+table.data-table.wage-caliber-table th {
+  text-align: left;
+  white-space: nowrap;
+}
+
+table.data-table.wage-caliber-table td:nth-child(2),
+table.data-table.wage-caliber-table td:nth-child(3) {
+  min-width: 200px;
+}
+
+table.data-table.wage-caliber-table th:nth-child(5),
+table.data-table.wage-caliber-table td:nth-child(5) {
+  min-width: 300px;
+}
+
+table.data-table.wage-caliber-table th:nth-child(6),
+table.data-table.wage-caliber-table td:nth-child(6) {
+  min-width: 260px;
+}
+
+.wage-caliber-city {
+  display: block;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.wage-caliber-year {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-sub);
+}
+
+.wage-caliber-desc {
+  display: block;
+  color: var(--color-text-sub);
+}
+
+.wage-caliber-value,
+.wage-caliber-base {
+  display: block;
+  color: var(--color-text);
+}
+
+.wage-caliber-use {
+  margin: 0 0 6px;
+}
+
+.wage-caliber-use:last-child {
+  margin-bottom: 0;
+}
+
+.wage-caliber-remark {
+  color: var(--color-text-sub);
+}
+
+.wage-caliber-source a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+@media (max-width: 768px) {
+  .table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+}
