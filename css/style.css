@@ -1272,3 +1272,20 @@ body.share-lock {
     font-size: 12px;
   }
 }
+
+/* ===== 移动端选项按钮组防挤压（全站工具页通用） ===== */
+@media (max-width: 768px) {
+  .form-grid .form-item:has(> .radio-group),
+  .form-grid .form-item:has(> .check-group) {
+    grid-column: 1 / -1;
+  }
+  .form-grid .form-item > .radio-group:not(.rate-grid),
+  .form-grid .form-item > .check-group {
+    flex-wrap: wrap;
+  }
+  .form-grid .form-item > .radio-group:not(.rate-grid) > .radio-option,
+  .form-grid .form-item > .check-group > .check-option {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
