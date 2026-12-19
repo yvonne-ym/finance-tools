@@ -897,9 +897,18 @@ table.data-table tbody tr:hover {
   }
 
   .navbar-menu {
+    width: 100%;
+    max-width: 100%;
     gap: 4px;
-    flex-wrap: wrap;               /* 移动端恢复 chips 换行，不做抽屉菜单 */
-    overflow-x: visible;
+    flex-wrap: nowrap;             /* 单行横向滑动，避免折成两行挤压首屏 */
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .navbar-menu::-webkit-scrollbar {
+    display: none;
   }
 
   .navbar-menu a {
