@@ -12,3 +12,7 @@
 # 本地私有脚本（如果需要入库就删掉这行）
 url_push.py
 tmp.md
+
+# 本地数据核对导出（保留可复现的生成脚本，忽略 CSV/Markdown 产物）
+docs/exports/*
+!docs/exports/generate-comp-wage-export.js
