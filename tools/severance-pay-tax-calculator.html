@@ -125,6 +125,15 @@ var _hmt = _hmt || [];
             <div class="hint">解除劳动合同取得的一次性补偿收入</div>
           </div>
 
+          <!-- 用工地城市：带出补偿金口径参考工资（个税计税仅作参考） -->
+          <div class="form-item">
+            <label for="taxCitySelect">用工地城市</label>
+            <select id="taxCitySelect">
+              <option value="__manual__" selected>手动填写 / 其他城市</option>
+            </select>
+            <div class="hint" id="taxCityHint">选择城市后可带出上年度职工平均工资参考值；未配置城市请手动填写。</div>
+          </div>
+
           <!-- 当地上年度职工年平均工资 -->
           <div class="form-item">
             <label for="averageWage">当地上年度职工年平均工资</label>
@@ -132,7 +141,7 @@ var _hmt = _hmt || [];
               <input type="number" id="averageWage" value="150000" min="0" step="any" inputmode="decimal">
               <span class="unit">元</span>
             </div>
-            <div class="hint">以当地统计部门或人社部门公布数据为准</div>
+            <div class="hint" id="averageWageHint">计税参考口径，以当地主管税务机关公布或执行数据为准；可手动修改。</div>
           </div>
 
           <!-- 在本单位工作年限 -->
@@ -144,6 +153,9 @@ var _hmt = _hmt || [];
             </div>
             <div class="hint">超过 12 年的按 12 年计算</div>
           </div>
+
+          <!-- 数据来源面板（由 JS 渲染） -->
+          <div class="ft-source-slot" id="taxSourcePanel"></div>
         </div>
 
         <div class="note">
@@ -243,6 +255,9 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/data/social-standards.js"></script>
+  <script src="../js/data/social-standards-store.js"></script>
+  <script src="../js/source-panel.js"></script>
 
   <script>
   /* =============================================================
@@ -314,6 +329,178 @@ var _hmt = _hmt || [];
       FT.renderNumber(outTaxable, taxable, 'money');
       FT.renderNumber(outTax, tax, 'money');
       FT.renderNumber(outNet, compensation - tax, 'money');
+    }
+
+    // ---------- 3.5 城市参考工资与来源面板 ----------
+    var taxCitySelect = document.getElementById('taxCitySelect');
+    var taxCityHint = document.getElementById('taxCityHint');
+    var taxSourcePanel = document.getElementById('taxSourcePanel');
+    var SocialDataStore = window.FinanceTools && window.FinanceTools.SocialStandards;
+    var SourcePanel = window.FinanceTools && window.FinanceTools.SourcePanel;
+
+    var taxCompMap = {};
+    if (SocialDataStore && taxCitySelect) {
+      var taxRegionList = SocialDataStore.getRegionList();
+      taxCompMap = SocialDataStore.getCompensationMap();
+      taxRegionList.forEach(function (region) {
+        var option = document.createElement('option');
+        option.value = region.name;
+        option.textContent = region.name;
+        taxCitySelect.appendChild(option);
+      });
+    }
+
+    var TAX_BASIS_LABELS = {
+      'urban-non-private-on-duty': '城镇非私营单位在岗职工平均工资',
+      'urban-non-private-employed': '城镇非私营单位就业人员平均工资',
+      'urban-unit-on-duty': '城镇单位在岗职工平均工资',
+      'all-employees-monthly-official': '官方公布全市职工月平均工资',
+      'full-caliber-employment': '全口径城镇单位就业人员平均工资',
+      'on-duty-monthly-official': '官方公布在岗职工月平均工资'
+    };
+
+    var TAX_CONFIDENCE_LABELS = {
+      official: '官方文件明确用于补偿封顶',
+      derived: '官方统计数据（月值为年值折算或取整）',
+      reference: '相关工资口径，适用前需核对'
+    };
+
+    var TAX_CALIBER_NOTE = '口径差异提示：以上工资数据主要用于解除劳动合同经济补偿金“三倍封顶”参考；离职补偿金个税免税额度采用的“当地上年职工平均工资”口径及执行细则，以主管税务机关规定为准。两者可能因统计口径（在岗职工、就业人员、全口径等）不同而存在差异，本页测算结果仅供参考。';
+
+    // 个税免税基数使用年度工资；缺年度值时用月工资 × 12 折算。
+    function resolveYearlyWage(item) {
+      if (!item) return null;
+      if (Number(item.avgWageCompYearly) > 0) return Number(item.avgWageCompYearly);
+      if (Number(item.avgWageCompMonthly) > 0) return Math.round(Number(item.avgWageCompMonthly) * 12);
+      return null;
+    }
+
+    function renderTaxCityHint(cityName, wage) {
+      if (!taxCityHint) return;
+      if (cityName === '__manual__') {
+        taxCityHint.textContent = '未选择城市或选择手动填写时，请依据当地主管税务机关公布或执行的上年职工平均工资填写。';
+      } else if (wage != null) {
+        taxCityHint.textContent = '已带出 ' + cityName + ' 参考年工资，可手动修改；口径、来源与核验日期见下方面板。';
+      } else {
+        taxCityHint.textContent = cityName + ' 暂无已核验的年度/月度工资数据，请手动填写；可展开下方面板查看填写依据。';
+      }
+    }
+
+    function renderTaxSource(cityName) {
+      if (!taxSourcePanel || !SourcePanel) return;
+
+      // 城市未变化时跳过重绘，避免用户展开面板后被输入计算触发的刷新收起。
+      if (taxSourcePanel.dataset.renderedCity === cityName) return;
+      var oldPanel = taxSourcePanel.querySelector('details');
+      var wasOpen = oldPanel ? oldPanel.open : false;
+      taxSourcePanel.dataset.renderedCity = cityName;
+
+      if (cityName === '__manual__') {
+        SourcePanel.render(taxSourcePanel, {
+          open: wasOpen,
+          summary: '数据来源与口径说明',
+          rows: [
+            { label: '城市', value: '手动填写 / 其他城市' },
+            { label: '填写建议', value: '请以当地主管税务机关公布或执行的“上年职工平均工资”为准；统计、人社部门公布的工资口径可能不同。' }
+          ],
+          notes: [TAX_CALIBER_NOTE]
+        });
+        return;
+      }
+
+      var item = taxCompMap[cityName];
+      var wage = resolveYearlyWage(item);
+
+      if (!item || wage == null) {
+        SourcePanel.render(taxSourcePanel, {
+          open: wasOpen,
+          summary: '数据来源与口径说明',
+          rows: [
+            { label: '城市', value: cityName },
+            { label: '当前状态', value: '该城市暂无已核验的补偿金口径工资数据' },
+            { label: '填写建议', value: '请手动填写当地税务机关执行口径的上年度职工年平均工资，并保留官方来源链接。' }
+          ],
+          notes: [TAX_CALIBER_NOTE]
+        });
+        return;
+      }
+
+      var yearText = item.compWageYear ? (item.compWageYear + '年') : '未记录';
+      var basisText = TAX_BASIS_LABELS[item.compWageBasis] || '当地公布工资口径';
+      var confidenceText = TAX_CONFIDENCE_LABELS[item.compConfidence] || '参考值';
+      var monthlyText = Number(item.avgWageCompMonthly) > 0
+        ? FT.formatMoney(item.avgWageCompMonthly) + ' 元/月'
+        : '未记录';
+      var yearlyText = Number(item.avgWageCompYearly) > 0
+        ? FT.formatMoney(item.avgWageCompYearly) + ' 元/年'
+        : '由月工资 × 12 折算：' + FT.formatMoney(wage) + ' 元/年';
+
+      var rows = [
+        { label: '城市', value: cityName },
+        { label: '数据年度', value: yearText },
+        { label: '月平均工资', value: monthlyText },
+        { label: '计税参考年工资', value: yearlyText },
+        { label: '工资口径', value: basisText },
+        { label: '数据级别', value: confidenceText }
+      ];
+      if (item.compPublishedAt) rows.push({ label: '发布日期', value: item.compPublishedAt });
+      if (item.compVerifiedAt) rows.push({ label: '核验日期', value: item.compVerifiedAt });
+      if (item.sourceCompUrl) {
+        rows.push({ label: '来源链接', value: item.sourceCompUrl, href: item.sourceCompUrl });
+      }
+
+      var notes = [];
+      if (item.compRemark) notes.push(item.compRemark);
+      notes.push(TAX_CALIBER_NOTE);
+
+      SourcePanel.render(taxSourcePanel, {
+        open: wasOpen,
+        summary: '数据来源与口径说明',
+        rows: rows,
+        notes: notes
+      });
+    }
+
+    function syncTaxCityUI() {
+      var cityName = taxCitySelect ? taxCitySelect.value : '__manual__';
+      var item = taxCompMap[cityName];
+      renderTaxCityHint(cityName, resolveYearlyWage(item));
+      renderTaxSource(cityName);
+    }
+
+    function onTaxCityChange(event) {
+      if (!taxCitySelect) return;
+      var cityName = taxCitySelect.value;
+      var item = taxCompMap[cityName];
+      var wage = resolveYearlyWage(item);
+
+      // 本地记忆恢复 / bfcache 同步属于非用户主动选择：只刷新提示与面板，不覆盖已保存工资。
+      if (event && event.isTrusted === false) {
+        syncTaxCityUI();
+        return;
+      }
+
+      if (wage != null) {
+        inputAverageWage.value = wage;
+        try {
+          inputAverageWage.dispatchEvent(new Event('input', { bubbles: true }));
+        } catch (e) {
+          var inputEvt = document.createEvent('Event');
+          inputEvt.initEvent('input', true, false);
+          inputAverageWage.dispatchEvent(inputEvt);
+        }
+      }
+
+      renderTaxCityHint(cityName, wage);
+      renderTaxSource(cityName);
+      calculate();
+    }
+
+    if (taxCitySelect) {
+      taxCitySelect.addEventListener('change', onTaxCityChange);
+      // 首次只渲染面板，不覆盖输入框默认值；本地记忆脚本在其后同步恢复。
+      window.setTimeout(syncTaxCityUI, 0);
+      window.addEventListener('pageshow', syncTaxCityUI);
     }
 
     // ---------- 4. 绑定实时计算：输入即算，无需点按钮 ----------
