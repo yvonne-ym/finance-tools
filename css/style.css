@@ -1396,3 +1396,52 @@ table.data-table.wage-caliber-table td:nth-child(6) {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* ===== 城市工资口径表：来源渠道标签 ===== */
+table.data-table.wage-caliber-table td:first-child {
+  min-width: 112px;
+}
+
+table.data-table.wage-caliber-table th:nth-child(6),
+table.data-table.wage-caliber-table td:nth-child(6) {
+  min-width: 260px;
+}
+
+.wage-channel-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.wage-channel-tax {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.wage-channel-hr {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.wage-channel-stat {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+  color: #5b21b6;
+}
+
+.wage-channel-other {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #475569;
+}
