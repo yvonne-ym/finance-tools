@@ -46,10 +46,10 @@ function csvCell(v) {
   return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
 }
 
-// 取人社/社保口径工资：优先独立的 avgWageFull* 字段；若补偿金主序列本身就是人社口径，则使用主序列。
-function getHrWage(r, caliber, social) {
-  const fullY = Number(social.avgWageFullYearly) > 0 ? Number(social.avgWageFullYearly) : null;
-  const fullM = Number(social.avgWageFullMonthly) > 0 ? Number(social.avgWageFullMonthly) : null;
+// 取人社/社保口径工资：由 store 从 wageSeries 投影出的 avgWageFull* 字段；若补偿金主序列本身就是人社口径，则使用主序列。
+function getHrWage(r, caliber) {
+  const fullY = Number(r.avgWageFullYearly) > 0 ? Number(r.avgWageFullYearly) : null;
+  const fullM = Number(r.avgWageFullMonthly) > 0 ? Number(r.avgWageFullMonthly) : null;
 
   if (fullY != null || fullM != null) {
     // 上海/天津的 comp 与人社全口径是同一组数，避免重复展示。
@@ -58,7 +58,7 @@ function getHrWage(r, caliber, social) {
       (fullM != null && Math.abs(fullM - Number(r.avgWageCompMonthly || 0)) < 0.01);
     if (!(caliber.group === 'hr-tax' && sameAsComp)) {
       return {
-        label: social.avgWageFullUsage === 'medical-only'
+        label: r.avgWageFullUsage === 'medical-only'
           ? '职工医保和大病保险专用全口径月平均工资（仅供医保用途）'
           : '全口径城镇单位就业人员平均工资（社保数据层）',
         yearly: fullY,
@@ -97,7 +97,7 @@ rows.forEach((r) => {
   const social = socialMap[r.name] || {};
   const caliber = SS.getWageCaliber(r);
   const guide = SS.getWageUsageGuide(r, social);
-  const hr = getHrWage(r, caliber, social);
+  const hr = getHrWage(r, caliber);
 
   const isStat = caliber.group === 'statistics';
   const statLabel = isStat ? caliber.scopeLabel : '未单列（当前参考序列为人社/税务口径）';

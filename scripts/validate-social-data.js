@@ -136,8 +136,8 @@ assert(
 );
 assert(/10\s*元/.test(cityMap['南京'].medicalNote || ''), '南京备注应说明10元大病救助');
 assert(/0\.2\s*%/.test(cityMap['无锡'].medicalNote || ''), '无锡备注应说明0.2%大额补助未计入');
-assert(shanghaiRecord.avgWageFullMonthly === 12577, '上海全口径月平均工资应为12577');
-assert(chongqingRecord.avgWageFullYearly === 91059, '重庆年度平均工资应为91059');
+assert(store.toCompensationRecord(shanghaiRecord).avgWageFullMonthly === 12577, '上海全口径月平均工资应为12577');
+assert(store.toCompensationRecord(chongqingRecord).avgWageFullYearly === 91059, '重庆年度平均工资应为91059');
 
 assert(/^https:\/\//.test(socialDetailMap['南京'].sourcePensionUrl || ''), '南京养老来源链接应通过详情接口输出');
 assert(/^https:\/\//.test(socialDetailMap['南京'].sourceMedicalUrl || ''), '南京医保来源链接应通过详情接口输出');
@@ -146,47 +146,166 @@ assert(cityMap['南京'].medicalExtraMonthly === 10, '南京大病救助10元/�
 assert(JSON.stringify(cityMap['成都'].levels) === JSON.stringify([60, 80, 100, 150, 200, 250, 300]), '成都 levels 映射错误');
 assert(JSON.stringify(cityMap['郑州'].levels) === JSON.stringify([60, 100, 200, 300]), '郑州 levels 映射错误');
 
-const compensationRecords = records.filter(function (r) {
-  return r.avgWageCompMonthly != null || r.avgWageCompYearly != null;
+// ---------- 工资序列（schema 1.2：wageSeries / severanceUsage / taxUsage） ----------
+const WAGE_GROUPS = ['statistics', 'hr-tax', 'medical-insurance'];
+const MONTHLY_SOURCE_TYPES = ['published-monthly', 'divided-yearly', 'official-rounded-monthly'];
+const SOURCE_LEVELS = ['official', 'official-reprint', 'derived', 'reference'];
+const USABLE_FOR = ['severance-reference', 'tax-reference', 'medical-base', 'pension-base', 'housing-fund-reference'];
+const SEVERANCE_STATUSES = ['official-evidence', 'common-reference', 'needs-confirmation', 'not-applicable'];
+const TAX_STATUSES = ['official-tax-standard', 'common-reference', 'needs-confirmation'];
+const SEVERANCE_STATUS_LABELS = {
+  'official-evidence': '官方依据',
+  'common-reference': '常用参考',
+  'needs-confirmation': '待确认',
+  'not-applicable': '不适用'
+};
+const TAX_STATUS_LABELS = {
+  'official-tax-standard': '官方税务标准',
+  'common-reference': '常用参考',
+  'needs-confirmation': '待确认'
+};
+
+const seriesIds = new Set();
+const seriesCount = { statistics: 0, 'hr-tax': 0, 'medical-insurance': 0 };
+const severanceStatusCount = {};
+const taxStatusCount = {};
+
+function isDate(v) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+}
+
+function isHttpUrl(v) {
+  return /^https?:\/\/\S+$/.test(v || '');
+}
+
+records.forEach(function (r) {
+  const list = Array.isArray(r.wageSeries) ? r.wageSeries : [];
+  if (!list.length) {
+    errors.push(`${r.name}: 缺少 wageSeries`);
+    return;
+  }
+
+  const hasPrimary = list.some(function (s) { return s.wageGroup !== 'medical-insurance'; });
+  assert(hasPrimary, `${r.name}: 缺少非医保用途的主工资序列`);
+
+  list.forEach(function (s) {
+    const tag = `${r.name}/${s.seriesId || '(空)'}`;
+    if (!s.seriesId || seriesIds.has(s.seriesId)) {
+      errors.push(`${r.name}: seriesId 为空或重复：${s.seriesId}`);
+    }
+    seriesIds.add(s.seriesId);
+
+    if (!Number.isInteger(s.wageYear)) errors.push(`${tag}: wageYear 必须为整数年份`);
+    if (!WAGE_GROUPS.includes(s.wageGroup)) errors.push(`${tag}: wageGroup 非法`);
+    if (!MONTHLY_SOURCE_TYPES.includes(s.monthlySourceType)) errors.push(`${tag}: monthlySourceType 非法`);
+    if (!s.basis || !s.basisLabel) errors.push(`${tag}: basis 或 basisLabel 为空`);
+    if (!Array.isArray(s.usableFor) || !s.usableFor.length) {
+      errors.push(`${tag}: usableFor 必须为非空数组`);
+    } else {
+      s.usableFor.forEach(function (u) {
+        if (!USABLE_FOR.includes(u)) errors.push(`${tag}: usableFor 非法值 ${u}`);
+      });
+    }
+
+    const yearly = Number(s.yearly);
+    const monthly = Number(s.monthly);
+    if (!(yearly > 0) && !(monthly > 0)) errors.push(`${tag}: 年度值与月值至少一个有效`);
+
+    const source = s.source || {};
+    if (!isHttpUrl(source.url)) errors.push(`${tag}: source.url 为空或格式非法`);
+    if (!SOURCE_LEVELS.includes(source.sourceLevel)) errors.push(`${tag}: source.sourceLevel 非法`);
+    if (source.publishedAt && !isDate(source.publishedAt)) errors.push(`${tag}: source.publishedAt 格式非法`);
+    if (source.documentDate && !isDate(source.documentDate)) errors.push(`${tag}: source.documentDate 格式非法`);
+    if (!isDate(source.verifiedAt)) errors.push(`${tag}: source.verifiedAt 必须为 YYYY-MM-DD`);
+
+    if (yearly > 0 && s.monthlyPrecise != null) {
+      const expected = Math.round(yearly / 12 * 100) / 100;
+      if (Math.abs(Number(s.monthlyPrecise) - expected) > 0.01) {
+        errors.push(`${tag}: monthlyPrecise 应等于年度值÷12（${expected}）`);
+      }
+    }
+
+    if (seriesCount[s.wageGroup] != null) seriesCount[s.wageGroup] += 1;
+  });
+
+  const severance = r.severanceUsage || {};
+  const tax = r.taxUsage || {};
+
+  if (!SEVERANCE_STATUSES.includes(severance.status)) {
+    errors.push(`${r.name}: severanceUsage.status 非法`);
+  } else {
+    severanceStatusCount[severance.status] = (severanceStatusCount[severance.status] || 0) + 1;
+  }
+  if (!TAX_STATUSES.includes(tax.status)) {
+    errors.push(`${r.name}: taxUsage.status 非法`);
+  } else {
+    taxStatusCount[tax.status] = (taxStatusCount[tax.status] || 0) + 1;
+  }
+
+  const severanceSeries = list.find(function (s) { return s.seriesId === severance.adoptedSeriesId; });
+  const taxSeries = list.find(function (s) { return s.seriesId === tax.adoptedSeriesId; });
+  if (!severanceSeries) errors.push(`${r.name}: severanceUsage.adoptedSeriesId 未指向本城序列`);
+  if (!taxSeries) errors.push(`${r.name}: taxUsage.adoptedSeriesId 未指向本城序列`);
+  if (severanceSeries && severanceSeries.wageGroup === 'medical-insurance') {
+    errors.push(`${r.name}: severanceUsage 不应采用医保专用序列`);
+  }
+  if (taxSeries && taxSeries.wageGroup === 'medical-insurance') {
+    errors.push(`${r.name}: taxUsage 不应采用医保专用序列`);
+  }
+
+  if (!isDate(severance.verifiedAt)) errors.push(`${r.name}: severanceUsage.verifiedAt 格式非法`);
+  if (severance.evidenceUrl && !isHttpUrl(severance.evidenceUrl)) {
+    errors.push(`${r.name}: severanceUsage.evidenceUrl 格式非法`);
+  }
+  if (!isDate(tax.verifiedAt)) errors.push(`${r.name}: taxUsage.verifiedAt 格式非法`);
+  if (tax.evidenceUrl && !isHttpUrl(tax.evidenceUrl)) {
+    errors.push(`${r.name}: taxUsage.evidenceUrl 格式非法`);
+  }
+  if (tax.exemptionMultiple !== 3) errors.push(`${r.name}: taxUsage.exemptionMultiple 应为 3`);
+  if (tax.exemptionAmount != null && !(Number(tax.exemptionAmount) > 0)) {
+    errors.push(`${r.name}: taxUsage.exemptionAmount 必须为正数或 null`);
+  }
+
+  if (r.id === 'tianjin') {
+    assert(severance.status === 'official-evidence', '天津补偿用途应为 official-evidence');
+    assert(/id=4694579/.test(severance.evidenceUrl || ''), '天津补偿用途证据链接应保留');
+  }
+  if (r.id === 'shenzhen') {
+    assert(tax.status === 'official-tax-standard', '深圳个税用途应为 official-tax-standard');
+    assert(tax.exemptionAmount === 581643, '深圳免税额度应为 581643');
+    assert(taxSeries && taxSeries.monthly === 16157, '深圳主序列月值应为 16157');
+    assert(taxSeries && taxSeries.monthlyPrecise === 16156.75, '深圳月值未取整应为 16156.75');
+    assert(taxSeries && taxSeries.source.publishedAt === '2026-09-01'
+      && taxSeries.source.documentDate === '2026-07-31', '深圳发布日期与文件落款应分开');
+  }
 });
 
-compensationRecords.forEach(function (r) {
-  if (!(r.avgWageCompMonthly > 0)) {
-    errors.push(`${r.name}: 已配置补偿金记录时 avgWageCompMonthly 必须为正数`);
-  }
-  if (!Number.isInteger(r.compWageYear)) {
-    errors.push(`${r.name}: compWageYear 必须为整数年份`);
-  }
-  if (![
-    'urban-non-private-on-duty',
-    'urban-non-private-employed',
-    'urban-unit-on-duty',
-    'all-employees-monthly-official',
-    'full-caliber-employment',
-    'on-duty-monthly-official'
-  ].includes(r.compWageBasis)) {
-    errors.push(`${r.name}: compWageBasis 非法`);
-  }
-  if (!['official', 'derived', 'reference'].includes(r.compConfidence)) {
-    errors.push(`${r.name}: compConfidence 非法`);
-  }
-  if (!/^https?:\/\/\S+$/.test(r.sourceCompUrl || '')) {
-    errors.push(`${r.name}: sourceCompUrl 为空或格式非法`);
-  }
+// 多序列：主序列与替代序列并存，不得互相覆盖
+function seriesOf(cityId) {
+  const record = records.find(function (r) { return r.id === cityId; });
+  return record ? record.wageSeries || [] : [];
+}
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.compPublishedAt || '')) {
-    errors.push(`${r.name}: compPublishedAt 必须为 YYYY-MM-DD`);
-  }
-  if (r.compDocumentDate && !/^\d{4}-\d{2}-\d{2}$/.test(r.compDocumentDate)) {
-    errors.push(`${r.name}: compDocumentDate 必须为 YYYY-MM-DD`);
-  }
-  if (r.compUsageEvidenceUrl && !/^https?:\/\/\S+$/.test(r.compUsageEvidenceUrl)) {
-    errors.push(`${r.name}: compUsageEvidenceUrl 格式非法`);
-  }
+const wuhanSeries = seriesOf('wuhan');
+assert(wuhanSeries.length === 2, `武汉应拆出2条工资序列，实际 ${wuhanSeries.length}`);
+assert(wuhanSeries.some(function (s) { return s.yearly === 150084; }), '武汉应保留非私营在岗 150084 序列');
+assert(wuhanSeries.some(function (s) { return s.yearly === 144289; }), '武汉应拆出非私营就业人员 144289 序列');
+assert(/117095/.test(wuhanSeries[0].remark || ''), '武汉 117095 城镇单位在岗序列应保留在主序列 remark 中');
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.compVerifiedAt || '')) {
-    errors.push(`${r.name}: compVerifiedAt 必须为 YYYY-MM-DD`);
-  }
+const hefeiSeries = seriesOf('hefei');
+assert(hefeiSeries.length === 2, `合肥应拆出2条工资序列，实际 ${hefeiSeries.length}`);
+assert(hefeiSeries.some(function (s) { return s.yearly === 129893; }), '合肥主序列应为 129893');
+assert(hefeiSeries.some(function (s) { return s.yearly === 126259; }), '合肥就业人员 126259 序列未结构化');
+
+const fuzhouSeries = seriesOf('fuzhou');
+assert(fuzhouSeries.length === 2, `福州应拆出2条工资序列，实际 ${fuzhouSeries.length}`);
+assert(fuzhouSeries.some(function (s) { return s.yearly === 133548; }), '福州主序列应为 133548');
+assert(fuzhouSeries.some(function (s) { return s.yearly === 129721; }), '福州就业人员 129721 序列未结构化');
+
+assert(seriesIds.size >= 25, `工资序列总数至少 25，实际 ${seriesIds.size}`);
+
+const compensationRecords = records.filter(function (r) {
+  return (r.wageSeries || []).some(function (s) { return s.wageGroup !== 'medical-insurance'; });
 });
 
 const compMap = store.getCompensationMap('2026-12');
@@ -222,7 +341,43 @@ assert(compMap['深圳'].compPublishedAt === '2026-09-01' && compMap['深圳'].c
 assert(compMap['天津'].avgWageCompMonthly === 8634, '天津全市职工月平均工资错误');
 assert(Math.abs(compMap['重庆'].avgWageCompMonthly - 10464.17) < 0.01, '重庆在岗职工口径月工资错误');
 const tianjinRecord = records.find(function (r) { return r.name === '天津'; });
-assert(tianjinRecord.avgWageFullMonthly === 8634, '天津社保待遇月工资字段应同步');
+assert(store.toCompensationRecord(tianjinRecord).avgWageFullMonthly === 8634, '天津社保待遇月工资字段应同步');
+
+// ---------- store 层：用途指引必须消费 severanceUsage / taxUsage ----------
+function guideOf(cityName) {
+  return store.getWageUsageGuide(compMap[cityName], socialDetailMap[cityName]);
+}
+
+assert(guideOf('天津').severance.code === 'official', '天津补偿用途 code 应为 official');
+assert(/id=4694579/.test(compMap['天津'].compUsageEvidenceUrl || ''), '天津补偿用途证据链接应可通过投影取得');
+
+['武汉', '合肥', '福州'].forEach(function (name) {
+  assert(guideOf(name).severance.code === 'needs-confirmation',
+    `${name} 补偿用途 code 应为 needs-confirmation`);
+});
+
+// common-reference 不能被错误映射为 needs-confirmation
+['北京', '杭州', '南京', '重庆'].forEach(function (name) {
+  assert(guideOf(name).severance.code === 'common-reference',
+    `${name} 补偿用途 code 应为 common-reference`);
+  assert(guideOf(name).incomeTax.code === 'common-reference',
+    `${name} 个税用途 code 应为 common-reference`);
+});
+
+assert(guideOf('深圳').incomeTax.code === 'official-tax-standard', '深圳个税用途 code 应为 official-tax-standard');
+assert(/581643/.test(guideOf('深圳').incomeTax.text), '深圳个税文案应保留免税金额 581643');
+assert(/3\s*倍/.test(guideOf('深圳').incomeTax.text), '深圳个税文案应保留免税倍数');
+
+['武汉', '合肥', '上海', '天津'].forEach(function (name) {
+  assert(guideOf(name).incomeTax.code === 'needs-confirmation',
+    `${name} 个税用途 code 应为 needs-confirmation`);
+});
+
+// note 非空时优先作为返回文案
+assert(guideOf('武汉').severance.text === compMap['武汉'].severanceUsage.note, '武汉补偿用途应优先使用 note 文案');
+assert(guideOf('深圳').incomeTax.text.indexOf(compMap['深圳'].taxUsageDetail.note) === 0, '深圳个税用途应优先使用 note 文案');
+assert(guideOf('北京').severance.text === compMap['北京'].severanceUsage.note, '北京补偿用途应优先使用 note 文案');
+assert(guideOf('天津').severance.text === compMap['天津'].severanceUsage.note, '天津补偿用途应优先使用 note 文案');
 
 const severanceHtmlPath = path.join(__dirname, '../tools/severance-compensation-calculator.html');
 const severanceHtml = fs.readFileSync(severanceHtmlPath, 'utf8');
@@ -268,6 +423,14 @@ const sourceFilled = records.filter(function (r) {
 }).length;
 console.log('来源链接：' + sourceFilled + ' / ' + records.length);
 console.log('补偿金口径：' + compensationRecords.length + ' 城已配置');
+console.log('工资序列：' + seriesIds.size + ' 条（statistics=' + seriesCount.statistics
+  + '，hr-tax=' + seriesCount['hr-tax'] + '，medical-insurance=' + seriesCount['medical-insurance'] + '）');
+console.log('补偿用途分布：' + SEVERANCE_STATUSES.map(function (s) {
+  return SEVERANCE_STATUS_LABELS[s] + '=' + (severanceStatusCount[s] || 0);
+}).join('，'));
+console.log('个税用途分布：' + TAX_STATUSES.map(function (s) {
+  return TAX_STATUS_LABELS[s] + '=' + (taxStatusCount[s] || 0);
+}).join('，'));
 console.log('警告数：' + warnings.length);
 warnings.forEach(function (w) { console.log('[WARN] ' + w); });
 
