@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      submit_all_indexnow:
+        description: "Submit all sitemap URLs to IndexNow"
+        type: boolean
+        default: false
 
 jobs:
   deploy:
@@ -11,6 +17,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Download ossutil
         run: |
@@ -25,9 +33,38 @@ jobs:
             -i ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_ID }} \
             -k ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_SECRET }}
 
+      - name: Prepare IndexNow URL list
+        id: prepare-indexnow
+        env:
+          INDEXNOW_HOST: crfmc.com.cn
+          INDEXNOW_KEY: 0e6eea39690c40759c5d6d21d4b447e1
+        run: |
+          set -euo pipefail
+
+          cp scripts/indexnow_submit.py /tmp/indexnow_submit.py
+          : > /tmp/indexnow-urls.txt
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.submit_all_indexnow }}" = "true" ]; then
+              python3 scripts/indexnow_submit.py --all --list > /tmp/indexnow-urls.txt
+            else
+              echo "Manual run without full IndexNow submission; skipping."
+            fi
+          elif [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+            python3 scripts/indexnow_submit.py --all --list > /tmp/indexnow-urls.txt
+          else
+            python3 scripts/indexnow_submit.py \
+              --git-range "${{ github.event.before }}..${{ github.sha }}" \
+              --list > /tmp/indexnow-urls.txt
+          fi
+
+          echo "Prepared $(wc -l < /tmp/indexnow-urls.txt | tr -d ' ') IndexNow URL(s)."
+
       - name: Clean up website directory
         run: |
           rm -rf .github .git docs .gitignore
+          # 已复制到 /tmp，避免把 CI 推送脚本同步到网站根目录。
+          rm -f scripts/indexnow_submit.py
 
       - name: Sync files to OSS
         run: |
@@ -35,3 +72,19 @@ jobs:
             --recursive \
             --force \
             --update
+
+      - name: Submit changed URLs to IndexNow
+        if: ${{ success() }}
+        continue-on-error: true
+        env:
+          INDEXNOW_HOST: crfmc.com.cn
+          INDEXNOW_KEY: 0e6eea39690c40759c5d6d21d4b447e1
+        run: |
+          set -euo pipefail
+
+          if [ ! -s /tmp/indexnow-urls.txt ]; then
+            echo "No IndexNow URLs to submit."
+            exit 0
+          fi
+
+          python3 /tmp/indexnow_submit.py --urls-file /tmp/indexnow-urls.txt
