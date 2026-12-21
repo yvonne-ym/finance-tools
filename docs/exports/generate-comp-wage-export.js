@@ -9,7 +9,7 @@ const path = require('path');
 const root = path.resolve(__dirname, '..', '..');
 const SS = require(path.join(root, 'js', 'data', 'social-standards-store.js'));
 
-const today = '2026-12-19';
+const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
 const CONF_LABELS = {
   official: '官方文件明确用于补偿封顶',
   derived: '官方统计数据（月值为年值折算或取整）',
@@ -58,7 +58,9 @@ function getHrWage(r, caliber, social) {
       (fullM != null && Math.abs(fullM - Number(r.avgWageCompMonthly || 0)) < 0.01);
     if (!(caliber.group === 'hr-tax' && sameAsComp)) {
       return {
-        label: '全口径城镇单位就业人员平均工资（社保数据层）',
+        label: social.avgWageFullUsage === 'medical-only'
+          ? '职工医保和大病保险专用全口径月平均工资（仅供医保用途）'
+          : '全口径城镇单位就业人员平均工资（社保数据层）',
         yearly: fullY,
         monthly: fullM
       };
@@ -78,7 +80,7 @@ const csvHeader = [
   '人社/社保口径说明', '人社年工资', '人社月工资',
   '养老基数下限', '养老基数上限',
   '补偿封顶用途', '个税免税用途', '社保基数用途',
-  '数据级别', '税务口径标记', '发布日期', '核验日期', '来源链接', '备注'
+  '数据级别', '税务口径标记', '发布日期', '文件落款日期', '核验日期', '来源链接', '补偿用途依据链接', '备注'
 ];
 const csvLines = [csvHeader.map(csvCell).join(',')];
 
@@ -115,8 +117,9 @@ rows.forEach((r) => {
   const source = r.sourceCompUrl ? `[官方链接](${r.sourceCompUrl})` : '—';
   const sourceNote = [
     `级别：${CONF_LABELS[r.compConfidence] || r.compConfidence || '—'}`,
-    `发布 ${r.compPublishedAt || '—'}；核验 ${r.compVerifiedAt || '—'}`,
+    `发布 ${r.compPublishedAt || '—'}；文件落款 ${r.compDocumentDate || '—'}；核验 ${r.compVerifiedAt || '—'}`,
     source,
+    r.compUsageEvidenceUrl ? `[补偿用途依据](${r.compUsageEvidenceUrl})` : '',
     r.compRemark || ''
   ].filter(Boolean).join('<br>');
 
@@ -149,8 +152,10 @@ rows.forEach((r) => {
     CONF_LABELS[r.compConfidence] || r.compConfidence || '',
     r.taxUsage || '',
     r.compPublishedAt || '',
+    r.compDocumentDate || '',
     r.compVerifiedAt || '',
     r.sourceCompUrl || '',
+    r.compUsageEvidenceUrl || '',
     r.compRemark || ''
   ].map(csvCell).join(','));
 });

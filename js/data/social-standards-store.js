@@ -15,6 +15,7 @@
     'pensionRate',
     'medicalMode',
     'medicalFixed',
+    'medicalExtraMonthly',
     'medicalMin',
     'medicalMax',
     'medicalRate',
@@ -37,6 +38,8 @@
     'taxUsage',
     'sourceCompUrl',
     'compPublishedAt',
+    'compDocumentDate',
+    'compUsageEvidenceUrl',
     'compVerifiedAt',
     'compRemark'
   ];

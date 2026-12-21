@@ -33,6 +33,21 @@ records.forEach(function (r) {
   if (r.effectiveTo !== null && r.effectiveTo !== undefined && !/^\d{4}-\d{2}$/.test(r.effectiveTo)) {
     errors.push(`${r.name}: effectiveTo 必须为 null 或 YYYY-MM`);
   }
+  if (r.medicalEffectiveFrom && !/^\d{4}-\d{2}$/.test(r.medicalEffectiveFrom)) {
+    errors.push(`${r.name}: medicalEffectiveFrom 必须为 YYYY-MM`);
+  }
+  if (r.medicalExtraMonthly != null && !(Number(r.medicalExtraMonthly) >= 0)) {
+    errors.push(`${r.name}: medicalExtraMonthly 必须为非负数`);
+  }
+  if (r.tierMode === 'amount-list') {
+    if (!Array.isArray(r.tierValues) || !r.tierValues.length) {
+      errors.push(`${r.name}: amount-list 缺少 tierValues`);
+    } else if (r.tierValues.some(function (v, i) {
+      return !(v > 0) || v < r.pensionMin || v > r.pensionMax || (i > 0 && v <= r.tierValues[i - 1]);
+    })) {
+      errors.push(`${r.name}: tierValues 必须递增且位于养老上下限内`);
+    }
+  }
 
   if (!(r.pensionMin > 0) || !(r.pensionMax >= r.pensionMin)) {
     errors.push(`${r.name}: 养老基数上下限非法`);
@@ -106,7 +121,7 @@ const socialDetailMap = store.getSocialDetailMap('2026-12');
 assert(cityMap['北京'].medicalFixed === 593.68, '北京医保固定额映射错误');
 assert(cityMap['上海'].medicalRate === 10, '上海医保费率映射错误');
 assert(cityMap['天津'].medicalRate === 8.5, '天津医保费率映射错误');
-assert(cityMap['杭州'].medicalFixed === 473.67, '杭州医保固定额映射错误');
+assert(cityMap['杭州'].medicalMin === 5122 && cityMap['杭州'].medicalRate === 9.5, '杭州当前医保应按5122元基数、9.5%费率映射');
 assert(cityMap['广州'].medicalMin === 6234 && cityMap['广州'].medicalMax === 31170, '广州医保基数映射错误');
 assert(cityMap['宁波'].medicalMin === 5122 && cityMap['宁波'].medicalRate === 10.5, '宁波医保映射错误');
 const nanjingRecord = records.find(function (r) { return r.id === 'nanjing'; });
@@ -126,7 +141,8 @@ assert(chongqingRecord.avgWageFullYearly === 91059, '重庆年度平均工资应
 
 assert(/^https:\/\//.test(socialDetailMap['南京'].sourcePensionUrl || ''), '南京养老来源链接应通过详情接口输出');
 assert(/^https:\/\//.test(socialDetailMap['南京'].sourceMedicalUrl || ''), '南京医保来源链接应通过详情接口输出');
-assert(socialDetailMap['南京'].verifiedAt === '2026-12-13', '南京核验日期应通过详情接口输出');
+assert(socialDetailMap['南京'].verifiedAt === '2026-12-21', '南京核验日期应通过详情接口输出');
+assert(cityMap['南京'].medicalExtraMonthly === 10, '南京大病救助10元/月应映射到计算器');
 assert(JSON.stringify(cityMap['成都'].levels) === JSON.stringify([60, 80, 100, 150, 200, 250, 300]), '成都 levels 映射错误');
 assert(JSON.stringify(cityMap['郑州'].levels) === JSON.stringify([60, 100, 200, 300]), '郑州 levels 映射错误');
 
@@ -161,6 +177,12 @@ compensationRecords.forEach(function (r) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(r.compPublishedAt || '')) {
     errors.push(`${r.name}: compPublishedAt 必须为 YYYY-MM-DD`);
   }
+  if (r.compDocumentDate && !/^\d{4}-\d{2}-\d{2}$/.test(r.compDocumentDate)) {
+    errors.push(`${r.name}: compDocumentDate 必须为 YYYY-MM-DD`);
+  }
+  if (r.compUsageEvidenceUrl && !/^https?:\/\/\S+$/.test(r.compUsageEvidenceUrl)) {
+    errors.push(`${r.name}: compUsageEvidenceUrl 格式非法`);
+  }
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(r.compVerifiedAt || '')) {
     errors.push(`${r.name}: compVerifiedAt 必须为 YYYY-MM-DD`);
@@ -176,7 +198,27 @@ assert(Math.abs(compMap['广州'].avgWageCompMonthly - 14310.92) < 0.01, '广州
 assert(compMap['深圳'].avgWageCompMonthly === 16157, '深圳补偿金月工资错误');
 assert(Math.abs(compMap['杭州'].avgWageCompMonthly - 14484.75) < 0.01, '杭州补偿金月折算工资错误');
 assert(Math.abs(compMap['成都'].avgWageCompMonthly - 10989.50) < 0.01, '成都就业人员口径月工资错误');
-assert(Math.abs(compMap['武汉'].avgWageCompMonthly - 9757.92) < 0.01, '武汉城镇单位在岗口径月工资错误');
+assert(Math.abs(compMap['武汉'].avgWageCompMonthly - 12507) < 0.01, '武汉非私营在岗口径月工资错误');
+assert(cityMap['北京'].medicalFixed === 593.68, '北京医保固定额映射错误');
+assert(records.find(function (r) { return r.name === '北京'; }).effectiveFrom === '2026-07', '北京当前标准应自2026-07执行');
+assert(records.find(function (r) { return r.name === '上海'; }).effectiveFrom === '2026-07', '上海当前标准应自2026-07执行');
+assert(records.find(function (r) { return r.name === '天津'; }).effectiveFrom === '2026-09', '天津当前社保基数应自2026-09执行');
+assert(records.find(function (r) { return r.name === '郑州'; }).effectiveFrom === '2026-07', '郑州当前标准应自2026-07执行');
+assert(Number((cityMap['南京'].medicalMin * cityMap['南京'].medicalRate / 100 + cityMap['南京'].medicalExtraMonthly).toFixed(2)) === 412, '南京医保下限测算应为412元/月');
+assert(Number((cityMap['武汉'].medicalMin * cityMap['武汉'].medicalRate / 100 + cityMap['武汉'].medicalExtraMonthly).toFixed(2)) === 371.18, '武汉医保测算应为7587×4.8%+7=371.18元/月');
+assert(Number((cityMap['郑州'].medicalMin * cityMap['郑州'].medicalRate / 100).toFixed(2)) === 521.6, '郑州医保测算应为5216×10%=521.6元/月');
+assert(Number((cityMap['南昌'].medicalMin * cityMap['南昌'].medicalRate / 100).toFixed(2)) === 724.94, '南昌医保测算应为8238×8.8%≈724.94元/月');
+assert(Number((cityMap['杭州'].medicalMin * cityMap['杭州'].medicalRate / 100).toFixed(2)) === 486.59, '杭州2026年10月起医保测算应为5122×9.5%=486.59元/月');
+assert(records.find(function (r) { return r.name === '杭州'; }).medicalEffectiveFrom === '2026-10', '杭州当前医保基数应从2026-10费款期执行');
+assert(records.find(function (r) { return r.name === '武汉'; }).medicalEffectiveFrom === '2026-11', '武汉当前医保金额应从2026-11执行');
+assert(records.find(function (r) { return r.name === '南昌'; }).medicalEffectiveFrom === '2026-08', '南昌医保专用基数应从2026-08执行');
+assert(/洪医保发〔2026〕25号/.test(records.find(function (r) { return r.name === '南昌'; }).sourceDoc || ''), '南昌医保来源应保留文件号');
+assert(compMap['武汉'].compWageBasis === 'urban-non-private-on-duty', '武汉主序列应为非私营在岗');
+assert(compMap['合肥'].avgWageCompYearly === 129893, '合肥非私营在岗年度工资错误');
+assert(compMap['福州'].compConfidence === 'derived', '福州主工资序列应为官方统计折算');
+assert(compMap['天津'].compConfidence === 'official', '天津补偿用途已有官方答复');
+assert(compMap['天津'].compUsageEvidenceUrl.includes('id=4694579'), '天津补偿用途依据链接未映射');
+assert(compMap['深圳'].compPublishedAt === '2026-09-01' && compMap['深圳'].compDocumentDate === '2026-07-31', '深圳发布日期与文件落款应分开');
 assert(compMap['天津'].avgWageCompMonthly === 8634, '天津全市职工月平均工资错误');
 assert(Math.abs(compMap['重庆'].avgWageCompMonthly - 10464.17) < 0.01, '重庆在岗职工口径月工资错误');
 const tianjinRecord = records.find(function (r) { return r.name === '天津'; });

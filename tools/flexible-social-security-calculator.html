@@ -702,7 +702,8 @@ var _hmt = _hmt || [];
       levelItem.hidden = isCustom;
       customPensionItem.hidden = !isCustom;
       // 自定义医保基数：仅自定义模式且医保按比例；「其他」城市在自定义参数中填写医保基数
-      customMedicalItem.hidden = !(isCustom && city.medicalMode === 'ratio' && !isOther);
+      customMedicalItem.hidden = !(isCustom && city.medicalMode === 'ratio' && !isOther
+        && !(Number(city.medicalMin) > 0 && Number(city.medicalMin) === Number(city.medicalMax)));
 
       otherItems.forEach(function (el) { el.hidden = !isOther; });
 
@@ -811,6 +812,7 @@ var _hmt = _hmt || [];
             href: record.sourceMedicalUrl
           }
         ].concat(confidenceText ? [{ label: '医保级别', value: confidenceText }] : [])
+          .concat(record.medicalEffectiveFrom ? [{ label: '医保执行月份', value: record.medicalEffectiveFrom + ' 起' }] : [])
           .concat(record.publishedAt ? [{ label: '发布日期', value: record.publishedAt }] : [])
           .concat(record.verifiedAt ? [{ label: '核验日期', value: record.verifiedAt }] : []),
         notes: notes
@@ -844,12 +846,17 @@ var _hmt = _hmt || [];
       } else {
         if (city.isOther) {
           medicalBase = city.medicalMin; // 「其他」城市直接用填写的医保基数
+        } else if (Number(city.medicalMin) > 0 && Number(city.medicalMin) === Number(city.medicalMax)) {
+          medicalBase = city.medicalMin; // 医保基数为当地固定值时，不随养老档次或自定义养老基数变化
         } else if (isCustom) {
           medicalBase = Math.max(0, FT.toNumber(customMedicalBase.value, 0));
         } else if (city.medicalMin > 0) {
           medicalBase = clamp(city.medicalMin / 0.6 * levelRate, city.medicalMin, city.medicalMax);
         }
         medicalAmount = medicalBase * city.medicalRate / 100;
+        if (Number(city.medicalExtraMonthly) > 0) {
+          medicalAmount += Number(city.medicalExtraMonthly);
+        }
       }
 
       // 未勾选的险种不计入
@@ -905,6 +912,9 @@ var _hmt = _hmt || [];
         } else {
           basisParts.push('医保基数 ' + FT.formatMoney(medicalBase, 0) + ' 元、比例 '
             + formatRate(city.medicalRate) + '%');
+          if (Number(city.medicalExtraMonthly) > 0) {
+            basisParts.push('另加大病医疗救助费 ' + FT.formatMoney(city.medicalExtraMonthly, 2) + ' 元/月');
+          }
         }
       }
       basisText.textContent = basisParts.length

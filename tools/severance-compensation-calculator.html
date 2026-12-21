@@ -726,11 +726,19 @@ var _hmt = _hmt || [];
         body.appendChild(createSourceRow('发布日期', item.compPublishedAt));
       }
 
+      if (item.compDocumentDate) {
+        body.appendChild(createSourceRow('文件落款', item.compDocumentDate));
+      }
+
       if (item.compVerifiedAt) {
         body.appendChild(createSourceRow('核验日期', item.compVerifiedAt));
       }
 
       body.appendChild(createSourceRow('来源链接', item.sourceCompUrl || '', item.sourceCompUrl));
+
+      if (item.compUsageEvidenceUrl) {
+        body.appendChild(createSourceRow('补偿用途依据', item.compUsageEvidenceUrl, item.compUsageEvidenceUrl));
+      }
 
       if (item.compRemark) {
         appendRemark(body, item.compRemark);
