@@ -16,6 +16,21 @@ const ROWS_END = '<!-- SOCIAL_COMPARISON_ROWS_END -->';
 const MONTH_START = '<!-- SOCIAL_COMPARISON_MONTH_START -->';
 const MONTH_END = '<!-- SOCIAL_COMPARISON_MONTH_END -->';
 const CALCULATOR_URL = 'flexible-social-security-calculator.html';
+const CALCULATOR_PATH = path.join(root, 'tools', CALCULATOR_URL);
+
+// 计算器默认档次必须与本页展示一致：从计算器页面读取 DEFAULT_LEVELS，读取不到时退回常量并校验。
+const FALLBACK_DEFAULT_LEVELS = [60, 80, 100, 150, 200, 300];
+const DEFAULT_LEVELS = (function () {
+  const html = fs.readFileSync(CALCULATOR_PATH, 'utf8');
+  const match = html.match(/var\s+DEFAULT_LEVELS\s*=\s*\[([^\]]+)\]/);
+  if (!match) throw new Error('计算器页面未找到 DEFAULT_LEVELS，无法保证档次一致');
+  const levels = match[1].split(',').map(function (s) { return Number(s.trim()); }).filter(function (n) { return isFinite(n); });
+  if (JSON.stringify(levels) !== JSON.stringify(FALLBACK_DEFAULT_LEVELS)) {
+    throw new Error('计算器 DEFAULT_LEVELS 已变化（' + levels.join('、') + '），请同步本页默认档次说明');
+  }
+  return levels;
+})();
+const DEFAULT_LEVEL_TEXT = DEFAULT_LEVELS.map(function (v) { return v + '%'; }).join('、');
 
 // 以数据层 updatedAt 决定月份，避免跨月运行时误选下一期间。
 const month = String(data.meta.updatedAt || '').slice(0, 7);
@@ -34,14 +49,8 @@ const EXPECTED_MEDICAL = {
 };
 
 const CONFIDENCE_LABELS = {
-  official: '官方依据',
   derived: '按官方规则测算',
   reference: '参考 / 原文待补'
-};
-const CONFIDENCE_CLASS = {
-  official: 'sc-tag-official',
-  derived: 'sc-tag-derived',
-  reference: 'sc-tag-reference'
 };
 
 function esc(value) {
@@ -82,35 +91,70 @@ function medicalAmount(record) {
   return Math.round((base * rate / 100 + extra) * 100) / 100;
 }
 
-function statusLabel(period) {
-  if (!period) return '期间缺失';
-  if (period.coverageStatus === 'current-snapshot') return '当前快照，起始月待核';
-  if (period.coverageStatus === 'historical-known') {
-    return '历史期间 ' + (period.effectiveFrom || '起始月待核') + (period.effectiveTo ? '—' + period.effectiveTo : ' 起');
-  }
-  if (period.coverageStatus === 'partial-history') return '历史期间未完整结构化';
-  return '当前期间，执行月明确';
-}
-
-function statusClass(period) {
-  if (!period) return '';
-  return period.coverageStatus === 'current-snapshot' ? ' sc-tag-snapshot' : '';
-}
-
 function pensionCell(record) {
   const range = money(record.pensionMin) + '–' + money(record.pensionMax) + ' 元/月';
   const out = [];
   out.push('<span class="sc-value">' + esc(range) + '</span>');
 
-  if (record.tierMode === 'percent-list' && Array.isArray(record.tierValues) && record.tierValues.length) {
-    out.push('<span class="sc-sub">可选档次：' + esc(record.tierValues.map(function (v) { return v + '%'; }).join('、')) + '</span>');
-  } else if (record.tierMode === 'amount-list' && Array.isArray(record.tierValues) && record.tierValues.length) {
-    out.push('<span class="sc-sub">可选基数：' + esc(record.tierValues.map(money).join('、')) + ' 元/月</span>');
+  if (record.tierMode === 'percent-list') {
+    // 优先使用 levels；旧数据只有 tierValues 时退回 tierValues。
+    const levels = Array.isArray(record.levels) && record.levels.length
+      ? record.levels
+      : (Array.isArray(record.tierValues) ? record.tierValues : []);
+    if (levels.length) {
+      out.push('<span class="sc-sub">可选档次：' + esc(levels.map(function (v) { return v + '%'; }).join('、')) + '</span>');
+    }
+  } else if (record.tierMode === 'amount-list') {
+    if (Array.isArray(record.tierValues) && record.tierValues.length) {
+      out.push('<span class="sc-sub">固定金额基数档：' + esc(record.tierValues.map(money).join('、')) + ' 元/月</span>');
+    }
   } else if (record.tierMode === 'any-integer') {
     out.push('<span class="sc-sub">可在上下限之间自选整数基数</span>');
+  } else {
+    out.push('<span class="sc-sub">可选档次：' + esc(DEFAULT_LEVEL_TEXT) + '</span>');
   }
 
   out.push('<span class="sc-sub">费率 ' + esc(rateText(record.pensionRate)) + '</span>');
+  return out.join('\n              ');
+}
+
+// 100%档养老月缴：与计算器一致地按“下限 ÷ 60%”反推基数，再乘费率；仅作横向比较值。
+function pension100(record) {
+  const min = Number(record.pensionMin);
+  const rate = Number(record.pensionRate);
+  if (!(min > 0) || !(rate > 0)) return null;
+  const amount = Math.round((min / 0.6) * rate / 100);
+  if (!(amount > 0)) return null;
+  return amount;
+}
+
+function pension100Cell(record) {
+  const out = [];
+  const levels = Array.isArray(record.levels) && record.levels.length
+    ? record.levels
+    : (Array.isArray(record.tierValues) ? record.tierValues : []);
+
+  if (record.tierMode === 'percent-list' && levels.indexOf(100) < 0) {
+    out.push('<span class="sc-value">未设100%档</span>');
+    return out.join('\n              ');
+  }
+
+  const amount = pension100(record);
+  if (amount == null) {
+    out.push('<span class="sc-value">—</span>');
+    return out.join('\n              ');
+  }
+
+  if (record.tierMode === 'amount-list') {
+    out.push('<span class="sc-value">约' + esc(money(amount)) + '元/月</span>');
+    out.push('<span class="sc-sub">按下限反推；当地为固定金额基数档</span>');
+  } else if (record.tierMode === 'any-integer') {
+    out.push('<span class="sc-value">约' + esc(money(amount)) + '元/月</span>');
+    out.push('<span class="sc-sub">基数可自选</span>');
+  } else {
+    out.push('<span class="sc-value">约' + esc(money(amount)) + '元/月</span>');
+    out.push('<span class="sc-sub">按100%档（下限÷60%）反推</span>');
+  }
   return out.join('\n              ');
 }
 
@@ -139,6 +183,11 @@ function medicalCell(record) {
   }
   if (record.medicalNote) {
     out.push('<span class="sc-note">' + esc(record.medicalNote) + '</span>');
+  }
+  // 医保可信度内联在参数单元格；official 与来源列重复，不再额外标注。
+  const confidenceText = CONFIDENCE_LABELS[record.medicalConfidence];
+  if (confidenceText) {
+    out.push('<span class="sc-note">' + esc(confidenceText) + '</span>');
   }
   return out.join('\n              ');
 }
@@ -185,11 +234,6 @@ function buildRow(record) {
     ? (medical.effectiveFrom ? medical.effectiveFrom + ' 起执行' : '医保起始月待核')
     : '医保起始月待核';
 
-  const confidence = record.medicalConfidence;
-  const confidenceTag = confidence
-    ? '<span class="sc-tag ' + (CONFIDENCE_CLASS[confidence] || '') + '">' + esc(CONFIDENCE_LABELS[confidence] || confidence) + '</span>'
-    : '';
-
   const sourceCells = [
     sourceLine('养老来源', record.sourcePensionUrl, pension && pension.source.sourceDoc, pension && pension.source.verifiedAt),
     sourceLine('医保来源', record.sourceMedicalUrl, medical && medical.source.sourceDoc, medical && medical.source.verifiedAt)
@@ -206,18 +250,16 @@ function buildRow(record) {
     '              ' + pensionCell(record),
     '            </td>',
     '            <td>',
-    '              ' + medicalCell(record),
+    '              ' + pension100Cell(record),
     '            </td>',
     '            <td>',
-    '              ' + (confidenceTag ? confidenceTag + '\n              ' : '')
-      + '<span class="sc-tag' + statusClass(medical) + '">' + esc(statusLabel(medical)) + '</span>',
-    '              <span class="sc-tag">养老已核来源</span>',
+    '              ' + medicalCell(record),
     '            </td>',
     '            <td>',
     '              ' + sourceCells,
     '              ' + detailsBlock(pension, medical),
     '            </td>',
-    '            <td><a class="sc-go" href="' + CALCULATOR_URL + '">去测算</a></td>',
+    '            <td><a class="sc-go" href="' + CALCULATOR_URL + '?city=' + encodeURIComponent(record.name) + '">去测算</a></td>',
     '          </tr>'
   ].join('\n');
 }

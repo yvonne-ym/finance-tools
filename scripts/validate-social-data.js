@@ -622,6 +622,69 @@ const snapshotRows = rowCities.filter(function (name) {
 assert(snapshotRows.length === SNAPSHOT_PERIODS.length,
   `对照表“医保起始月待核”行数应为 ${SNAPSHOT_PERIODS.length}，实际 ${snapshotRows.length}`);
 
+// ---------- 列结构（6 列）、100%档列与医保可信度内联 ----------
+assert(comparisonHtml.includes('<th scope="col">100%档养老月缴参考</th>'),
+  '对照表表头缺少“100%档养老月缴参考”');
+const comparisonThead = (comparisonHtml.match(/<thead>([\s\S]*?)<\/thead>/) || [])[1] || '';
+assert(!comparisonThead.includes('数据状态'), '对照表表头不应再有“数据状态”列');
+assert(!comparisonHtml.includes('养老已核来源'), '对照表不应再出现“养老已核来源”标签');
+
+function comparisonCells(name) {
+  return (comparisonRow(name).match(/<td>[\s\S]*?<\/td>/g) || []);
+}
+
+rowCities.forEach(function (name) {
+  const cells = comparisonCells(name);
+  assert(cells.length === 6, `${name}: 对照表列数应为 6，实际 ${cells.length}`);
+  const cell = (cells[2] || '').replace(/<[^>]+>/g, '');
+  assert(cell.trim().length > 0, `${name}: 100%档列内容为空`);
+  assert(cell.indexOf('约') > -1 && cell.indexOf('元/月') > -1,
+    `${name}: 100%档列应显示“约X元/月”，实际“${cell.trim()}”`);
+  const medicalText = (cells[3] || '').replace(/<[^>]+>/g, '');
+  assert(/(基数|固定)\s*\d/.test(medicalText), `${name}: 医保参数列缺少基数或固定金额`);
+  assert((cells[4] || '').includes('养老来源') && (cells[4] || '').includes('医保来源'),
+    `${name}: 来源列应同时包含养老与医保来源`);
+  assert((cells[5] || '').includes('?city='), `${name}: 测算列应携带城市参数`);
+  assert(comparisonRow(name).includes(
+    'href="flexible-social-security-calculator.html?city=' + encodeURIComponent(name) + '"'),
+    `${name}: 去测算链接应携带 encodeURIComponent 后的城市参数`);
+});
+
+// 医保可信度合并进医保参数列：derived / reference 显示文案，official 不重复标注
+const currentDetails = store.getSocialDetailMap('2026-12');
+Object.keys(currentDetails).forEach(function (name) {
+  const confidence = currentDetails[name].medicalConfidence;
+  const medicalText = (comparisonCells(name)[3] || '').replace(/<[^>]+>/g, '');
+  if (confidence === 'derived') {
+    assert(medicalText.includes('按官方规则测算'), `${name}: 医保列应显示“按官方规则测算”`);
+  } else if (confidence === 'reference') {
+    assert(medicalText.includes('参考 / 原文待补'), `${name}: 医保列应显示“参考 / 原文待补”`);
+  } else {
+    assert(!medicalText.includes('官方依据'), `${name}: official 不应在医保列重复标注“官方依据”`);
+  }
+});
+
+assert(comparisonRow('上海').includes('可选档次：60%、80%、100%、150%、200%、300%'),
+  '上海行应显示可选档次 60%–300%');
+rowCities.forEach(function (name) {
+  assert(comparisonRow(name).indexOf('计算器默认100%') < 0, `${name}: 不应再出现“计算器默认100%”文案`);
+});
+assert(comparisonRow('上海').includes('约2515元/月'), '上海行应显示约2515元/月');
+['苏州', '无锡'].forEach(function (name) {
+  assert(comparisonRow(name).includes('固定金额基数档'),
+    `${name}行应显示固定金额基数档而不是百分比档`);
+  assert(comparisonRow(name).indexOf('计算器另提供') < 0, `${name}行不应再解释计算器内部档位`);
+});
+assert(comparisonRow('长沙').includes('自选整数基数'), '长沙行应显示自选整数基数');
+assert(comparisonRow('长沙').indexOf('计算器另提供') < 0, '长沙行不应再解释计算器内部档位');
+
+assert(html.includes('URLSearchParams'), '计算器缺少 URLSearchParams 参数解析');
+assert(/get\('city'\)/.test(html) || /get\("city"\)/.test(html), '计算器缺少 city 参数读取');
+assert(html.includes('replaceState'), '计算器缺少 history.replaceState 清理参数');
+assert(/select\.options/.test(html), '计算器缺少城市是否存在校验');
+assert(html.indexOf("select.value = name") > -1 && html.indexOf('dispatchLive(select)') > -1,
+  '计算器应设置城市并派发 input/change 事件');
+
 const monthInPage = comparisonHtml.match(/<!-- SOCIAL_COMPARISON_MONTH_START -->([\s\S]*?)<!-- SOCIAL_COMPARISON_MONTH_END -->/);
 assert(!!monthInPage && monthInPage[1] === String(data.meta.updatedAt).slice(0, 7),
   '对照表数据月份应等于 meta.updatedAt 的 YYYY-MM');

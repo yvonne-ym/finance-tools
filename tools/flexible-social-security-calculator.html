@@ -987,38 +987,63 @@ var _hmt = _hmt || [];
     // 恢复：填充上次输入值后派发 input/change 事件，自动触发原有实时计算
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    if (!saved) return;
-    var restored = false;
-    els.forEach(function (el) {
-      if (el.type === 'radio') {
-        var key = 'radio:' + el.name;
-        if (!Object.prototype.hasOwnProperty.call(saved, key)) return;
-        if (saved[key] === el.value) {
-          el.checked = true;
-          restored = true;
-        } else if (saved[key] !== '') {
-          el.checked = false;
-        }
-      } else if (el.type === 'checkbox') {
-        var ckey = 'check:' + el.id;
-        if (el.id && Object.prototype.hasOwnProperty.call(saved, ckey)) {
-          el.checked = saved[ckey] === '1';
-          restored = true;
-        }
-      } else if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
-        el.value = saved[el.id];
-        restored = true;
-      }
-    });
-    if (!restored) return;
-    els.forEach(function (el) {
+
+    function dispatchLive(el) {
       ['input', 'change'].forEach(function (type) {
         var ev;
         try { ev = new Event(type, { bubbles: true }); }
         catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, false); }
         el.dispatchEvent(ev);
       });
-    });
+    }
+
+    // 1) 本地记忆恢复：没有记忆时不提前结束，后面仍要处理 URL 城市参数
+    if (saved) {
+      var restored = false;
+      els.forEach(function (el) {
+        if (el.type === 'radio') {
+          var key = 'radio:' + el.name;
+          if (!Object.prototype.hasOwnProperty.call(saved, key)) return;
+          if (saved[key] === el.value) {
+            el.checked = true;
+            restored = true;
+          } else if (saved[key] !== '') {
+            el.checked = false;
+          }
+        } else if (el.type === 'checkbox') {
+          var ckey = 'check:' + el.id;
+          if (el.id && Object.prototype.hasOwnProperty.call(saved, ckey)) {
+            el.checked = saved[ckey] === '1';
+            restored = true;
+          }
+        } else if (el.id && Object.prototype.hasOwnProperty.call(saved, el.id) && saved[el.id] !== '') {
+          el.value = saved[el.id];
+          restored = true;
+        }
+      });
+      if (restored) els.forEach(dispatchLive);
+    }
+
+    // 2) URL 参数：?city=城市名 覆盖本地记忆，仅接受 #citySelect 中真实存在的固定城市
+    (function applyCityFromUrl() {
+      var name = '';
+      try { name = new URLSearchParams(location.search).get('city') || ''; } catch (e) { name = ''; }
+      if (!name) return;
+      var select = document.getElementById('citySelect');
+      if (!select) return;
+      var exists = Array.prototype.some.call(select.options, function (opt) {
+        return opt.value === name;
+      });
+      if (!exists || name === '其他') return;
+      select.value = name;
+      dispatchLive(select);
+      // 把 URL 指定城市写回本地记忆，后续手动切换城市时以新选择为准
+      save();
+      // 清掉地址栏参数，避免用户改选城市后刷新又被旧参数覆盖
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', location.pathname + location.hash);
+      }
+    })();
   })();
   </script>
   <script src="../js/share.js"></script>
