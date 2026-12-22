@@ -66,23 +66,127 @@
     return true;
   }
 
+  // ---------- 期间选择（schema 1.3） ----------
+  // 明确起止月的期间按区间命中取最新；effectiveFrom=null 的当前快照只在本月及以后兜底。
+  function selectPeriod(periods, insuranceType, monthKeyValue) {
+    var key = monthKeyValue || monthKey(new Date());
+    var list = (periods || []).filter(function (p) {
+      return p && p.insuranceType === insuranceType;
+    });
+
+    var dated = list.filter(function (p) {
+      return !!p.effectiveFrom && isActive(p, key);
+    });
+    if (dated.length) {
+      dated.sort(function (a, b) {
+        return (b.effectiveFrom || '') > (a.effectiveFrom || '') ? 1 : -1;
+      });
+      return dated[0];
+    }
+
+    for (var i = 0; i < list.length; i++) {
+      var snapshot = list[i];
+      if (snapshot.effectiveFrom) continue;
+      // 当前快照不得回溯到核验月份之前：否则会把现在的医保金额错配到历史月份。
+      if (snapshot.coverageStatus === 'current-snapshot') {
+        var verifiedMonth = snapshot.source && snapshot.source.verifiedAt
+          ? String(snapshot.source.verifiedAt).slice(0, 7)
+          : '';
+        if (!verifiedMonth || key < verifiedMonth) continue;
+      }
+      return snapshot;
+    }
+    return null;
+  }
+
+  // 将「养老期间 + 医保期间」投影为旧版扁平记录，供现有页面与导出脚本直接使用。
+  function flattenRecord(record, pension, medical) {
+    var pv = (pension && pension.values) || {};
+    var mv = (medical && medical.values) || {};
+    var pSource = (pension && pension.source) || {};
+    var mSource = (medical && medical.source) || {};
+
+    var flat = {
+      id: record.id,
+      name: record.name,
+      province: record.province,
+      regionCode: record.regionCode,
+      enabled: record.enabled,
+      wageSeries: record.wageSeries,
+      severanceUsage: record.severanceUsage,
+      taxUsage: record.taxUsage,
+      periods: record.periods,
+
+      pensionMin: pv.pensionMin,
+      pensionMax: pv.pensionMax,
+      pensionRate: pv.pensionRate,
+      levels: pv.levels,
+      tierMode: pv.tierMode,
+      tierValues: pv.tierValues,
+      pensionCalcBase: pv.pensionCalcBase,
+      levelHint: pv.levelHint,
+
+      periodLabel: pension ? pension.label : undefined,
+      effectiveFrom: pension ? pension.effectiveFrom : null,
+      effectiveTo: pension ? pension.effectiveTo : null,
+
+      medicalMode: mv.medicalMode,
+      medicalFixed: mv.medicalFixed,
+      medicalMin: mv.medicalMin,
+      medicalMax: mv.medicalMax,
+      medicalRate: mv.medicalRate,
+      medicalExtraMonthly: mv.medicalExtraMonthly,
+      medicalNote: mv.medicalNote,
+      medicalRef: mv.medicalRef,
+      // 该月没有可用的医保期间时，不保留任何医保投影字段，避免历史月份读到当前医保金额。
+      medicalConfidence: medical ? medical.confidence : undefined,
+      medicalEffectiveFrom: medical ? medical.effectiveFrom : null,
+
+      sourcePensionUrl: pSource.sourceUrl || '',
+      sourceMedicalUrl: medical ? (mSource.sourceUrl || '') : undefined,
+      sourceDoc: pSource.sourceDoc || mSource.sourceDoc || '',
+      publishedAt: pSource.publishedAt || mSource.publishedAt || '',
+      verifiedAt: pSource.verifiedAt || mSource.verifiedAt || '',
+      // 与旧版一致：dataRemark 只承载记录级（养老期间）说明，医保口径说明保留在 medicalPeriod.remark。
+      dataRemark: pension ? (pension.remark || '') : '',
+
+      pensionPeriod: pension || null,
+      medicalPeriod: medical || null
+    };
+
+    // 未取到的可选字段不保留键，保持与旧版扁平记录一致（例如南京无 medicalRef）。
+    Object.keys(flat).forEach(function (k) {
+      if (flat[k] === undefined) delete flat[k];
+      if (flat[k] === null && ['medicalRef', 'levelHint', 'medicalEffectiveFrom'].indexOf(k) > -1) {
+        delete flat[k];
+      }
+    });
+    return flat;
+  }
+
   function getActiveRecords(date) {
     var key = monthKey(date || new Date());
     var latestByName = {};
     var order = [];
 
     (data.records || []).forEach(function (record) {
-      if (record.enabled === false || !isActive(record, key)) return;
+      if (record.enabled === false) return;
 
-      if (!Object.prototype.hasOwnProperty.call(latestByName, record.name)) {
-        order.push(record.name);
-        latestByName[record.name] = record;
+      var pension = selectPeriod(record.periods, 'pension', key);
+      if (!pension) return;
+
+      var medical = selectPeriod(record.periods, 'medical', key);
+      var flat = flattenRecord(record, pension, medical);
+
+      if (!Object.prototype.hasOwnProperty.call(latestByName, flat.name)) {
+        order.push(flat.name);
+        latestByName[flat.name] = flat;
         return;
       }
 
-      var current = latestByName[record.name];
-      if ((record.effectiveFrom || '') >= (current.effectiveFrom || '')) {
-        latestByName[record.name] = record;
+      var current = latestByName[flat.name];
+      if ((flat.effectiveFrom || '') >= (current.effectiveFrom || '')) {
+        latestByName[flat.name] = flat;
       }
     });
 
@@ -404,6 +508,8 @@
     COMP_FIELDS: COMP_FIELDS,
     monthKey: monthKey,
     isActive: isActive,
+    selectPeriod: selectPeriod,
+    flattenRecord: flattenRecord,
     getActiveRecords: getActiveRecords,
     toLegacyCity: toLegacyCity,
     toCompensationRecord: toCompensationRecord,

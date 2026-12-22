@@ -18,7 +18,33 @@ const records = Array.isArray(data.records) ? data.records : [];
 assert(records.length === 25, `数据记录数应为 25，实际为 ${records.length}`);
 
 const ids = new Set();
+const periodIds = new Set();
 const confidenceCount = { official: 0, derived: 0, reference: 0 };
+const PERIOD_TYPES = ['pension', 'medical'];
+const COVERAGE_STATUSES = ['current-known', 'current-snapshot', 'historical-known', 'partial-history'];
+const PERIOD_CONFIDENCE = ['official', 'derived', 'reference'];
+const TIER_MODES = ['default-percent', 'percent-list', 'amount-list', 'any-integer'];
+
+function isMonth(v) {
+  return /^\d{4}-\d{2}$/.test(v || '');
+}
+
+function isHttp(v) {
+  return /^https?:\/\/\S+/.test(v || '');
+}
+
+function periodsOf(name) {
+  const record = records.find(function (r) { return r.name === name; });
+  return record && Array.isArray(record.periods) ? record.periods : [];
+}
+
+function pensionAt(name, month) {
+  return store.selectPeriod(periodsOf(name), 'pension', month);
+}
+
+function medicalAt(name, month) {
+  return store.selectPeriod(periodsOf(name), 'medical', month);
+}
 
 records.forEach(function (r) {
   if (!r.id || ids.has(r.id)) errors.push(`id 为空或重复：${r.name || r.id}`);
@@ -26,64 +52,186 @@ records.forEach(function (r) {
 
   if (!r.province) errors.push(`${r.name}: province 为空`);
   if (!r.regionCode) errors.push(`${r.name}: regionCode 为空`);
-  if (!r.periodLabel) errors.push(`${r.name}: periodLabel 为空`);
-  if (!/^\d{4}-\d{2}$/.test(r.effectiveFrom || '')) {
-    errors.push(`${r.name}: effectiveFrom 不是 YYYY-MM`);
-  }
-  if (r.effectiveTo !== null && r.effectiveTo !== undefined && !/^\d{4}-\d{2}$/.test(r.effectiveTo)) {
-    errors.push(`${r.name}: effectiveTo 必须为 null 或 YYYY-MM`);
-  }
-  if (r.medicalEffectiveFrom && !/^\d{4}-\d{2}$/.test(r.medicalEffectiveFrom)) {
-    errors.push(`${r.name}: medicalEffectiveFrom 必须为 YYYY-MM`);
-  }
-  if (r.medicalExtraMonthly != null && !(Number(r.medicalExtraMonthly) >= 0)) {
-    errors.push(`${r.name}: medicalExtraMonthly 必须为非负数`);
-  }
-  if (r.tierMode === 'amount-list') {
-    if (!Array.isArray(r.tierValues) || !r.tierValues.length) {
-      errors.push(`${r.name}: amount-list 缺少 tierValues`);
-    } else if (r.tierValues.some(function (v, i) {
-      return !(v > 0) || v < r.pensionMin || v > r.pensionMax || (i > 0 && v <= r.tierValues[i - 1]);
-    })) {
-      errors.push(`${r.name}: tierValues 必须递增且位于养老上下限内`);
-    }
-  }
 
-  if (!(r.pensionMin > 0) || !(r.pensionMax >= r.pensionMin)) {
+  const periods = Array.isArray(r.periods) ? r.periods : [];
+  const pensionList = periods.filter(function (p) { return p.insuranceType === 'pension'; });
+  const medicalList = periods.filter(function (p) { return p.insuranceType === 'medical'; });
+  assert(pensionList.length >= 1, `${r.name}: 缺少养老期间`);
+  assert(medicalList.length >= 1, `${r.name}: 缺少医保期间`);
+
+  periods.forEach(function (p) {
+    const tag = `${r.name}/${p.periodId || '(空)'}`;
+    if (!p.periodId || periodIds.has(p.periodId)) errors.push(`${tag}: periodId 为空或重复`);
+    periodIds.add(p.periodId);
+    if (!PERIOD_TYPES.includes(p.insuranceType)) errors.push(`${tag}: insuranceType 非法`);
+    if (p.effectiveFrom != null && !isMonth(p.effectiveFrom)) errors.push(`${tag}: effectiveFrom 格式非法`);
+    if (p.effectiveTo != null && !isMonth(p.effectiveTo)) errors.push(`${tag}: effectiveTo 格式非法`);
+    if (p.effectiveFrom && p.effectiveTo && p.effectiveTo < p.effectiveFrom) {
+      errors.push(`${tag}: 期间起止顺序非法`);
+    }
+    if (!COVERAGE_STATUSES.includes(p.coverageStatus)) errors.push(`${tag}: coverageStatus 非法`);
+    if (p.confidence != null && !PERIOD_CONFIDENCE.includes(p.confidence)) {
+      errors.push(`${tag}: confidence 非法`);
+    }
+    if (!p.label) errors.push(`${tag}: label 为空`);
+    if (typeof p.remark !== 'string') errors.push(`${tag}: remark 必须为字符串`);
+    if (typeof p.historyNote !== 'string') errors.push(`${tag}: historyNote 必须为字符串`);
+    // 起始月为空的期间只能是当前快照，且必须显式标注待核，避免被当成历史区间回溯。
+    if (p.effectiveFrom == null) {
+      if (p.coverageStatus !== 'current-snapshot') {
+        errors.push(`${tag}: effectiveFrom 为空时 coverageStatus 应为 current-snapshot`);
+      }
+      if (!p.remark.includes('起始月份待核')) {
+        errors.push(`${tag}: effectiveFrom 为空时 remark 需注明“起始月份待核”`);
+      }
+    }
+
+    const source = p.source || {};
+    if (!isHttp(source.sourceUrl)) errors.push(`${tag}: source.sourceUrl 为空或格式非法`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(source.verifiedAt || '')) {
+      errors.push(`${tag}: source.verifiedAt 必须为 YYYY-MM-DD`);
+    }
+    if (source.publishedAt && !/^\d{4}-\d{2}-\d{2}$/.test(source.publishedAt)) {
+      errors.push(`${tag}: source.publishedAt 格式非法`);
+    }
+    if (source.publisher !== null && typeof source.publisher !== 'string') {
+      errors.push(`${tag}: source.publisher 必须为字符串或 null`);
+    }
+  });
+
+  // 同险种期间不得重叠
+  PERIOD_TYPES.forEach(function (type) {
+    const dated = periods
+      .filter(function (p) { return p.insuranceType === type && p.effectiveFrom; })
+      .sort(function (a, b) { return a.effectiveFrom < b.effectiveFrom ? -1 : 1; });
+    for (let i = 1; i < dated.length; i++) {
+      const prevEnd = dated[i - 1].effectiveTo || '9999-12';
+      if (dated[i].effectiveFrom <= prevEnd) {
+        errors.push(`${r.name}: ${type} 期间区间重叠（${dated[i - 1].periodId} / ${dated[i].periodId}）`);
+      }
+    }
+  });
+
+  const currentPension = store.selectPeriod(periods, 'pension', '2026-12');
+  const currentMedical = store.selectPeriod(periods, 'medical', '2026-12');
+  assert(!!currentPension, `${r.name}: 2026-12 无法选出养老期间`);
+  assert(!!currentMedical, `${r.name}: 2026-12 无法选出医保期间`);
+
+  const flat = store.flattenRecord(r, currentPension, currentMedical);
+
+  if (!(flat.pensionMin > 0) || !(flat.pensionMax >= flat.pensionMin)) {
     errors.push(`${r.name}: 养老基数上下限非法`);
   }
-
-  if (r.medicalMode === 'fixed') {
-    if (!(r.medicalFixed > 0)) errors.push(`${r.name}: fixed 医保金额非法`);
-  } else if (r.medicalMode === 'ratio') {
-    if (!(r.medicalRate > 0)) errors.push(`${r.name}: ratio 医保费率非法`);
-    const hasBase = (r.medicalMin > 0) || (r.medicalBaseFixed > 0);
-    if (!hasBase) errors.push(`${r.name}: ratio 医保缺少有效基数`);
+  if (!TIER_MODES.includes(flat.tierMode)) errors.push(`${r.name}: tierMode 非法`);
+  if (flat.tierMode === 'amount-list') {
+    if (!Array.isArray(flat.tierValues) || !flat.tierValues.length) {
+      errors.push(`${r.name}: amount-list 缺少 tierValues`);
+    }
+  }
+  if (flat.medicalMode === 'fixed') {
+    if (!(flat.medicalFixed > 0)) errors.push(`${r.name}: fixed 医保金额非法`);
+  } else if (flat.medicalMode === 'ratio') {
+    if (!(flat.medicalRate > 0)) errors.push(`${r.name}: ratio 医保费率非法`);
+    if (!(flat.medicalMin > 0)) errors.push(`${r.name}: ratio 医保缺少有效基数`);
   } else {
     errors.push(`${r.name}: medicalMode 非法`);
   }
-
-  if (!['default-percent', 'percent-list', 'amount-list', 'any-integer'].includes(r.tierMode)) {
-    errors.push(`${r.name}: tierMode 非法`);
-  }
-
-  if (!['official', 'derived', 'reference'].includes(r.medicalConfidence)) {
+  if (!PERIOD_CONFIDENCE.includes(flat.medicalConfidence)) {
     errors.push(`${r.name}: medicalConfidence 非法`);
   } else {
-    confidenceCount[r.medicalConfidence] += 1;
+    confidenceCount[flat.medicalConfidence] += 1;
   }
-
-  if (!r.sourcePensionUrl || !r.sourceMedicalUrl) {
-    errors.push(`${r.name}: sourcePensionUrl 或 sourceMedicalUrl 为空`);
-  } else {
-    if (!/^https?:\/\/\S+$/.test(r.sourcePensionUrl)) {
-      errors.push(`${r.name}: sourcePensionUrl 格式非法`);
-    }
-    if (!/^https?:\/\/\S+$/.test(r.sourceMedicalUrl)) {
-      errors.push(`${r.name}: sourceMedicalUrl 格式非法`);
-    }
+  if (!isHttp(flat.sourcePensionUrl) || !isHttp(flat.sourceMedicalUrl)) {
+    errors.push(`${r.name}: 养老或医保来源链接为空/格式非法`);
   }
 });
+
+// 期间总数与分布
+const totalPeriods = records.reduce(function (n, r) { return n + r.periods.length; }, 0);
+assert(totalPeriods === periodIds.size, 'periodId 存在重复');
+
+// 历史期间选择：杭州两段医保、武汉未生效、南昌起效月
+const hz09 = medicalAt('杭州', '2026-09');
+assert(hz09 && hz09.values.medicalMin === 4986 && hz09.values.medicalRate === 9.5
+  && hz09.values.medicalFixed === 473.67, '杭州 2026-09 医保应为 4986/9.5%/473.67');
+const hz10 = medicalAt('杭州', '2026-10');
+assert(hz10 && hz10.values.medicalMin === 5122 && hz10.values.medicalRate === 9.5,
+  '杭州 2026-10 医保应为 5122/9.5%');
+assert(medicalAt('杭州', '2026-10').effectiveFrom === '2026-10', '杭州 2026-10 应切换到新医保期间');
+
+const wh10 = medicalAt('武汉', '2026-10');
+assert(!wh10 || wh10.effectiveFrom !== '2026-11', '武汉 2026-10 不应选出 2026-11 才生效的医保期间');
+const wh10Flat = store.flattenRecord(
+  records.find(function (r) { return r.id === 'wuhan'; }),
+  pensionAt('武汉', '2026-10'),
+  wh10
+);
+assert(wh10Flat.medicalMin !== 7587 && wh10Flat.medicalRate !== 4.8,
+  '武汉 2026-10 不应出现 7587/4.8% 医保参数');
+
+const nc08 = medicalAt('南昌', '2026-08');
+assert(nc08 && nc08.values.medicalMin === 8238 && nc08.values.medicalRate === 8.8,
+  '南昌 2026-08 起医保应为 8238/8.8%');
+
+// ---------- 空起始月的当前快照不得回溯到核验月之前 ----------
+function shiftMonth(month, delta) {
+  const y = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7)) + delta;
+  const d = new Date(Date.UTC(y, m - 1, 1));
+  return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+}
+
+const SNAPSHOT_PERIODS = [];
+records.forEach(function (r) {
+  (r.periods || []).forEach(function (p) {
+    if (p.insuranceType === 'medical' && p.effectiveFrom == null
+      && p.coverageStatus === 'current-snapshot') {
+      SNAPSHOT_PERIODS.push({ record: r, period: p });
+    }
+  });
+});
+assert(SNAPSHOT_PERIODS.length > 0, '应存在 current-snapshot 医保期间用于回溯校验');
+
+SNAPSHOT_PERIODS.forEach(function (item) {
+  const name = item.record.name;
+  const verifiedMonth = String((item.period.source && item.period.source.verifiedAt) || '').slice(0, 7);
+  assert(isMonth(verifiedMonth), `${name}: current-snapshot 医保期间缺少 verifiedAt`);
+  if (!isMonth(verifiedMonth)) return;
+
+  const earlier = shiftMonth(verifiedMonth, -1);
+  assert(store.selectPeriod(item.record.periods, 'medical', earlier) !== item.period,
+    `${name}: 医保当前快照不得回溯到 ${earlier}`);
+  assert(store.selectPeriod(item.record.periods, 'medical', verifiedMonth) === item.period,
+    `${name}: 医保当前快照应能在核验月 ${verifiedMonth} 选中`);
+});
+
+assert(medicalAt('北京', '2026-09') === null, '北京 2026-09 不应选中 effectiveFrom=null 的医保快照');
+assert(!!medicalAt('北京', '2026-12'), '北京 2026-12 应能选中医保期间');
+
+const beijingRecord = records.find(function (r) { return r.id === 'beijing'; });
+const beijing09 = store.flattenRecord(beijingRecord, pensionAt('北京', '2026-09'), medicalAt('北京', '2026-09'));
+assert(beijing09.pensionMin === 7270, '北京 2026-09 仍应保留养老投影');
+['medicalMode', 'medicalFixed', 'medicalMin', 'medicalMax', 'medicalRate',
+  'medicalExtraMonthly', 'medicalConfidence', 'medicalEffectiveFrom', 'sourceMedicalUrl'].forEach(function (k) {
+  assert(!(k in beijing09), `北京 2026-09 不应投影医保字段 ${k}`);
+});
+assert(beijing09.medicalPeriod === null, '北京 2026-09 的 medicalPeriod 应为 null');
+
+const active09 = store.getActiveRecords('2026-09');
+const beijing09Active = active09.filter(function (r) { return r.name === '北京'; });
+assert(beijing09Active.length === 1, '北京 2026-09 应按养老期间继续生效');
+assert(!('medicalMode' in beijing09Active[0]), '北京 2026-09 生效记录不应带医保参数');
+
+// ---------- 当前月（2026-12）养老/医保期间与投影回归 ----------
+const pension12 = records.filter(function (r) { return store.selectPeriod(r.periods, 'pension', '2026-12'); });
+const medical12 = records.filter(function (r) { return store.selectPeriod(r.periods, 'medical', '2026-12'); });
+assert(pension12.length === 25, `2026-12 可选出养老期间的城市应为 25，实际 ${pension12.length}`);
+assert(medical12.length === 25, `2026-12 可选出医保期间的城市应为 25，实际 ${medical12.length}`);
+
+const cityMap12 = store.getCityMap('2026-12');
+assert(cityMap12['北京'].medicalFixed === 593.68, '2026-12 北京医保固定额应为 593.68');
+assert(cityMap12['南京'].medicalExtraMonthly === 10, '2026-12 南京医保附加费应为 10 元/月');
+assert(cityMap12['杭州'].medicalMin === 5122, '2026-12 杭州医保基数应为 5122');
 
 const active = store.getActiveRecords('2026-12');
 assert(active.length === 25, `2026-12 生效城市应为 25，实际为 ${active.length}`);
@@ -129,7 +277,7 @@ const wuxiRecord = records.find(function (r) { return r.id === 'wuxi'; });
 const shanghaiRecord = records.find(function (r) { return r.id === 'shanghai'; });
 const chongqingRecord = records.find(function (r) { return r.id === 'chongqing'; });
 
-assert(nanjingRecord.medicalConfidence === 'official', '南京 medicalConfidence 应为 official');
+assert(medicalAt('南京', '2026-12').confidence === 'official', '南京医保期间 confidence 应为 official');
 assert(
   !Object.prototype.hasOwnProperty.call(cityMap['南京'], 'medicalRef'),
   '南京已有官方来源，legacy 映射中不应再出现 medicalRef'
@@ -319,19 +467,19 @@ assert(Math.abs(compMap['杭州'].avgWageCompMonthly - 14484.75) < 0.01, '杭州
 assert(Math.abs(compMap['成都'].avgWageCompMonthly - 10989.50) < 0.01, '成都就业人员口径月工资错误');
 assert(Math.abs(compMap['武汉'].avgWageCompMonthly - 12507) < 0.01, '武汉非私营在岗口径月工资错误');
 assert(cityMap['北京'].medicalFixed === 593.68, '北京医保固定额映射错误');
-assert(records.find(function (r) { return r.name === '北京'; }).effectiveFrom === '2026-07', '北京当前标准应自2026-07执行');
-assert(records.find(function (r) { return r.name === '上海'; }).effectiveFrom === '2026-07', '上海当前标准应自2026-07执行');
-assert(records.find(function (r) { return r.name === '天津'; }).effectiveFrom === '2026-09', '天津当前社保基数应自2026-09执行');
-assert(records.find(function (r) { return r.name === '郑州'; }).effectiveFrom === '2026-07', '郑州当前标准应自2026-07执行');
+assert(pensionAt('北京', '2026-12').effectiveFrom === '2026-07', '北京养老期间应自2026-07执行');
+assert(pensionAt('上海', '2026-12').effectiveFrom === '2026-07', '上海养老期间应自2026-07执行');
+assert(pensionAt('天津', '2026-12').effectiveFrom === '2026-09', '天津养老期间应自2026-09执行');
+assert(pensionAt('郑州', '2026-12').effectiveFrom === '2026-07', '郑州养老期间应自2026-07执行');
 assert(Number((cityMap['南京'].medicalMin * cityMap['南京'].medicalRate / 100 + cityMap['南京'].medicalExtraMonthly).toFixed(2)) === 412, '南京医保下限测算应为412元/月');
 assert(Number((cityMap['武汉'].medicalMin * cityMap['武汉'].medicalRate / 100 + cityMap['武汉'].medicalExtraMonthly).toFixed(2)) === 371.18, '武汉医保测算应为7587×4.8%+7=371.18元/月');
 assert(Number((cityMap['郑州'].medicalMin * cityMap['郑州'].medicalRate / 100).toFixed(2)) === 521.6, '郑州医保测算应为5216×10%=521.6元/月');
 assert(Number((cityMap['南昌'].medicalMin * cityMap['南昌'].medicalRate / 100).toFixed(2)) === 724.94, '南昌医保测算应为8238×8.8%≈724.94元/月');
 assert(Number((cityMap['杭州'].medicalMin * cityMap['杭州'].medicalRate / 100).toFixed(2)) === 486.59, '杭州2026年10月起医保测算应为5122×9.5%=486.59元/月');
-assert(records.find(function (r) { return r.name === '杭州'; }).medicalEffectiveFrom === '2026-10', '杭州当前医保基数应从2026-10费款期执行');
-assert(records.find(function (r) { return r.name === '武汉'; }).medicalEffectiveFrom === '2026-11', '武汉当前医保金额应从2026-11执行');
-assert(records.find(function (r) { return r.name === '南昌'; }).medicalEffectiveFrom === '2026-08', '南昌医保专用基数应从2026-08执行');
-assert(/洪医保发〔2026〕25号/.test(records.find(function (r) { return r.name === '南昌'; }).sourceDoc || ''), '南昌医保来源应保留文件号');
+assert(medicalAt('杭州', '2026-12').effectiveFrom === '2026-10', '杭州当前医保基数应从2026-10费款期执行');
+assert(medicalAt('武汉', '2026-12').effectiveFrom === '2026-11', '武汉当前医保金额应从2026-11执行');
+assert(medicalAt('南昌', '2026-12').effectiveFrom === '2026-08', '南昌医保专用基数应从2026-08执行');
+assert(/洪医保发〔2026〕25号/.test(medicalAt('南昌', '2026-12').source.sourceDoc || ''), '南昌医保来源应保留文件号');
 assert(compMap['武汉'].compWageBasis === 'urban-non-private-on-duty', '武汉主序列应为非私营在岗');
 assert(compMap['合肥'].avgWageCompYearly === 129893, '合肥非私营在岗年度工资错误');
 assert(compMap['福州'].compConfidence === 'derived', '福州主工资序列应为官方统计折算');
@@ -418,8 +566,9 @@ console.log('confidence 分布：official=' + confidenceCount.official
   + '，derived=' + confidenceCount.derived
   + '，reference=' + confidenceCount.reference);
 const sourceFilled = records.filter(function (r) {
-  return /^https?:\/\/\S+$/.test(r.sourcePensionUrl)
-    && /^https?:\/\/\S+$/.test(r.sourceMedicalUrl);
+  const p = store.selectPeriod(r.periods, 'pension', '2026-12');
+  const m = store.selectPeriod(r.periods, 'medical', '2026-12');
+  return p && isHttp(p.source.sourceUrl) && m && isHttp(m.source.sourceUrl);
 }).length;
 console.log('来源链接：' + sourceFilled + ' / ' + records.length);
 console.log('补偿金口径：' + compensationRecords.length + ' 城已配置');

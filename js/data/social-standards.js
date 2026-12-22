@@ -1,7 +1,7 @@
 /*!
  * 灵活就业社保 + 工资口径参数数据层
  * 说明：本文件为纯数据表，无外部依赖，不包含任何计算逻辑。
- * 工资口径自 schema 1.2 起统一存放于 wageSeries，并由 social-standards-store.js 投影为旧字段。
+ * schema 1.3 起，养老与医保参数按 periods（险种 + 期间）存储，由 social-standards-store.js 投影为旧扁平字段。
  * 浏览器：window.FinanceTools.SOCIAL_DATA
  * Node：module.exports
  */
@@ -18,14 +18,29 @@
 
   return {
   "meta": {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "updatedAt": "2026-12-21",
     "description": "灵活就业社保参数表；按地区+生效期间版本化；更新时新增期间记录，不覆盖历史。",
     "fieldNotes": {
-      "effectiveFrom": "YYYY-MM，生效月份；effectiveTo 为 null 表示当前仍有效",
-      "medicalConfidence": "official=官方文件；derived=按官方费率规则推导；reference=沿用政策或待补原文的参考值",
-      "medicalRef": "仅用于兼容现有页面渲染的“参考值”后缀，必须与迁移前 HTML 中的布尔值完全一致，不得根据 confidence 自动改写",
-      "tierMode": "default-percent | percent-list | amount-list | any-integer",
+      "periods": "权威原始位置：社保与医保参数按“险种 + 期间”存于 periods[]，养老与医保险种的调整月份可以不同。城市记录顶层只保留身份字段与工资域字段。",
+      "insuranceType": "pension=养老保险；medical=医疗保险。",
+      "effectiveFrom": "期间字段：YYYY-MM，该险种本期标准的执行起始月；起始月未核实且为当前快照时允许 null。城市记录顶层的 effectiveFrom 是养老期间投影字段，非顶层原始数据。",
+      "effectiveTo": "期间字段：YYYY-MM 或 null，null 表示当前仍有效。城市记录顶层的 effectiveTo 同为养老期间投影字段。",
+      "periodLabel": "养老期间投影字段，取自养老 period.label；权威值在 periods[].label。",
+      "coverageStatus": "current-known=当前期间且起始月明确；current-snapshot=当前快照但起始月待核（不得早于 source.verifiedAt 月份回溯）；historical-known=已完整核实的历史期间；partial-history=历史标准仅部分记录。",
+      "values": "期间参数原始位置：periods[].values。养老期间使用 pension*、levels、tierMode、tierValues、levelHint；医保期间使用 medical*。",
+      "source": "期间来源原始位置：periods[].source，含 sourceUrl、sourceDoc（文号）、publishedAt、verifiedAt、publisher。",
+      "historyNote": "已知但尚未结构化为独立期间的历史标准说明；没有则为空字符串。",
+      "medicalConfidence": "医保期间投影字段，取自医保 period.confidence；official=官方文件；derived=按官方费率规则推导；reference=沿用政策或待补原文的参考值。该月无医保期间时不输出。",
+      "medicalRef": "医保期间投影兼容字段：仅用于页面“参考值”后缀，必须与迁移前 HTML 中的布尔值完全一致，不得依据 confidence 自动改写。",
+      "medicalMin": "医保期间投影字段，取自医保 period.values.medicalMin；该月无医保期间时不输出。",
+      "medicalMax": "医保期间投影字段，取自医保 period.values.medicalMax；该月无医保期间时不输出。",
+      "medicalRate": "医保期间投影字段，取自医保 period.values.medicalRate（百分数）；该月无医保期间时不输出。",
+      "medicalFixed": "医保期间投影字段，取自医保 period.values.medicalFixed（固定缴费额，元/月）；该月无医保期间时不输出。",
+      "medicalMode": "医保期间投影字段，取自医保 period.values.medicalMode：fixed=固定金额，ratio=按基数×费率；该月无医保期间时不输出。",
+      "medicalNote": "医保期间投影字段/兼容字段，取自医保 period.values.medicalNote，供页面标准卡展示；该月无医保期间时不输出。",
+      "medicalEffectiveFrom": "医保期间投影字段，取自医保 period.effectiveFrom；它表示医保自身执行月，不得用养老 effectiveFrom 推导。该月无医保期间时不输出。",
+      "tierMode": "养老期间字段：default-percent | percent-list | amount-list | any-integer。",
       "avgWageCompYearly": "补偿金口径年度工资；与社保缴费基数使用的全口径社平工资分开维护",
       "compWageYear": "补偿金引用的工资年度，通常为劳动合同解除或终止时的上一完整年度",
       "compWageBasis": "工资口径：urban-non-private-on-duty=城镇非私营在岗职工；urban-non-private-employed=城镇非私营就业人员；urban-unit-on-duty=城镇单位在岗职工；all-employees-monthly-official=官方公布全市职工月值；full-caliber-employment=全口径就业人员；on-duty-monthly-official=官方直接公布月值",
@@ -36,32 +51,26 @@
       "compUsageEvidenceUrl": "可选：明确经济补偿用途的官方答复或文件链接；与工资数值来源分开",
       "compVerifiedAt": "本次人工核验日期 YYYY-MM-DD",
       "compRemark": "口径差异、折算方式或使用限制说明",
-      "medicalEffectiveFrom": "可选：医保当前规则的执行月份；与记录级养老 effectiveFrom 分开",
-      "medicalExtraMonthly": "可选：医保按比例计算后仍需另加的固定费用（元/月）",
+      "medicalExtraMonthly": "医保期间投影字段/兼容字段，取自医保 period.values.medicalExtraMonthly：按比例计算后仍需另加的固定费用（元/月）；该月无医保期间时不输出。",
       "avgWageFullUsage": "可选：medical-only 表示该全口径工资仅供医保用途，不得当作养老全口径工资",
       "wageSeries": "工资序列数组；每条序列含 seriesId、wageGroup（statistics/hr-tax/medical-insurance）、basis、yearly、monthly、monthlyPrecise、monthlySourceType、usableFor、source 与 remark。seriesId 全库唯一。",
       "severanceUsage": "经济补偿用途判断：status=official-evidence/common-reference/needs-confirmation/not-applicable；adoptedSeriesId 指向默认采用的 wageSeries；evidenceUrl 仅在有明确补偿用途官方依据时填写。",
-      "taxUsage": "离职补偿金个税免税用途判断：status=official-tax-standard/common-reference/needs-confirmation；exemptionMultiple 为免税倍数，exemptionAmount 仅在税务机关已公布具体额度时填写。"
+      "taxUsage": "离职补偿金个税免税用途判断：status=official-tax-standard/common-reference/needs-confirmation；exemptionMultiple 为免税倍数，exemptionAmount 仅在税务机关已公布具体额度时填写。",
+      "sourcePensionUrl": "兼容投影字段：store 从养老 period.source.sourceUrl 生成，权威值在 periods[].source.sourceUrl。",
+      "sourceMedicalUrl": "兼容投影字段：store 从医保 period.source.sourceUrl 生成，权威值在 periods[].source.sourceUrl；该月无医保期间时不输出。",
+      "sourceDoc": "兼容投影字段：优先养老 period.source.sourceDoc，其次医保；不存在文号时为空字符串。权威值在 periods[].source.sourceDoc。",
+      "publishedAt": "兼容投影字段：优先养老 period.source.publishedAt，其次医保；无发布日期时为空字符串。权威值在 periods[].source.publishedAt。",
+      "verifiedAt": "兼容投影字段：优先养老 period.source.verifiedAt，其次医保。权威值在 periods[].source.verifiedAt。",
+      "dataRemark": "兼容投影字段：取养老 period.remark；医保口径说明保留在医保 period.remark 与 medicalNote 中。"
     }
   },
   "records": [
     {
-      "name": "北京",
-      "pensionMin": 7270,
-      "pensionMax": 36348,
-      "pensionRate": 20,
-      "medicalMode": "fixed",
-      "medicalFixed": 593.68,
-      "medicalMin": 0,
-      "medicalMax": 0,
-      "medicalRate": 0,
       "id": "beijing",
+      "name": "北京",
       "province": "北京市",
       "regionCode": "110000",
       "enabled": true,
-      "periodLabel": "2026年度（2026年7月起执行）",
-      "effectiveFrom": "2026-07",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "beijing-2025-urban-non-private-on-duty",
@@ -105,34 +114,67 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://rsj.beijing.gov.cn/xxgk/2024zcwj/202608/t20260821_4831461.html",
-      "sourceMedicalUrl": "https://ybj.beijing.gov.cn/zwgk/2024zcwj/202608/t20260824_4834004.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "2026年7月起执行当前标准；2026年1—6月沿用2025年度标准7162—35811元，医保584.92元/月，历史记录尚未纳入期间化计算。"
+      "periods": [
+        {
+          "periodId": "beijing-pension-2026-07",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-07",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（2026年7月起执行）",
+          "values": {
+            "pensionMin": 7270,
+            "pensionMax": 36348,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://rsj.beijing.gov.cn/xxgk/2024zcwj/202608/t20260821_4831461.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "2026年7月起执行当前标准；2026年1—6月沿用2025年度标准7162—35811元，医保584.92元/月，历史记录尚未纳入期间化计算。",
+          "historyNote": "2026年1—6月沿用2025年度养老基数7162—35811元；期间与数值明确但缺少该期间的逐项来源，暂不结构化为独立期间。"
+        },
+        {
+          "periodId": "beijing-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "fixed",
+            "medicalFixed": 593.68,
+            "medicalMin": 0,
+            "medicalMax": 0,
+            "medicalRate": 0,
+            "medicalExtraMonthly": null
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://ybj.beijing.gov.cn/zwgk/2024zcwj/202608/t20260824_4834004.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": "2026年1—6月医保固定额584.92元/月；执行月份与官方原文未单独核实，暂不结构化为独立期间。"
+        }
+      ]
     },
     {
-      "name": "上海",
-      "pensionMin": 7546,
-      "pensionMax": 37731,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalMin": 7546,
-      "medicalMax": 37731,
-      "medicalRate": 10,
       "id": "shanghai",
+      "name": "上海",
       "province": "上海市",
       "regionCode": "310000",
       "enabled": true,
-      "periodLabel": "2026年度（2026年7月起执行）",
-      "effectiveFrom": "2026-07",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "shanghai-2025-full-caliber-employment",
@@ -176,35 +218,66 @@
         "note": "现有来源未明确主管税务机关采用的“当地上年职工平均工资”口径（全口径城镇单位就业人员平均工资），本序列仅作个税免税测算参考。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://rsj.sh.gov.cn/tgsgg_17341/20260818/t0035_1443203.html",
-      "sourceMedicalUrl": "https://ybj.sh.gov.cn/gfxwj/20260313/921e047144694b61b6df8ca0c5ef2cfc.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "2026年7月起执行当前标准；2026年1—6月沿用2025年度标准7460—37302元，全口径月平均工资12434元，历史记录尚未纳入期间化计算。"
+      "periods": [
+        {
+          "periodId": "shanghai-pension-2026-07",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-07",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（2026年7月起执行）",
+          "values": {
+            "pensionMin": 7546,
+            "pensionMax": 37731,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://rsj.sh.gov.cn/tgsgg_17341/20260818/t0035_1443203.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "2026年7月起执行当前标准；2026年1—6月沿用2025年度标准7460—37302元，全口径月平均工资12434元，历史记录尚未纳入期间化计算。",
+          "historyNote": "2026年1—6月沿用2025年度养老基数7460—37302元、全口径月平均工资12434元；缺少该期间逐项来源，暂不结构化为独立期间。"
+        },
+        {
+          "periodId": "shanghai-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 7546,
+            "medicalMax": 37731,
+            "medicalRate": 10,
+            "medicalExtraMonthly": null
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://ybj.sh.gov.cn/gfxwj/20260313/921e047144694b61b6df8ca0c5ef2cfc.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "广州",
-      "pensionMin": 5521,
-      "pensionMax": 27603,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalMin": 6234,
-      "medicalMax": 31170,
-      "medicalRate": 8,
-      "medicalNote": "以个人申报工资收入为缴费基数；长期护理保险按当地规定执行",
       "id": "guangzhou",
+      "name": "广州",
       "province": "广东省",
       "regionCode": "440100",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-07",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "guangzhou-2025-urban-non-private-on-duty",
@@ -248,34 +321,67 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://hrss.gd.gov.cn/zwgk/xxgkml/bmwj/qtwj/shbz/content/mpost_4956863.html",
-      "sourceMedicalUrl": "https://www.gz.gov.cn/zwfw/zxfw/sbfw/content/post_11143302.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "广东养老下限2026年1-6月为5510元，2026年7月起为5521元；本记录为当前执行口径，2026上半年历史期间与当时上限待补录。"
+      "periods": [
+        {
+          "periodId": "guangzhou-pension-2026-07",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-07",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 5521,
+            "pensionMax": 27603,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://hrss.gd.gov.cn/zwgk/xxgkml/bmwj/qtwj/shbz/content/mpost_4956863.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "广东养老下限2026年1-6月为5510元，2026年7月起为5521元；本记录为当前执行口径，2026上半年历史期间与当时上限待补录。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "guangzhou-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 6234,
+            "medicalMax": 31170,
+            "medicalRate": 8,
+            "medicalExtraMonthly": null,
+            "medicalNote": "以个人申报工资收入为缴费基数；长期护理保险按当地规定执行"
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://www.gz.gov.cn/zwfw/zxfw/sbfw/content/post_11143302.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "以个人申报工资收入为缴费基数；长期护理保险按当地规定执行；医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "深圳",
-      "pensionMin": 5521,
-      "pensionMax": 27603,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalMin": 6727,
-      "medicalMax": 33633,
-      "medicalRate": 8,
       "id": "shenzhen",
+      "name": "深圳",
       "province": "广东省",
       "regionCode": "440300",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-07",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "shenzhen-2025-on-duty-monthly-official",
@@ -319,36 +425,66 @@
         "note": "深圳市税务局依据2025年城镇非私营单位在岗职工年平均工资193881元，公布解除劳动关系一次性补偿收入个税免税标准581643元（193881×3），自2026年7月1日税款所属期起执行；网页发布日期2026-09-01，通告落款2026-07-31。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://hrss.gd.gov.cn/zwgk/xxgkml/bmwj/qtwj/shbz/content/mpost_4956863.html",
-      "sourceMedicalUrl": "https://hsa.sz.gov.cn/gkmlpt/content/12/12567/post_12567884.html?jump=true",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "广东养老下限2026年1-6月为5510元，2026年7月起为5521元；本记录为当前执行口径，2026上半年历史期间与当时上限待补录。"
+      "periods": [
+        {
+          "periodId": "shenzhen-pension-2026-07",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-07",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 5521,
+            "pensionMax": 27603,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://hrss.gd.gov.cn/zwgk/xxgkml/bmwj/qtwj/shbz/content/mpost_4956863.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "广东养老下限2026年1-6月为5510元，2026年7月起为5521元；本记录为当前执行口径，2026上半年历史期间与当时上限待补录。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "shenzhen-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 6727,
+            "medicalMax": 33633,
+            "medicalRate": 8,
+            "medicalExtraMonthly": null
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://hsa.sz.gov.cn/gkmlpt/content/12/12567/post_12567884.html?jump=true",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "杭州",
-      "pensionMin": 5122,
-      "pensionMax": 25611,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalFixed": null,
-      "medicalMin": 5122,
-      "medicalMax": 25611,
-      "medicalRate": 9.5,
-      "medicalNote": "灵活就业人员按省平工资60%—300%核定基数、9.5%缴纳职工医保（含生育）；当前默认下限5122元。2026年1—9月为4986元、473.67元/月，2026年10月费款所属期起按新基数调整",
       "id": "hangzhou",
+      "name": "杭州",
       "province": "浙江省",
       "regionCode": "330100",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "hangzhou-2025-urban-non-private-on-duty",
@@ -392,46 +528,95 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalEffectiveFrom": "2026-10",
-      "medicalConfidence": "derived",
-      "sourcePensionUrl": "https://rlsbt.zj.gov.cn/col/col1229101513/art/2026/art_e8b496ab59834390884b8d375cff1651.html",
-      "sourceMedicalUrl": "https://rlsbt.zj.gov.cn/col/col1229506773/art/2026/art_2b4555c11a034b9e874038cbff2f84fb.html",
-      "sourceDoc": "浙人社发〔2026〕52号；杭州市医保局、税务局2026年度医保数据通告",
-      "publishedAt": "2026-10-08",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "浙江省五部门2026年10月8日公布2025年度加权平均工资8537元/月、社保缴费基数下限5122元、上限25611元；杭州医保办法规定灵活就业人员按省平工资60%为基数、9.5%缴费。杭州医保局2025年12月通告明确2026年1—9月（按2023年加权工资）为4986元、473.67元/月。台州、湖州医保局明确新医保基数自2026年10月费款所属期执行且不补1—9月差额；杭州本级同期医保调整通告尚未检索到，因此10月起5122×9.5%=486.59元标记为derived，杭州本地是否同样不补差需以杭州医保/税务通知为准。"
+      "periods": [
+        {
+          "periodId": "hangzhou-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 5122,
+            "pensionMax": 25611,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://rlsbt.zj.gov.cn/col/col1229101513/art/2026/art_e8b496ab59834390884b8d375cff1651.html",
+            "sourceDoc": "浙人社发〔2026〕52号；杭州市医保局、税务局2026年度医保数据通告",
+            "publishedAt": "2026-10-08",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "浙江省五部门2026年10月8日公布2025年度加权平均工资8537元/月、社保缴费基数下限5122元、上限25611元；杭州医保办法规定灵活就业人员按省平工资60%为基数、9.5%缴费。杭州医保局2025年12月通告明确2026年1—9月（按2023年加权工资）为4986元、473.67元/月。台州、湖州医保局明确新医保基数自2026年10月费款所属期执行且不补1—9月差额；杭州本级同期医保调整通告尚未检索到，因此10月起5122×9.5%=486.59元标记为derived，杭州本地是否同样不补差需以杭州医保/税务通知为准。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "hangzhou-medical-2026-01",
+          "insuranceType": "medical",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": "2026-09",
+          "coverageStatus": "historical-known",
+          "label": "2026年1—9月医保基数（2023年加权工资口径）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalFixed": 473.67,
+            "medicalMin": 4986,
+            "medicalMax": 4986,
+            "medicalRate": 9.5,
+            "medicalExtraMonthly": null,
+            "medicalNote": "灵活就业人员按2023年加权工资核定基数4986元、9.5%缴纳职工医保（含生育），月缴473.67元。"
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://rlsbt.zj.gov.cn/col/col1229506773/art/2026/art_2b4555c11a034b9e874038cbff2f84fb.html",
+            "sourceDoc": "杭州市医保局、税务局2026年度医保数据通告",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "杭州医保局2025年12月通告：2026年1—9月按2023年加权工资核定为4986元、9.5%费率，月缴473.67元，含生育保险。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "hangzhou-medical-2026-10",
+          "insuranceType": "medical",
+          "effectiveFrom": "2026-10",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年10月费款所属期起医保基数",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalFixed": null,
+            "medicalMin": 5122,
+            "medicalMax": 25611,
+            "medicalRate": 9.5,
+            "medicalExtraMonthly": null,
+            "medicalNote": "灵活就业人员按省平工资60%—300%核定基数、9.5%缴纳职工医保（含生育）；当前默认下限5122元。2026年1—9月为4986元、473.67元/月，2026年10月费款所属期起按新基数调整"
+          },
+          "confidence": "derived",
+          "source": {
+            "sourceUrl": "https://rlsbt.zj.gov.cn/col/col1229506773/art/2026/art_2b4555c11a034b9e874038cbff2f84fb.html",
+            "sourceDoc": "浙人社发〔2026〕52号",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "浙江省五部门2026-10-08公布2025年度加权平均工资8537元/月、社保缴费基数下限5122元；杭州医保办法规定灵活就业人员按省平工资60%为基数、9.5%缴费。台州、湖州医保局明确新医保基数自2026年10月费款所属期执行且不补1—9月差额；杭州本级同期医保调整通告尚未检索到，故5122×9.5%=486.59元标记为derived，是否补差以杭州医保/税务通知为准。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "成都",
-      "pensionMin": 4699,
-      "pensionMax": 23493,
-      "pensionRate": 20,
-      "medicalMode": "fixed",
-      "medicalFixed": 595.18,
-      "medicalMin": 0,
-      "medicalMax": 0,
-      "medicalRate": 0,
-      "medicalNote": "统账结合（不含生育）口径；含生育为 645.30 元/月，单建统筹为 313.24 元/月",
-      "levels": [
-        60,
-        80,
-        100,
-        150,
-        200,
-        250,
-        300
-      ],
       "id": "chengdu",
+      "name": "成都",
       "province": "四川省",
       "regionCode": "510100",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "chengdu-2025-urban-non-private-employed",
@@ -475,45 +660,85 @@
         "note": "现有来源未明确主管税务机关采用的“当地上年职工平均工资”口径（城镇非私营单位就业人员平均工资），本序列仅作个税免税测算参考。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "percent-list",
-      "tierValues": [
-        60,
-        80,
-        100,
-        150,
-        200,
-        250,
-        300
-      ],
-      "medicalExtraMonthly": null,
-      "medicalEffectiveFrom": "2026-10",
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://rst.sc.gov.cn/rst/gsgg/2026/9/7/8b8edb37d4cd43ed995a0055f46b7705.shtml",
-      "sourceMedicalUrl": "https://cdyb.chengdu.gov.cn/gkml/uploadfiles/1607625235320909861/1550450254195720192%E6%88%90%E5%8C%BB%E4%BF%9D%E5%8A%9E%E3%80%942026%E3%80%9514%E5%8F%B7%EF%BC%883%E9%83%A8%E9%97%A8%EF%BC%89%E5%85%B3%E4%BA%8E2026%E5%B9%B4%E5%BA%A6%E8%81%8C%E5%B7%A5%E5%8C%BB%E7%96%97%E4%BF%9D%E9%99%A9%E7%BC%B4%E8%B4%B9%E6%9C%89%E5%85%B3%E9%97%AE%E9%A2%98%E7%9A%84%E9%80%9A%E7%9F%A5.pdf",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": ""
+      "periods": [
+        {
+          "periodId": "chengdu-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 4699,
+            "pensionMax": 23493,
+            "pensionRate": 20,
+            "levels": [
+              60,
+              80,
+              100,
+              150,
+              200,
+              250,
+              300
+            ],
+            "tierMode": "percent-list",
+            "tierValues": [
+              60,
+              80,
+              100,
+              150,
+              200,
+              250,
+              300
+            ],
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://rst.sc.gov.cn/rst/gsgg/2026/9/7/8b8edb37d4cd43ed995a0055f46b7705.shtml",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "",
+          "historyNote": ""
+        },
+        {
+          "periodId": "chengdu-medical-2026-10",
+          "insuranceType": "medical",
+          "effectiveFrom": "2026-10",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "医保当前执行口径（2026-10起）",
+          "values": {
+            "medicalMode": "fixed",
+            "medicalFixed": 595.18,
+            "medicalMin": 0,
+            "medicalMax": 0,
+            "medicalRate": 0,
+            "medicalExtraMonthly": null,
+            "medicalNote": "统账结合（不含生育）口径；含生育为 645.30 元/月，单建统筹为 313.24 元/月"
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://cdyb.chengdu.gov.cn/gkml/uploadfiles/1607625235320909861/1550450254195720192%E6%88%90%E5%8C%BB%E4%BF%9D%E5%8A%9E%E3%80%942026%E3%80%9514%E5%8F%B7%EF%BC%883%E9%83%A8%E9%97%A8%EF%BC%89%E5%85%B3%E4%BA%8E2026%E5%B9%B4%E5%BA%A6%E8%81%8C%E5%B7%A5%E5%8C%BB%E7%96%97%E4%BF%9D%E9%99%A9%E7%BC%B4%E8%B4%B9%E6%9C%89%E5%85%B3%E9%97%AE%E9%A2%98%E7%9A%84%E9%80%9A%E7%9F%A5.pdf",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "统账结合（不含生育）口径；含生育为 645.30 元/月，单建统筹为 313.24 元/月",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "重庆",
-      "pensionMin": 4553,
-      "pensionMax": 22765,
-      "pensionRate": 20,
-      "medicalMode": "fixed",
-      "medicalFixed": 569.25,
-      "medicalMin": 0,
-      "medicalMax": 0,
-      "medicalRate": 0,
-      "medicalNote": "二档口径；一档为 258.75 元/月，长期护理保险另计",
       "id": "chongqing",
+      "name": "重庆",
       "province": "重庆市",
       "regionCode": "500000",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "chongqing-2025-urban-non-private-on-duty",
@@ -581,36 +806,68 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "http://chongqing.chinatax.gov.cn/cqtax/xxgk/tzgg/202609/t20260920_386257.html",
-      "sourceMedicalUrl": "https://ylbzj.cq.gov.cn/zwgk_535/zfxxgkml/zcwj_291934/gfxwj/202512/t20251218_15255273.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": ""
+      "periods": [
+        {
+          "periodId": "chongqing-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 4553,
+            "pensionMax": 22765,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "http://chongqing.chinatax.gov.cn/cqtax/xxgk/tzgg/202609/t20260920_386257.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "",
+          "historyNote": ""
+        },
+        {
+          "periodId": "chongqing-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "fixed",
+            "medicalFixed": 569.25,
+            "medicalMin": 0,
+            "medicalMax": 0,
+            "medicalRate": 0,
+            "medicalExtraMonthly": null,
+            "medicalNote": "二档口径；一档为 258.75 元/月，长期护理保险另计"
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://ylbzj.cq.gov.cn/zwgk_535/zfxxgkml/zcwj_291934/gfxwj/202512/t20251218_15255273.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "二档口径；一档为 258.75 元/月，长期护理保险另计；医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "武汉",
-      "pensionMin": 4552,
-      "pensionMax": 22761,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalFixed": null,
-      "medicalMin": 7587,
-      "medicalMax": 7587,
-      "medicalRate": 4.8,
-      "medicalNote": "灵活就业职工医保按全省缴费基数月标准7587元×4.8%计算，另加大额医疗保险费7元/月；当前金额来自武汉市医保局向媒体公布的执行口径，医保局网页原文待补",
       "id": "wuhan",
+      "name": "武汉",
       "province": "湖北省",
       "regionCode": "420100",
       "enabled": true,
-      "periodLabel": "2026社保年度（当前执行口径）",
-      "effectiveFrom": "2026-07",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "wuhan-2025-urban-non-private-on-duty",
@@ -678,37 +935,68 @@
         "note": "现有来源未明确主管税务机关采用的“当地上年职工平均工资”口径（城镇非私营单位在岗职工平均工资），本序列仅作个税免税测算参考。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": 7,
-      "medicalEffectiveFrom": "2026-11",
-      "medicalConfidence": "derived",
-      "sourcePensionUrl": "https://rst.hubei.gov.cn/zfxxgk/zc/qtzdgkwj/202610/t20261008_6027858.shtml",
-      "sourceMedicalUrl": "https://ctdsbepaper.hubeidaily.net/pad/content/202611/22/content_363839.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "湖北省医保局等三部门明确2026社保年度职工医保缴费基数月标准7587元；武汉市医保局2026年11月向媒体介绍，武汉灵活就业医保按7587元×4.8%缴费364.18元，另收大额医疗保险费7元，合计371.18元。未检索到武汉市医保局域名下的同期缴费标准原文页，故医保金额标记为derived；2026年1—10月历史金额待补录。养老2026年1—6月曾执行4502—22512元，历史记录尚未纳入期间化计算。"
+      "periods": [
+        {
+          "periodId": "wuhan-pension-2026-07",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-07",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026社保年度（当前执行口径）",
+          "values": {
+            "pensionMin": 4552,
+            "pensionMax": 22761,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://rst.hubei.gov.cn/zfxxgk/zc/qtzdgkwj/202610/t20261008_6027858.shtml",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "湖北省医保局等三部门明确2026社保年度职工医保缴费基数月标准7587元；武汉市医保局2026年11月向媒体介绍，武汉灵活就业医保按7587元×4.8%缴费364.18元，另收大额医疗保险费7元，合计371.18元。未检索到武汉市医保局域名下的同期缴费标准原文页，故医保金额标记为derived；2026年1—10月历史金额待补录。养老2026年1—6月曾执行4502—22512元，历史记录尚未纳入期间化计算。",
+          "historyNote": "2026年1—6月养老基数曾执行4502—22512元，尚未纳入期间化计算。"
+        },
+        {
+          "periodId": "wuhan-medical-2026-11",
+          "insuranceType": "medical",
+          "effectiveFrom": "2026-11",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "医保当前执行口径（2026-11起）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalFixed": null,
+            "medicalMin": 7587,
+            "medicalMax": 7587,
+            "medicalRate": 4.8,
+            "medicalExtraMonthly": 7,
+            "medicalNote": "灵活就业职工医保按全省缴费基数月标准7587元×4.8%计算，另加大额医疗保险费7元/月；当前金额来自武汉市医保局向媒体公布的执行口径，医保局网页原文待补"
+          },
+          "confidence": "derived",
+          "source": {
+            "sourceUrl": "https://ctdsbepaper.hubeidaily.net/pad/content/202611/22/content_363839.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "湖北省医保局等三部门明确2026社保年度职工医保缴费基数月标准7587元；武汉市医保局2026年11月向媒体介绍灵活就业医保按7587×4.8%=364.18元，另收大额医疗保险费7元，合计371.18元。武汉市医保局政府域名下的同期缴费标准原文页待补，故金额标记为derived；2026年1—10月历史金额待补录。",
+          "historyNote": "2026年1—10月医保缴费金额未检索到官方原文，待补录后再结构化为独立期间。"
+        }
+      ]
     },
     {
-      "name": "西安",
-      "pensionMin": 4737,
-      "pensionMax": 23685,
-      "pensionRate": 20,
-      "medicalMode": "fixed",
-      "medicalFixed": 407.2,
-      "medicalMin": 0,
-      "medicalMax": 0,
-      "medicalRate": 0,
-      "medicalNote": "含每月 8 元大额医疗补助；8% 为 2026 年阶段性减征费率",
       "id": "xian",
+      "name": "西安",
       "province": "陕西省",
       "regionCode": "610100",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "xian-2025-urban-non-private-employed",
@@ -752,36 +1040,68 @@
         "note": "现有来源未明确主管税务机关采用的“当地上年职工平均工资”口径（城镇非私营单位就业人员平均工资），本序列仅作个税免税测算参考。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://rst.shaanxi.gov.cn/sy/tzgg/202608/t20260831_3672572.html",
-      "sourceMedicalUrl": "https://ybj.xa.gov.cn/web_files/ybj/file/2025/11/27/202511271552523919715.pdf",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": ""
+      "periods": [
+        {
+          "periodId": "xian-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 4737,
+            "pensionMax": 23685,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://rst.shaanxi.gov.cn/sy/tzgg/202608/t20260831_3672572.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "",
+          "historyNote": ""
+        },
+        {
+          "periodId": "xian-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "fixed",
+            "medicalFixed": 407.2,
+            "medicalMin": 0,
+            "medicalMax": 0,
+            "medicalRate": 0,
+            "medicalExtraMonthly": null,
+            "medicalNote": "含每月 8 元大额医疗补助；8% 为 2026 年阶段性减征费率"
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://ybj.xa.gov.cn/web_files/ybj/file/2025/11/27/202511271552523919715.pdf",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "含每月 8 元大额医疗补助；8% 为 2026 年阶段性减征费率；医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "苏州",
-      "pensionMin": 5025,
-      "pensionMax": 25127,
-      "pensionRate": 20,
-      "medicalMode": "fixed",
-      "medicalFixed": 407,
-      "medicalMin": 0,
-      "medicalMax": 0,
-      "medicalRate": 0,
-      "levelHint": "苏州官方设12个固定基数档，百分比档不完全对应；精确测算请切换「自定义基数」，输入6000、7000……25127元等官方档次金额",
       "id": "suzhou",
+      "name": "苏州",
       "province": "江苏省",
       "regionCode": "320500",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "suzhou-2025-urban-non-private-on-duty",
@@ -825,48 +1145,81 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "amount-list",
-      "tierValues": [
-        5025,
-        6000,
-        7000,
-        8000,
-        9000,
-        10000,
-        12000,
-        14000,
-        16000,
-        18000,
-        20000,
-        25127
-      ],
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://jshrss.jiangsu.gov.cn/art/2026/10/8/art_78497_11838875.html",
-      "sourceMedicalUrl": "https://www.sipspf.org.cn/publish/main/212/2011/20110625194015110995591/20110625194015110995591_.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "养老采用官方12个固定基数档；医保固定407元/月（5025×8%+5元大额医疗费用社会共济基金），来源为苏州工业园区社保和公积金管理中心2026年政策参数。"
+      "periods": [
+        {
+          "periodId": "suzhou-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 5025,
+            "pensionMax": 25127,
+            "pensionRate": 20,
+            "tierMode": "amount-list",
+            "tierValues": [
+              5025,
+              6000,
+              7000,
+              8000,
+              9000,
+              10000,
+              12000,
+              14000,
+              16000,
+              18000,
+              20000,
+              25127
+            ],
+            "pensionCalcBase": null,
+            "levelHint": "苏州官方设12个固定基数档，百分比档不完全对应；精确测算请切换「自定义基数」，输入6000、7000……25127元等官方档次金额"
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://jshrss.jiangsu.gov.cn/art/2026/10/8/art_78497_11838875.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "养老采用官方12个固定基数档；医保固定407元/月（5025×8%+5元大额医疗费用社会共济基金），来源为苏州工业园区社保和公积金管理中心2026年政策参数。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "suzhou-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "fixed",
+            "medicalFixed": 407,
+            "medicalMin": 0,
+            "medicalMax": 0,
+            "medicalRate": 0,
+            "medicalExtraMonthly": null
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://www.sipspf.org.cn/publish/main/212/2011/20110625194015110995591/20110625194015110995591_.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "南京",
-      "pensionMin": 5025,
-      "pensionMax": 25127,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalMin": 5025,
-      "medicalMax": 25127,
-      "medicalRate": 8,
-      "medicalNote": "费率8%；另每月缴纳10元大病医疗救助费，已计入测算",
       "id": "nanjing",
+      "name": "南京",
       "province": "江苏省",
       "regionCode": "320100",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "nanjing-2025-urban-non-private-on-duty",
@@ -910,34 +1263,67 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": 10,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://jshrss.jiangsu.gov.cn/art/2026/10/8/art_78497_11838875.html",
-      "sourceMedicalUrl": "https://jiangsu.chinatax.gov.cn/art/2025/3/5/art_8539_372078.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "医保按基数×8%计算，并另计大病医疗救助费10元/月；两项均已纳入当前医保测算。"
+      "periods": [
+        {
+          "periodId": "nanjing-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 5025,
+            "pensionMax": 25127,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://jshrss.jiangsu.gov.cn/art/2026/10/8/art_78497_11838875.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "医保按基数×8%计算，并另计大病医疗救助费10元/月；两项均已纳入当前医保测算。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "nanjing-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 5025,
+            "medicalMax": 25127,
+            "medicalRate": 8,
+            "medicalExtraMonthly": 10,
+            "medicalNote": "费率8%；另每月缴纳10元大病医疗救助费，已计入测算"
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://jiangsu.chinatax.gov.cn/art/2025/3/5/art_8539_372078.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "医保按基数×8%计算，并另计大病医疗救助费10元/月；两项均已纳入当前医保测算；医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "青岛",
-      "pensionMin": 4573,
-      "pensionMax": 22863,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalMin": 4573,
-      "medicalMax": 22863,
-      "medicalRate": 9,
       "id": "qingdao",
+      "name": "青岛",
       "province": "山东省",
       "regionCode": "370200",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "qingdao-2025-urban-non-private-on-duty",
@@ -981,36 +1367,66 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "http://hrss.shandong.gov.cn/articles/ch00378/202608/b997b4b3-8f32-49a3-b622-b3b74bfd8bf9.shtml",
-      "sourceMedicalUrl": "http://www.qingdao.gov.cn/ywdt/zwzl/zxwdpt_00/zxwdpt_31/202606/t20260608_10629499.shtml",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": ""
+      "periods": [
+        {
+          "periodId": "qingdao-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 4573,
+            "pensionMax": 22863,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "http://hrss.shandong.gov.cn/articles/ch00378/202608/b997b4b3-8f32-49a3-b622-b3b74bfd8bf9.shtml",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "",
+          "historyNote": ""
+        },
+        {
+          "periodId": "qingdao-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 4573,
+            "medicalMax": 22863,
+            "medicalRate": 9,
+            "medicalExtraMonthly": null
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "http://www.qingdao.gov.cn/ywdt/zwzl/zxwdpt_00/zxwdpt_31/202606/t20260608_10629499.shtml",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "长沙",
-      "pensionMin": 4106,
-      "pensionMax": 20529,
-      "pensionRate": 20,
-      "medicalMode": "fixed",
-      "medicalFixed": 372.22,
-      "medicalMin": 0,
-      "medicalMax": 0,
-      "medicalRate": 0,
-      "medicalNote": "含生育保险与每月 15 元大病保险费",
       "id": "changsha",
+      "name": "长沙",
       "province": "湖南省",
       "regionCode": "430100",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "changsha-2025-urban-non-private-on-duty",
@@ -1054,43 +1470,68 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "any-integer",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalEffectiveFrom": "2026-10",
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://www.xiangtan.gov.cn/109/181/content_1453713.html",
-      "sourceMedicalUrl": "http://ybj.changsha.gov.cn/xxgk/dtyw/202609/t20260903_12542125.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "养老2026年1月起执行4106—20529元，允许选择区间内任一整数基数；医保372.22元/月自2026年10月1日起执行，含生育及15元大病保险。"
+      "periods": [
+        {
+          "periodId": "changsha-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 4106,
+            "pensionMax": 20529,
+            "pensionRate": 20,
+            "tierMode": "any-integer",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://www.xiangtan.gov.cn/109/181/content_1453713.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "养老2026年1月起执行4106—20529元，允许选择区间内任一整数基数；医保372.22元/月自2026年10月1日起执行，含生育及15元大病保险。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "changsha-medical-2026-10",
+          "insuranceType": "medical",
+          "effectiveFrom": "2026-10",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "医保当前执行口径（2026-10起）",
+          "values": {
+            "medicalMode": "fixed",
+            "medicalFixed": 372.22,
+            "medicalMin": 0,
+            "medicalMax": 0,
+            "medicalRate": 0,
+            "medicalExtraMonthly": null,
+            "medicalNote": "含生育保险与每月 15 元大病保险费"
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "http://ybj.changsha.gov.cn/xxgk/dtyw/202609/t20260903_12542125.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "含生育保险与每月 15 元大病保险费",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "郑州",
-      "pensionMin": 3912,
-      "pensionMax": 19560,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalFixed": null,
-      "medicalMin": 5216,
-      "medicalMax": 5216,
-      "medicalRate": 10,
-      "medicalNote": "医保缴费基数为省公布基数6520元的80%即5216元；当前按10%合并费率测算（基础医保9%＋生育保险1%，阶段性降率1个百分点已体现）",
-      "levels": [
-        60,
-        100,
-        200,
-        300
-      ],
       "id": "zhengzhou",
+      "name": "郑州",
       "province": "河南省",
       "regionCode": "410100",
       "enabled": true,
-      "periodLabel": "2026缴费年度（2026年7月起执行）",
-      "effectiveFrom": "2026-07",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "zhengzhou-2025-urban-non-private-employed",
@@ -1134,41 +1575,79 @@
         "note": "现有来源未明确主管税务机关采用的“当地上年职工平均工资”口径（城镇非私营单位就业人员平均工资），本序列仅作个税免税测算参考。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "percent-list",
-      "tierValues": [
-        60,
-        100,
-        200,
-        300
-      ],
-      "medicalExtraMonthly": null,
-      "medicalEffectiveFrom": "2026-07",
-      "medicalConfidence": "derived",
-      "sourcePensionUrl": "https://hrss.henan.gov.cn/2026/10-10/3435886.html",
-      "sourceMedicalUrl": "https://m.zz.bendibao.com/live/139303.shtm",
-      "sourceDoc": "郑政办〔2018〕3号第九条；豫人社办〔2026〕62号",
-      "publishedAt": "2026-11-12",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "河南省人社厅、医保局、财政厅、税务局明确2026年7月1日起社会保险缴费基数基准6520元、下限3912元、上限19560元；《郑州市职工基本医疗保险办法》（郑政办〔2018〕3号）第九条规定灵活就业人员按上年度在岗职工月平均工资80%为基数、10%费率缴费。当前生育保险1%与职工医保阶段性降率1个百分点的组合，由标注来源郑州市医疗保障中心的转载页及多家媒体交叉印证，但未取得郑州市医保局/税务局当前缴费通告原文，故医保金额标记为derived。2026年1—6月历史标准待补录。"
+      "periods": [
+        {
+          "periodId": "zhengzhou-pension-2026-07",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-07",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026缴费年度（2026年7月起执行）",
+          "values": {
+            "pensionMin": 3912,
+            "pensionMax": 19560,
+            "pensionRate": 20,
+            "levels": [
+              60,
+              100,
+              200,
+              300
+            ],
+            "tierMode": "percent-list",
+            "tierValues": [
+              60,
+              100,
+              200,
+              300
+            ],
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://hrss.henan.gov.cn/2026/10-10/3435886.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "河南省人社厅、医保局、财政厅、税务局明确2026年7月1日起社会保险缴费基数基准6520元、下限3912元、上限19560元；《郑州市职工基本医疗保险办法》（郑政办〔2018〕3号）第九条规定灵活就业人员按上年度在岗职工月平均工资80%为基数、10%费率缴费。当前生育保险1%与职工医保阶段性降率1个百分点的组合，由标注来源郑州市医疗保障中心的转载页及多家媒体交叉印证，但未取得郑州市医保局/税务局当前缴费通告原文，故医保金额标记为derived。2026年1—6月历史标准待补录。",
+          "historyNote": "2026年1—6月社会保险缴费基数标准待补录。"
+        },
+        {
+          "periodId": "zhengzhou-medical-2026-07",
+          "insuranceType": "medical",
+          "effectiveFrom": "2026-07",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "医保当前执行口径（2026-07起）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalFixed": null,
+            "medicalMin": 5216,
+            "medicalMax": 5216,
+            "medicalRate": 10,
+            "medicalExtraMonthly": null,
+            "medicalNote": "医保缴费基数为省公布基数6520元的80%即5216元；当前按10%合并费率测算（基础医保9%＋生育保险1%，阶段性降率1个百分点已体现）"
+          },
+          "confidence": "derived",
+          "source": {
+            "sourceUrl": "https://m.zz.bendibao.com/live/139303.shtm",
+            "sourceDoc": "郑政办〔2018〕3号第九条；豫人社办〔2026〕62号",
+            "publishedAt": "2026-11-12",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "河南省2026年度社会保险缴费基数基准6520元；《郑州市职工基本医疗保险办法》（郑政办〔2018〕3号）第九条规定灵活就业人员按上年度在岗职工月平均工资80%即5216元、10%费率缴费（基础医保9%＋生育保险1%，阶段性降率1个百分点已体现）。当前依据为郑州市医保中心转载页及媒体交叉印证，郑州市医保局/税务局同期缴费通告原文待补，故金额标记为derived；2026年1—6月历史标准待补录。",
+          "historyNote": "2026年1—6月医保缴费标准待补录。"
+        }
+      ]
     },
     {
-      "name": "东莞",
-      "pensionMin": 5521,
-      "pensionMax": 27603,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalMin": 4775,
-      "medicalMax": 27549,
-      "medicalRate": 7.5,
-      "medicalNote": "2026年7—12月统账结合（有个账）口径：5%+2%+大额补助0.5%；上半年同口径合计6.8%；医保按本人申报工资收入核定",
       "id": "dongguan",
+      "name": "东莞",
       "province": "广东省",
       "regionCode": "441900",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-07",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "dongguan-2025-urban-non-private-on-duty",
@@ -1212,34 +1691,67 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://hrss.gd.gov.cn/zwgk/xxgkml/bmwj/qtwj/shbz/content/mpost_4956863.html",
-      "sourceMedicalUrl": "https://www.dg.gov.cn/ylbzj/gkmlpt/content/4/4553/post_4553461.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "广东养老下限2026年1-6月为5510元，2026年7月起为5521元；本记录为当前执行口径，2026上半年历史期间与当时上限待补录。"
+      "periods": [
+        {
+          "periodId": "dongguan-pension-2026-07",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-07",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 5521,
+            "pensionMax": 27603,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://hrss.gd.gov.cn/zwgk/xxgkml/bmwj/qtwj/shbz/content/mpost_4956863.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "广东养老下限2026年1-6月为5510元，2026年7月起为5521元；本记录为当前执行口径，2026上半年历史期间与当时上限待补录。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "dongguan-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 4775,
+            "medicalMax": 27549,
+            "medicalRate": 7.5,
+            "medicalExtraMonthly": null,
+            "medicalNote": "2026年7—12月统账结合（有个账）口径：5%+2%+大额补助0.5%；上半年同口径合计6.8%；医保按本人申报工资收入核定"
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://www.dg.gov.cn/ylbzj/gkmlpt/content/4/4553/post_4553461.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "2026年7—12月统账结合（有个账）口径：5%+2%+大额补助0.5%；上半年同口径合计6.8%；医保按本人申报工资收入核定；医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "天津",
-      "pensionMin": 5180,
-      "pensionMax": 25902,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalMin": 5180,
-      "medicalMax": 5180,
-      "medicalRate": 8.5,
       "id": "tianjin",
+      "name": "天津",
       "province": "天津市",
       "regionCode": "120000",
       "enabled": true,
-      "periodLabel": "2026年度（2026年9月起执行当前社保基数）",
-      "effectiveFrom": "2026-09",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "tianjin-2025-all-employees-monthly-official",
@@ -1283,45 +1795,66 @@
         "note": "天津官方答复仅明确经济补偿封顶的工资口径，未证明离职补偿金个税免税采用同一数值；个税免税仍需主管税务机关依据。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalEffectiveFrom": "2026-09",
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://hrss.tj.gov.cn/zhengwugongkai/zhengcezhinan/zxwjnew/202608/t20260821_7356685.html",
-      "sourceMedicalUrl": "https://www.tj.gov.cn/zwgk/szfgb/xqk/2026/12/bmgfxwj/202607/t20260703_7329216.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "2026年1—8月养老基数5124—25620元，2026年9—12月为5180—25902元；医保当前基数5180元、费率8.5%，8.5%费率自2026年3月起执行。历史期间尚未纳入期间化计算。"
+      "periods": [
+        {
+          "periodId": "tianjin-pension-2026-09",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-09",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（2026年9月起执行当前社保基数）",
+          "values": {
+            "pensionMin": 5180,
+            "pensionMax": 25902,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://hrss.tj.gov.cn/zhengwugongkai/zhengcezhinan/zxwjnew/202608/t20260821_7356685.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "2026年1—8月养老基数5124—25620元，2026年9—12月为5180—25902元；医保当前基数5180元、费率8.5%，8.5%费率自2026年3月起执行。历史期间尚未纳入期间化计算。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "tianjin-medical-2026-09",
+          "insuranceType": "medical",
+          "effectiveFrom": "2026-09",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "医保当前执行口径（2026-09起）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 5180,
+            "medicalMax": 5180,
+            "medicalRate": 8.5,
+            "medicalExtraMonthly": null
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://www.tj.gov.cn/zwgk/szfgb/xqk/2026/12/bmgfxwj/202607/t20260703_7329216.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "大连",
-      "pensionMin": 4533,
-      "pensionMax": 22665,
-      "pensionRate": 20,
-      "medicalMode": "fixed",
-      "medicalFixed": 499.59,
-      "medicalMin": 0,
-      "medicalMax": 0,
-      "medicalRate": 0,
-      "levels": [
-        60,
-        70,
-        80,
-        90,
-        100,
-        200,
-        300
-      ],
       "id": "dalian",
+      "name": "大连",
       "province": "辽宁省",
       "regionCode": "210200",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "dalian-2025-urban-non-private-on-duty",
@@ -1365,52 +1898,84 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "percent-list",
-      "tierValues": [
-        60,
-        70,
-        80,
-        90,
-        100,
-        200,
-        300
-      ],
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "derived",
-      "sourcePensionUrl": "https://rst.ln.gov.cn/rst/zfxx/fdzdgknr/lzyj/rstgfxwj/lrs/2026083110175583355/index.shtml",
-      "sourceMedicalUrl": "http://dalian.chinatax.gov.cn/art/2024/12/25/art_1715_634422.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "医保499.59元/月在2026年继续执行：基数8190元，基本医疗5.8%为475.02元，大额医疗费用补助0.3%为24.57元；当前官方链接为旧年度通知，2026年数值另经公开缴费资料交叉核对，官方2026直接通知链接待补。"
+      "periods": [
+        {
+          "periodId": "dalian-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 4533,
+            "pensionMax": 22665,
+            "pensionRate": 20,
+            "levels": [
+              60,
+              70,
+              80,
+              90,
+              100,
+              200,
+              300
+            ],
+            "tierMode": "percent-list",
+            "tierValues": [
+              60,
+              70,
+              80,
+              90,
+              100,
+              200,
+              300
+            ],
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://rst.ln.gov.cn/rst/zfxx/fdzdgknr/lzyj/rstgfxwj/lrs/2026083110175583355/index.shtml",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "医保499.59元/月在2026年继续执行：基数8190元，基本医疗5.8%为475.02元，大额医疗费用补助0.3%为24.57元；当前官方链接为旧年度通知，2026年数值另经公开缴费资料交叉核对，官方2026直接通知链接待补。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "dalian-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "fixed",
+            "medicalFixed": 499.59,
+            "medicalMin": 0,
+            "medicalMax": 0,
+            "medicalRate": 0,
+            "medicalExtraMonthly": null
+          },
+          "confidence": "derived",
+          "source": {
+            "sourceUrl": "http://dalian.chinatax.gov.cn/art/2024/12/25/art_1715_634422.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "沈阳",
-      "pensionMin": 4533,
-      "pensionMax": 22665,
-      "pensionRate": 20,
-      "medicalMode": "fixed",
-      "medicalFixed": 484.56,
-      "medicalMin": 0,
-      "medicalMax": 0,
-      "medicalRate": 0,
-      "levels": [
-        60,
-        70,
-        80,
-        90,
-        100,
-        200,
-        300
-      ],
       "id": "shenyang",
+      "name": "沈阳",
       "province": "辽宁省",
       "regionCode": "210100",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "shenyang-2025-urban-non-private-on-duty",
@@ -1454,44 +2019,84 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "percent-list",
-      "tierValues": [
-        60,
-        70,
-        80,
-        90,
-        100,
-        200,
-        300
-      ],
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://rst.ln.gov.cn/rst/zfxx/fdzdgknr/lzyj/rstgfxwj/lrs/2026083110175583355/index.shtml",
-      "sourceMedicalUrl": "https://www.shenyang.gov.cn/zwgk/zwdt/bxgz/202603/t20260313_4999306.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "医保484.56元/月为2026年口径；2027-01-01起调整为514.08元/月，届时应新增生效记录而非覆盖。"
+      "periods": [
+        {
+          "periodId": "shenyang-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 4533,
+            "pensionMax": 22665,
+            "pensionRate": 20,
+            "levels": [
+              60,
+              70,
+              80,
+              90,
+              100,
+              200,
+              300
+            ],
+            "tierMode": "percent-list",
+            "tierValues": [
+              60,
+              70,
+              80,
+              90,
+              100,
+              200,
+              300
+            ],
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://rst.ln.gov.cn/rst/zfxx/fdzdgknr/lzyj/rstgfxwj/lrs/2026083110175583355/index.shtml",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "医保484.56元/月为2026年口径；2027-01-01起调整为514.08元/月，届时应新增生效记录而非覆盖。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "shenyang-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "fixed",
+            "medicalFixed": 484.56,
+            "medicalMin": 0,
+            "medicalMax": 0,
+            "medicalRate": 0,
+            "medicalExtraMonthly": null
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://www.shenyang.gov.cn/zwgk/zwdt/bxgz/202603/t20260313_4999306.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "无锡",
-      "pensionMin": 5025,
-      "pensionMax": 25127,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalMin": 5025,
-      "medicalMax": 25127,
-      "medicalRate": 8,
-      "medicalNote": "按单位7%+个人2%之和降1个百分点执行；大额医疗费用补助与生育保险是否由个人承担以当地核定为准。另公开列示职工大额医疗费用补助0.2%，未计入本测算。",
-      "levelHint": "无锡灵活就业医保同样设多个固定基数档，百分比档不完全对应；精确测算请切换「自定义基数」输入官方档次金额",
       "id": "wuxi",
+      "name": "无锡",
       "province": "江苏省",
       "regionCode": "320200",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "wuxi-2025-urban-non-private-on-duty",
@@ -1535,48 +2140,81 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "amount-list",
-      "tierValues": [
-        5025,
-        6000,
-        7000,
-        8000,
-        9000,
-        10000,
-        12000,
-        14000,
-        16000,
-        18000,
-        20000,
-        25127
-      ],
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "derived",
-      "sourcePensionUrl": "https://jshrss.jiangsu.gov.cn/art/2026/10/8/art_78497_11838875.html",
-      "sourceMedicalUrl": "https://ylbzj.wuxi.gov.cn/doc/2026/07/27/4810249.shtml",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "养老与医保采用12个固定基数档：2025年无锡医保官方公告确认12档结构，2026年按省官方新上下限替换首尾档；医保8%由单位7%+个人2%再降1个百分点推导，0.2%大额补助未计入。"
+      "periods": [
+        {
+          "periodId": "wuxi-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 5025,
+            "pensionMax": 25127,
+            "pensionRate": 20,
+            "tierMode": "amount-list",
+            "tierValues": [
+              5025,
+              6000,
+              7000,
+              8000,
+              9000,
+              10000,
+              12000,
+              14000,
+              16000,
+              18000,
+              20000,
+              25127
+            ],
+            "pensionCalcBase": null,
+            "levelHint": "无锡灵活就业医保同样设多个固定基数档，百分比档不完全对应；精确测算请切换「自定义基数」输入官方档次金额"
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://jshrss.jiangsu.gov.cn/art/2026/10/8/art_78497_11838875.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "养老与医保采用12个固定基数档：2025年无锡医保官方公告确认12档结构，2026年按省官方新上下限替换首尾档；医保8%由单位7%+个人2%再降1个百分点推导，0.2%大额补助未计入。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "wuxi-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 5025,
+            "medicalMax": 25127,
+            "medicalRate": 8,
+            "medicalExtraMonthly": null,
+            "medicalNote": "按单位7%+个人2%之和降1个百分点执行；大额医疗费用补助与生育保险是否由个人承担以当地核定为准。另公开列示职工大额医疗费用补助0.2%，未计入本测算。"
+          },
+          "confidence": "derived",
+          "source": {
+            "sourceUrl": "https://ylbzj.wuxi.gov.cn/doc/2026/07/27/4810249.shtml",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "按单位7%+个人2%之和降1个百分点执行；大额医疗费用补助与生育保险是否由个人承担以当地核定为准。另公开列示职工大额医疗费用补助0.2%，未计入本测算；医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "佛山",
-      "pensionMin": 5521,
-      "pensionMax": 27603,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalMin": 4669,
-      "medicalMax": 9660,
-      "medicalRate": 6.5,
-      "medicalNote": "统账结合口径（4.5%+2%）；单建统筹为 4.5%",
       "id": "foshan",
+      "name": "佛山",
       "province": "广东省",
       "regionCode": "440600",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-07",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "foshan-2025-urban-non-private-on-duty",
@@ -1620,35 +2258,67 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://hrss.gd.gov.cn/zwgk/xxgkml/bmwj/qtwj/shbz/content/mpost_4956863.html",
-      "sourceMedicalUrl": "https://www.foshan.gov.cn/gzjg/fsylbzj/zwdt/tzgg/content/post_6929067.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "广东养老下限2026年1-6月为5510元，2026年7月起为5521元；本记录为当前执行口径，2026上半年历史期间与当时上限待补录。"
+      "periods": [
+        {
+          "periodId": "foshan-pension-2026-07",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-07",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 5521,
+            "pensionMax": 27603,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://hrss.gd.gov.cn/zwgk/xxgkml/bmwj/qtwj/shbz/content/mpost_4956863.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "广东养老下限2026年1-6月为5510元，2026年7月起为5521元；本记录为当前执行口径，2026上半年历史期间与当时上限待补录。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "foshan-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 4669,
+            "medicalMax": 9660,
+            "medicalRate": 6.5,
+            "medicalExtraMonthly": null,
+            "medicalNote": "统账结合口径（4.5%+2%）；单建统筹为 4.5%"
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://www.foshan.gov.cn/gzjg/fsylbzj/zwdt/tzgg/content/post_6929067.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "统账结合口径（4.5%+2%）；单建统筹为 4.5%；医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "合肥",
-      "pensionMin": 4354,
-      "pensionMax": 21772,
-      "pensionRate": 20,
-      "medicalMode": "fixed",
-      "medicalFixed": 278.66,
-      "medicalMin": 0,
-      "medicalMax": 0,
-      "medicalRate": 0,
       "id": "hefei",
+      "name": "合肥",
       "province": "安徽省",
       "regionCode": "340100",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "hefei-2025-urban-non-private-on-duty",
@@ -1716,37 +2386,67 @@
         "note": "现有来源未明确主管税务机关采用的“当地上年职工平均工资”口径（城镇非私营单位在岗职工平均工资），本序列仅作个税免税测算参考。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalEffectiveFrom": "2026-07",
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://hrss.ah.gov.cn/public/6595721/80812238.html",
-      "sourceMedicalUrl": "https://ybj.hefei.gov.cn/bshd/tyywydjyybdzpzypmljjjg/15624169.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "2026年养老基数4354—21772元；医保自2026年7月起按企业费率6.4%执行，以基数下限4354元计算为278.66元/月（官方示例四舍五入为278.7元）。"
+      "periods": [
+        {
+          "periodId": "hefei-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 4354,
+            "pensionMax": 21772,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://hrss.ah.gov.cn/public/6595721/80812238.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "2026年养老基数4354—21772元；医保自2026年7月起按企业费率6.4%执行，以基数下限4354元计算为278.66元/月（官方示例四舍五入为278.7元）。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "hefei-medical-2026-07",
+          "insuranceType": "medical",
+          "effectiveFrom": "2026-07",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "医保当前执行口径（2026-07起）",
+          "values": {
+            "medicalMode": "fixed",
+            "medicalFixed": 278.66,
+            "medicalMin": 0,
+            "medicalMax": 0,
+            "medicalRate": 0,
+            "medicalExtraMonthly": null
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://ybj.hefei.gov.cn/bshd/tyywydjyybdzpzypmljjjg/15624169.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "济南",
-      "pensionMin": 4573,
-      "pensionMax": 22863,
-      "pensionRate": 20,
-      "medicalMode": "fixed",
-      "medicalFixed": 411.57,
-      "medicalMin": 0,
-      "medicalMax": 0,
-      "medicalRate": 0,
-      "medicalNote": "建立个人账户口径；不建账户为 330.11 元/月",
       "id": "jinan",
+      "name": "济南",
       "province": "山东省",
       "regionCode": "370100",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "jinan-2025-urban-non-private-on-duty",
@@ -1790,34 +2490,68 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "http://hrss.shandong.gov.cn/articles/ch00378/202608/b997b4b3-8f32-49a3-b622-b3b74bfd8bf9.shtml",
-      "sourceMedicalUrl": "http://ybj.jinan.gov.cn/col/col116777/art/2026/art_d23ae2576b954cefa27abf820b467a04.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": ""
+      "periods": [
+        {
+          "periodId": "jinan-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 4573,
+            "pensionMax": 22863,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "http://hrss.shandong.gov.cn/articles/ch00378/202608/b997b4b3-8f32-49a3-b622-b3b74bfd8bf9.shtml",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "",
+          "historyNote": ""
+        },
+        {
+          "periodId": "jinan-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "fixed",
+            "medicalFixed": 411.57,
+            "medicalMin": 0,
+            "medicalMax": 0,
+            "medicalRate": 0,
+            "medicalExtraMonthly": null,
+            "medicalNote": "建立个人账户口径；不建账户为 330.11 元/月"
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "http://ybj.jinan.gov.cn/col/col116777/art/2026/art_d23ae2576b954cefa27abf820b467a04.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "建立个人账户口径；不建账户为 330.11 元/月；医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "福州",
-      "pensionMin": 4579,
-      "pensionMax": 22893,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalMin": 4579,
-      "medicalMax": 4579,
-      "medicalRate": 10,
       "id": "fuzhou",
+      "name": "福州",
       "province": "福建省",
       "regionCode": "350100",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "fuzhou-2025-urban-non-private-on-duty",
@@ -1885,36 +2619,66 @@
         "note": "现有来源未明确主管税务机关采用的“当地上年职工平均工资”口径（城镇非私营单位在岗职工平均工资），本序列仅作个税免税测算参考。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalEffectiveFrom": "2026-07",
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://rst.fj.gov.cn/zw/zfxxgk/zfxxgkml/zyywgz/ldgx/202610/P020261008545863057372.pdf",
-      "sourceMedicalUrl": "https://ybj.fuzhou.gov.cn/zwgk/tzgg/202607/t20260701_5341143.htm",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "养老2026年1月起执行4579—22893元；医保基数4579元自2026年7月1日起执行，费率10%沿用医保政策口径。"
+      "periods": [
+        {
+          "periodId": "fuzhou-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 4579,
+            "pensionMax": 22893,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://rst.fj.gov.cn/zw/zfxxgk/zfxxgkml/zyywgz/ldgx/202610/P020261008545863057372.pdf",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "养老2026年1月起执行4579—22893元；医保基数4579元自2026年7月1日起执行，费率10%沿用医保政策口径。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "fuzhou-medical-2026-07",
+          "insuranceType": "medical",
+          "effectiveFrom": "2026-07",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "医保当前执行口径（2026-07起）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 4579,
+            "medicalMax": 4579,
+            "medicalRate": 10,
+            "medicalExtraMonthly": null
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "https://ybj.fuzhou.gov.cn/zwgk/tzgg/202607/t20260701_5341143.htm",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "南昌",
-      "pensionMin": 3990,
-      "pensionMax": 19947,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalMin": 8238,
-      "medicalMax": 8238,
-      "medicalRate": 8.8,
-      "medicalNote": "医保基数按南昌市全口径月平均工资 8238 元，费率含生育保险 0.8%，按年一次性缴纳；大病保险另计",
       "id": "nanchang",
+      "name": "南昌",
       "province": "江西省",
       "regionCode": "360100",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "nanchang-2025-urban-non-private-on-duty",
@@ -1982,36 +2746,67 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalEffectiveFrom": "2026-08",
-      "medicalConfidence": "reference",
-      "sourcePensionUrl": "https://rst.jiangxi.gov.cn/jxsrlzyhshbzt/col/col54443/content/content_2110183414200598528.html",
-      "sourceMedicalUrl": "https://public.ciicbj.cn/hrlib/kb/template/2026/08/20/01m0ed3n30b5pq58dn18b092j1.pdf",
-      "sourceDoc": "洪医保发〔2026〕25号",
-      "publishedAt": "2026-07-15",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": "洪医保发〔2026〕25号明确2026年南昌市职工医保和大病保险专用全口径月平均工资8238元、缴费基数上限24714元、下限4943元，自2026年8月1日起执行；当前取得的是第三方机构托管的文件全文PDF，未在南昌医保局政府域名检索到同文首发页，故medicalConfidence保留reference。南昌医保局公开答复可印证灵活就业人员费率8.8%（含生育0.8%）：https://ybj.nc.gov.cn/ncylbzj/jytagk/202511/73ad6df0be184096bdbad4565bfde7fc.shtml 。8238元不是养老或补偿全口径工资，已用avgWageFullUsage=medical-only隔离；大病保险另计，未并入月缴额。"
+      "periods": [
+        {
+          "periodId": "nanchang-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 3990,
+            "pensionMax": 19947,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://rst.jiangxi.gov.cn/jxsrlzyhshbzt/col/col54443/content/content_2110183414200598528.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "洪医保发〔2026〕25号明确2026年南昌市职工医保和大病保险专用全口径月平均工资8238元、缴费基数上限24714元、下限4943元，自2026年8月1日起执行；当前取得的是第三方机构托管的文件全文PDF，未在南昌医保局政府域名检索到同文首发页，故medicalConfidence保留reference。南昌医保局公开答复可印证灵活就业人员费率8.8%（含生育0.8%）：https://ybj.nc.gov.cn/ncylbzj/jytagk/202511/73ad6df0be184096bdbad4565bfde7fc.shtml 。8238元不是养老或补偿全口径工资，已用avgWageFullUsage=medical-only隔离；大病保险另计，未并入月缴额。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "nanchang-medical-2026-08",
+          "insuranceType": "medical",
+          "effectiveFrom": "2026-08",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "医保当前执行口径（2026-08起）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 8238,
+            "medicalMax": 8238,
+            "medicalRate": 8.8,
+            "medicalExtraMonthly": null,
+            "medicalNote": "医保基数按南昌市全口径月平均工资 8238 元，费率含生育保险 0.8%，按年一次性缴纳；大病保险另计"
+          },
+          "confidence": "reference",
+          "source": {
+            "sourceUrl": "https://public.ciicbj.cn/hrlib/kb/template/2026/08/20/01m0ed3n30b5pq58dn18b092j1.pdf",
+            "sourceDoc": "洪医保发〔2026〕25号",
+            "publishedAt": "2026-07-15",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "洪医保发〔2026〕25号明确2026年南昌市职工医保和大病保险专用全口径月平均工资8238元，自2026年8月1日起执行；当前取得的是第三方机构托管的文件全文PDF，未在南昌医保局政府域名检索到同文首发页，故医保置信度保留reference。南昌医保局公开答复可印证灵活就业人员费率8.8%（含生育0.8%）；大病保险另计。",
+          "historyNote": ""
+        }
+      ]
     },
     {
-      "name": "宁波",
-      "pensionMin": 5122,
-      "pensionMax": 25611,
-      "pensionRate": 20,
-      "medicalMode": "ratio",
-      "medicalMin": 5122,
-      "medicalMax": 5122,
-      "medicalRate": 10.5,
-      "medicalNote": "含生育保险0.5%；灵活就业医保基数按省社平60%核定；长期护理保险另按当地规定执行",
       "id": "ningbo",
+      "name": "宁波",
       "province": "浙江省",
       "regionCode": "330200",
       "enabled": true,
-      "periodLabel": "2026年度（当前执行口径）",
-      "effectiveFrom": "2026-01",
-      "effectiveTo": null,
       "wageSeries": [
         {
           "seriesId": "ningbo-2025-urban-non-private-on-duty",
@@ -2055,17 +2850,60 @@
         "note": "主序列为城镇非私营单位在岗职工平均工资，常被用作“当地上年职工平均工资”参考；实际免税额度以主管税务机关最新执行口径为准。",
         "verifiedAt": "2026-12-21"
       },
-      "pensionCalcBase": null,
-      "tierMode": "default-percent",
-      "tierValues": null,
-      "medicalExtraMonthly": null,
-      "medicalConfidence": "official",
-      "sourcePensionUrl": "https://rlsbt.zj.gov.cn/col/col1229101513/art/2026/art_e8b496ab59834390884b8d375cff1651.html",
-      "sourceMedicalUrl": "http://ybj.ningbo.gov.cn/art/2023/9/20/art_1229143682_58726101.html",
-      "sourceDoc": "",
-      "publishedAt": "",
-      "verifiedAt": "2026-12-21",
-      "dataRemark": ""
+      "periods": [
+        {
+          "periodId": "ningbo-pension-2026-01",
+          "insuranceType": "pension",
+          "effectiveFrom": "2026-01",
+          "effectiveTo": null,
+          "coverageStatus": "current-known",
+          "label": "2026年度（当前执行口径）",
+          "values": {
+            "pensionMin": 5122,
+            "pensionMax": 25611,
+            "pensionRate": 20,
+            "tierMode": "default-percent",
+            "tierValues": null,
+            "pensionCalcBase": null
+          },
+          "confidence": null,
+          "source": {
+            "sourceUrl": "https://rlsbt.zj.gov.cn/col/col1229101513/art/2026/art_e8b496ab59834390884b8d375cff1651.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "",
+          "historyNote": ""
+        },
+        {
+          "periodId": "ningbo-medical-current",
+          "insuranceType": "medical",
+          "effectiveFrom": null,
+          "effectiveTo": null,
+          "coverageStatus": "current-snapshot",
+          "label": "医保当前执行口径（起始月份待核）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 5122,
+            "medicalMax": 5122,
+            "medicalRate": 10.5,
+            "medicalExtraMonthly": null,
+            "medicalNote": "含生育保险0.5%；灵活就业医保基数按省社平60%核定；长期护理保险另按当地规定执行"
+          },
+          "confidence": "official",
+          "source": {
+            "sourceUrl": "http://ybj.ningbo.gov.cn/art/2023/9/20/art_1229143682_58726101.html",
+            "sourceDoc": "",
+            "publishedAt": "",
+            "verifiedAt": "2026-12-21",
+            "publisher": null
+          },
+          "remark": "含生育保险0.5%；灵活就业医保基数按省社平60%核定；长期护理保险另按当地规定执行；医保起始月份待核，暂按当前快照维护，不作为历史期间推算依据。",
+          "historyNote": ""
+        }
+      ]
     }
   ]
 };
