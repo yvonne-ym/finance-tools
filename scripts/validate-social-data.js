@@ -569,6 +569,97 @@ assert(severanceHtml.includes('核验日期'), '已配置城市面板应展示�
 assert(/isTrusted === false[\s\S]{0,160}renderCompUI\(cityName\)/.test(severanceHtml),
   '本地记忆恢复触发的非真实 change 事件也应同步城市来源面板');
 
+// ---------- 25城灵活就业社保缴费对照表（静态 SEO 页） ----------
+const comparisonPath = path.join(__dirname, '../tools/flexible-social-security-comparison.html');
+assert(fs.existsSync(comparisonPath), '缺少 tools/flexible-social-security-comparison.html');
+const comparisonHtml = fs.existsSync(comparisonPath) ? fs.readFileSync(comparisonPath, 'utf8') : '';
+
+const rowsMatch = comparisonHtml.match(/<!-- SOCIAL_COMPARISON_ROWS_START -->([\s\S]*?)<!-- SOCIAL_COMPARISON_ROWS_END -->/);
+assert(!!rowsMatch, '对照表缺少 SOCIAL_COMPARISON_ROWS 标记');
+const rowsHtml = rowsMatch ? rowsMatch[1] : '';
+const rowCities = Array.from(rowsHtml.matchAll(/<span class="sc-city">([^<]+)<\/span>/g))
+  .map(function (m) { return m[1]; });
+const rowBlocks = rowsHtml.split('<tr>').slice(1).map(function (s) { return s.split('</tr>')[0]; });
+
+assert(rowCities.length === 25, `对照表静态城市行应为 25，实际 ${rowCities.length}`);
+assert(rowBlocks.length === 25, `对照表静态 <tr> 应为 25，实际 ${rowBlocks.length}`);
+assert(JSON.stringify(rowCities) === JSON.stringify(active.map(function (r) { return r.name; })),
+  '对照表城市顺序应与 store 当前月份输出一致');
+
+function comparisonRow(name) {
+  const idx = rowCities.indexOf(name);
+  return idx > -1 ? rowBlocks[idx] : '';
+}
+
+rowCities.forEach(function (name) {
+  const row = comparisonRow(name);
+  assert(!!row, `${name}: 对照表缺少数据行`);
+  assert((row.match(/<a href="https?:\/\//g) || []).length === 2, `${name}: 养老与医保来源链接应各 1 条`);
+  assert(row.includes('养老来源') && row.includes('医保来源'), `${name}: 对照表缺少养老或医保来源标注`);
+  assert(row.includes('核验日期：'), `${name}: 对照表缺少核验日期`);
+  assert(row.includes('去测算'), `${name}: 对照表缺少计算器入口`);
+});
+
+assert(/参考月缴约 412 元/.test(comparisonRow('南京')), '对照表南京应显示参考月缴约 412 元');
+assert(/10 元\/月/.test(comparisonRow('南京')), '对照表南京应显示 10 元医保附加费用');
+assert(/2026-11 起执行/.test(comparisonRow('武汉')), '对照表武汉医保应显示 2026-11 起执行');
+assert(/7587/.test(comparisonRow('武汉')) && /4\.8%/.test(comparisonRow('武汉'))
+  && /7 元\/月/.test(comparisonRow('武汉')) && /371\.18/.test(comparisonRow('武汉')),
+  '对照表武汉应显示 7587、4.8%、7 元与 371.18 元');
+assert(/2026-07 起执行/.test(comparisonRow('郑州')), '对照表郑州医保应显示 2026-07 起执行');
+assert(/5216/.test(comparisonRow('郑州')) && /10%/.test(comparisonRow('郑州'))
+  && /521\.60/.test(comparisonRow('郑州')), '对照表郑州应显示 5216、10% 与 521.60 元');
+assert(/2026-08 起执行/.test(comparisonRow('南昌')), '对照表南昌医保应显示 2026-08 起执行');
+assert(/8238/.test(comparisonRow('南昌')) && /8\.8%/.test(comparisonRow('南昌'))
+  && /724\.94/.test(comparisonRow('南昌')), '对照表南昌应显示 8238、8.8% 与 724.94 元');
+assert(/2026-10 起执行/.test(comparisonRow('杭州')), '对照表杭州医保应显示 2026-10 起执行');
+assert(/5122/.test(comparisonRow('杭州')) && /9\.5%/.test(comparisonRow('杭州'))
+  && /486\.59/.test(comparisonRow('杭州')), '对照表杭州应显示 5122、9.5% 与 486.59 元');
+
+const snapshotRows = rowCities.filter(function (name) {
+  return /医保：医保起始月待核/.test(comparisonRow(name));
+});
+assert(snapshotRows.length === SNAPSHOT_PERIODS.length,
+  `对照表“医保起始月待核”行数应为 ${SNAPSHOT_PERIODS.length}，实际 ${snapshotRows.length}`);
+
+const monthInPage = comparisonHtml.match(/<!-- SOCIAL_COMPARISON_MONTH_START -->([\s\S]*?)<!-- SOCIAL_COMPARISON_MONTH_END -->/);
+assert(!!monthInPage && monthInPage[1] === String(data.meta.updatedAt).slice(0, 7),
+  '对照表数据月份应等于 meta.updatedAt 的 YYYY-MM');
+
+assert(/<title>2026年25城灵活就业社保缴费标准对照表（养老\+医保） - 有尺・金融工具<\/title>/.test(comparisonHtml),
+  '对照表 title 缺失或与要求不一致');
+const descMatch = comparisonHtml.match(/<meta name="description" content="([^"]+)">/);
+const descChinese = descMatch ? descMatch[1].replace(/[^\u4e00-\u9fa5]/g, '').length : 0;
+assert(!!descMatch, '对照表缺少 meta description');
+assert(descChinese >= 80 && descChinese <= 130,
+  `对照表 description 中文字符数应为 80–130，实际 ${descChinese}`);
+assert(comparisonHtml.includes('<link rel="canonical" href="https://crfmc.com.cn/tools/flexible-social-security-comparison.html" />'),
+  '对照表缺少 canonical');
+assert(comparisonHtml.includes('<h1>2026年25城灵活就业社保缴费标准对照表（养老+医保）</h1>'),
+  '对照表缺少指定 H1');
+assert((comparisonHtml.match(/<h3>/g) || []).length >= 8, '对照表缺少 FAQ 或相关工具区块');
+assert(comparisonHtml.includes('本表不替代社保经办机构、税务局或医保局的正式缴费通知'),
+  '对照表口径说明缺少免责边界');
+assert(/<script type="application\/ld\+json">[\s\S]*"@type": "FAQPage"[\s\S]*<\/script>/.test(comparisonHtml),
+  '对照表缺少 FAQPage JSON-LD');
+
+const sitemapPath = path.join(__dirname, '../sitemap.xml');
+const sitemap = fs.readFileSync(sitemapPath, 'utf8');
+assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-comparison\.html<\/loc>\s*<lastmod>2026-12-22<\/lastmod>\s*<changefreq>monthly<\/changefreq>\s*<priority>0\.7<\/priority>/.test(sitemap),
+  'sitemap 缺少对照表条目或其 lastmod/changefreq/priority 不符合要求');
+
+const indexHtmlPath = path.join(__dirname, '../index.html');
+const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
+assert(/<a class="tool-card" href="tools\/flexible-social-security-comparison\.html">\s*<h3>25城灵活就业社保缴费对照表<\/h3>/.test(indexHtml),
+  '首页缺少对照表卡片或标题不符合要求');
+assert(/<p>养老医保基数、费率、执行月份与官方来源对照<\/p>/.test(indexHtml),
+  '首页对照表卡片描述不符合要求');
+assert(comparisonHtml.includes('flexible-social-security-calculator.html'), '对照表缺少计算器内链');
+assert(html.includes('flexible-social-security-comparison.html'), '灵活就业计算器页面缺少对照表内链');
+const cityWageHtml = fs.readFileSync(path.join(__dirname, '../tools/city-wage-caliber-table.html'), 'utf8');
+assert(/href="flexible-social-security-comparison\.html">\s*<h3>25城灵活就业社保缴费对照表<\/h3>/.test(cityWageHtml),
+  '工资口径表页面缺少对照表内链');
+
 console.log('数据文件：js/data/social-standards.js');
 console.log('生效期间：2026-12，记录数：' + active.length);
 console.log('静态 option 比对：' + (optionNames.length === 25 ? '25 / 25 顺序一致' : '失败'));
