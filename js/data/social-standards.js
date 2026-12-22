@@ -196,18 +196,18 @@
             "publishedAt": "2026-08-18",
             "documentDate": "",
             "documentNumber": "",
-            "verifiedAt": "2026-12-21",
-            "sourceLevel": "reference"
+            "verifiedAt": "2026-12-22",
+            "sourceLevel": "official"
           },
-          "remark": "该数值为全口径城镇单位就业人员平均工资，与补偿金封顶可能使用的工资口径不一定相同。"
+          "remark": "上海市人社局2026-08-18公告公布，2025年度全口径城镇单位就业人员平均工资为12577元/月，自2026-07-01起社保缴费基数上限37731元/月；上海市人社局2022-08-01便民问答明确，经济补偿封顶按本市上年度全口径城镇单位就业人员月平均工资三倍计算。"
         }
       ],
       "severanceUsage": {
-        "status": "needs-confirmation",
+        "status": "official-evidence",
         "adoptedSeriesId": "shanghai-2025-full-caliber-employment",
-        "evidenceUrl": null,
-        "note": "主序列为人社/税务公布的全口径城镇单位就业人员平均工资，未必是经济补偿封顶专用口径；需核对当地补偿封顶文件。",
-        "verifiedAt": "2026-12-21"
+        "evidenceUrl": "https://rsj.sh.gov.cn/tjjbc_17536/20220804/t0035_1408709.html",
+        "note": "上海市人社局明确：劳动者月工资高于本市上年度全口径城镇单位就业人员月平均工资三倍的，经济补偿基数按该全口径月平均工资三倍封顶，且年限最高不超过12年。2025年度全口径月平均工资为12577元，当前三倍封顶参考值为37731元/月；若解除时点处于新年度标准公布前，需按当时有效公布口径另行核对。",
+        "verifiedAt": "2026-12-22"
       },
       "taxUsage": {
         "status": "needs-confirmation",
@@ -215,8 +215,8 @@
         "exemptionMultiple": 3,
         "exemptionAmount": null,
         "evidenceUrl": null,
-        "note": "现有来源未明确主管税务机关采用的“当地上年职工平均工资”口径（全口径城镇单位就业人员平均工资），本序列仅作个税免税测算参考。",
-        "verifiedAt": "2026-12-21"
+        "note": "个税政策中的“当地上年职工平均工资”由税务执行口径确定；上海税务公开问答仅重申3倍以内免税规则，未明确2025年度免税额度或直接采用社保全口径就业人员平均工资。150924元为12577×12的参考年工资，不是已确认的个税免税额度，实际以主管税务机关申报系统或最新公告为准。",
+        "verifiedAt": "2026-12-22"
       },
       "periods": [
         {

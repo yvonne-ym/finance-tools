@@ -418,6 +418,13 @@ records.forEach(function (r) {
     assert(severance.status === 'official-evidence', '天津补偿用途应为 official-evidence');
     assert(/id=4694579/.test(severance.evidenceUrl || ''), '天津补偿用途证据链接应保留');
   }
+  if (r.id === 'shanghai') {
+    assert(severance.status === 'official-evidence', '上海补偿用途应为 official-evidence');
+    assert(/tjjbc_17536/.test(severance.evidenceUrl || ''), '上海补偿用途应链接上海人社明确问答');
+    assert(severance.adoptedSeriesId === 'shanghai-2025-full-caliber-employment', '上海补偿应采用全口径就业人员工资序列');
+    assert(tax.status === 'needs-confirmation', '上海个税口径在缺少税务明确额度时应保持待确认');
+    assert(tax.exemptionAmount === null, '上海不得把社保全口径年工资误写为税务已公布免税额度');
+  }
   if (r.id === 'shenzhen') {
     assert(tax.status === 'official-tax-standard', '深圳个税用途应为 official-tax-standard');
     assert(tax.exemptionAmount === 581643, '深圳免税额度应为 581643');
@@ -498,6 +505,9 @@ function guideOf(cityName) {
 
 assert(guideOf('天津').severance.code === 'official', '天津补偿用途 code 应为 official');
 assert(/id=4694579/.test(compMap['天津'].compUsageEvidenceUrl || ''), '天津补偿用途证据链接应可通过投影取得');
+assert(guideOf('上海').severance.code === 'official', '上海补偿用途 code 应为 official');
+assert(/37731/.test(guideOf('上海').severance.text), '上海补偿文案应说明三倍封顶参考值 37731');
+assert(guideOf('上海').incomeTax.code === 'needs-confirmation', '上海个税用途 code 应保持 needs-confirmation');
 
 ['武汉', '合肥', '福州'].forEach(function (name) {
   assert(guideOf(name).severance.code === 'needs-confirmation',
