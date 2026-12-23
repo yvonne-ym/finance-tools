@@ -137,6 +137,14 @@
       flex: 0 0 128px;
       width: 128px;
     }
+    /* 长沙等自选整数基数城市：档次行内显示整数输入框 */
+    .form-item .level-row .input-wrap {
+      flex: 0 0 180px;
+      width: 180px;
+    }
+    .form-item .level-row .input-wrap[hidden] {
+      display: none;
+    }
     .form-item .level-base {
       flex: 1 1 auto;
       min-width: 0;
@@ -191,6 +199,10 @@
         gap: 8px;
       }
       .form-item .level-row select {
+        flex: none;
+        width: 100%;
+      }
+      .form-item .level-row .input-wrap {
         flex: none;
         width: 100%;
       }
@@ -344,13 +356,13 @@ var _hmt = _hmt || [];
             <div class="hint">可单独勾选，未勾选的险种不计入合计</div>
           </div>
 
-          <!-- 基数设置模式 -->
-          <div class="form-item">
+          <!-- 基数设置模式（长沙为区间自选整数，不存在“档次/自定义”两种模式，整组隐藏） -->
+          <div class="form-item" id="baseModeItem">
             <label>基数设置模式</label>
             <div class="radio-group" role="radiogroup" aria-label="基数设置模式">
               <label class="radio-option">
                 <input type="radio" name="baseMode" value="level" checked>
-                <span>按档次选择</span>
+                <span id="levelRadioText">按档次选择</span>
               </label>
               <label class="radio-option">
                 <input type="radio" name="baseMode" value="custom">
@@ -360,9 +372,9 @@ var _hmt = _hmt || [];
             <div class="hint">按档次模式自动换算基数，自定义模式手动填写</div>
           </div>
 
-          <!-- 缴费档次 -->
+          <!-- 缴费档次（长沙为区间内自选整数基数） -->
           <div class="form-item" id="levelItem">
-            <label for="levelSelect">缴费档次</label>
+            <label for="levelSelect" id="levelItemLabel">缴费档次</label>
             <div class="level-row">
               <select id="levelSelect">
                 <option value="60">60%</option>
@@ -372,7 +384,11 @@ var _hmt = _hmt || [];
                 <option value="200">200%</option>
                 <option value="300">300%</option>
               </select>
-              <div class="level-base">当前档次对应养老基数：<strong id="levelBaseValue">0</strong><span class="unit-text">元/月</span></div>
+              <div class="input-wrap" id="integerBaseItem" hidden>
+                <input type="number" id="integerPensionBase" value="6843" min="4106" max="20529" step="1" inputmode="numeric" aria-label="整数养老基数">
+                <span class="unit">元</span>
+              </div>
+              <div class="level-base" id="levelBaseItem">当前档次对应养老基数：<strong id="levelBaseValue">0</strong><span class="unit-text">元/月</span></div>
             </div>
             <div class="hint" id="levelHint">按当地社平工资的 60% ~ 300% 选择</div>
           </div>
@@ -609,6 +625,12 @@ var _hmt = _hmt || [];
     var pensionCheck = document.getElementById('pensionCheck');
     var medicalCheck = document.getElementById('medicalCheck');
     var levelSelect = document.getElementById('levelSelect');
+    var integerPensionBase = document.getElementById('integerPensionBase');
+    var integerBaseItem = document.getElementById('integerBaseItem');
+    var baseModeItem = document.getElementById('baseModeItem');
+    var levelBaseItem = document.getElementById('levelBaseItem');
+    var levelItemLabel = document.getElementById('levelItemLabel');
+    var levelRadioText = document.getElementById('levelRadioText');
     var customPensionBase = document.getElementById('customPensionBase');
     var customMedicalBase = document.getElementById('customMedicalBase');
 
@@ -681,9 +703,51 @@ var _hmt = _hmt || [];
       return best;
     }
 
-    // 按城市档位重建缴费档次下拉：金额档显示「X 元」，其余城市沿用百分比档
-    // 文案为「数值%」，value 为数值；尽量保留已选档位，否则默认 100（含 100 时），否则第一项
+    // 区间内自选整数基数（长沙 any-integer）
+    function isAnyInteger(city) {
+      return !!city && city.tierMode === 'any-integer';
+    }
+
+    function integerBaseDefault(city) {
+      var min = Number(city && city.pensionMin) || 0;
+      return min > 0 ? Math.round(min / 0.6) : 0;
+    }
+
+    // 城市切换或输入框失焦时，把长沙基数约束为区间内整数；输入过程中不强制改写，避免打断输入
+    function normalizeIntegerBase(city) {
+      if (!integerPensionBase) return;
+      var min = Number(city.pensionMin) || 0;
+      var max = Number(city.pensionMax) || 0;
+      var raw = String(integerPensionBase.value == null ? '' : integerPensionBase.value).trim();
+      var n = Number(raw);
+      if (raw === '' || !isFinite(n)) {
+        integerPensionBase.value = String(integerBaseDefault(city));
+        return;
+      }
+      n = Math.round(n);
+      if (n < min) n = min;
+      if (max > 0 && n > max) n = max;
+      integerPensionBase.value = String(n);
+    }
+
+    // 按城市模式切换档次控件：金额档显示「X 元」下拉，长沙显示整数基数输入框，其余沿用百分比档
     function syncLevelOptions(city) {
+      var anyInteger = isAnyInteger(city);
+      if (integerBaseItem) integerBaseItem.hidden = !anyInteger;
+      if (levelSelect) levelSelect.hidden = anyInteger;
+      if (levelBaseItem) levelBaseItem.hidden = anyInteger;
+      if (levelItemLabel) levelItemLabel.textContent = anyInteger ? '养老缴费基数' : '缴费档次';
+      if (levelRadioText) levelRadioText.textContent = anyInteger ? '自选基数' : '按档次选择';
+
+      if (anyInteger) {
+        if (integerPensionBase) {
+          integerPensionBase.min = String(city.pensionMin);
+          integerPensionBase.max = String(city.pensionMax);
+        }
+        normalizeIntegerBase(city);
+        return;
+      }
+
       var tiers = amountTiers(city);
       if (tiers.length) {
         var prevAmount = FT.toNumber(levelSelect.value, 0);
@@ -734,23 +798,35 @@ var _hmt = _hmt || [];
 
     // 根据模式 / 城市切换输入项显隐与范围提示
     function refreshVisibility(city) {
-      var isCustom = getRadioValue(radioModes) === 'custom';
+      var anyIntegerMode = isAnyInteger(city);
+      // 长沙只有“区间自选整数基数”一种模式，隐藏档次/自定义切换，避免两个入口语义重复
+      var isCustom = !anyIntegerMode && getRadioValue(radioModes) === 'custom';
       var isOther = citySelect.value === '其他';
 
       var levelHintEl = document.getElementById('levelHint');
       if (levelHintEl) {
-        levelHintEl.textContent = amountTiers(city).length
-          ? '当地为固定金额基数档，请选择具体基数；月缴金额为所选基数 × 缴费比例。'
-          : (city.levelHint || '按当地社平工资的 60% ~ 300% 选择');
+        if (isAnyInteger(city)) {
+          levelHintEl.textContent = '长沙允许在 ' + city.pensionMin + '–' + city.pensionMax
+            + ' 元/月之间选择整数养老基数；月缴金额为所选基数 × ' + FT.formatMoney(city.pensionRate, 0) + '%。';
+        } else {
+          levelHintEl.textContent = amountTiers(city).length
+            ? '当地为固定金额基数档，请选择具体基数；月缴金额为所选基数 × 缴费比例。'
+            : (city.levelHint || '按当地社平工资的 60% ~ 300% 选择');
+        }
       }
 
       var formulaEl = document.getElementById('pensionFormulaText');
       if (formulaEl) {
-        formulaEl.textContent = amountTiers(city).length
-          ? '养老基数 = 所选固定金额档基数（月缴 = 基数 × 缴费比例）'
-          : '养老基数 = 养老基数下限 ÷ 0.6 × 档次比例';
+        if (isAnyInteger(city)) {
+          formulaEl.textContent = '养老基数由用户在上下限之间选择整数（月缴 = 基数 × 缴费比例）';
+        } else {
+          formulaEl.textContent = amountTiers(city).length
+            ? '养老基数 = 所选固定金额档基数（月缴 = 基数 × 缴费比例）'
+            : '养老基数 = 养老基数下限 ÷ 0.6 × 档次比例';
+        }
       }
 
+      if (baseModeItem) baseModeItem.hidden = anyIntegerMode;
       levelItem.hidden = isCustom;
       customPensionItem.hidden = !isCustom;
       // 自定义医保基数：仅自定义模式且医保按比例；「其他」城市在自定义参数中填写医保基数
@@ -874,9 +950,11 @@ var _hmt = _hmt || [];
     // ---------- 4. 核心计算 ----------
     function calculate() {
       var city = getCityParams();
-      var isCustom = getRadioValue(radioModes) === 'custom';
+      var anyIntegerMode = isAnyInteger(city);
+      var isCustom = !anyIntegerMode && getRadioValue(radioModes) === 'custom';
       var tiers = isCustom ? [] : amountTiers(city);
       var isAmountList = tiers.length > 0;
+      var isIntegerBase = !isCustom && anyIntegerMode;
       var levelRate = Math.max(0, FT.toNumber(levelSelect.value, 100)) / 100;
 
       refreshVisibility(city);
@@ -886,6 +964,9 @@ var _hmt = _hmt || [];
       var pensionBase;
       if (isCustom) {
         pensionBase = Math.max(0, FT.toNumber(customPensionBase.value, 0));
+      } else if (isIntegerBase) {
+        // 长沙：区间内自选整数基数，直接使用输入值
+        pensionBase = Math.max(0, FT.toNumber(integerPensionBase.value, 0));
       } else if (isAmountList) {
         // 固定金额基数档直接使用所选档位金额，不做「下限 ÷ 0.6 × 比例」换算
         pensionBase = clamp(Math.max(0, FT.toNumber(levelSelect.value, 0)), city.pensionMin, city.pensionMax);
@@ -942,6 +1023,18 @@ var _hmt = _hmt || [];
             + FT.formatMoney(city.medicalMin) + ' ~ ' + FT.formatMoney(city.medicalMax) + ' 元）');
         }
       }
+      if (isIntegerBase) {
+        var intRaw = String(integerPensionBase.value == null ? '' : integerPensionBase.value).trim();
+        var intVal = Number(intRaw);
+        if (intRaw === '' || !isFinite(intVal)) {
+          warnings.push('请输入长沙养老基数（' + city.pensionMin + '–' + city.pensionMax + ' 元之间的整数）；离开输入框后将恢复为默认基数');
+        } else if (intVal < city.pensionMin || (city.pensionMax > 0 && intVal > city.pensionMax)) {
+          warnings.push('养老基数 ' + FT.formatMoney(intVal) + ' 元超出长沙可选范围（'
+            + city.pensionMin + ' ~ ' + city.pensionMax + ' 元）；离开输入框后将自动调整到最近边界');
+        } else if (Math.floor(intVal) !== intVal) {
+          warnings.push('长沙养老基数应为整数；离开输入框后将自动四舍五入，实际以经办机构核定为准');
+        }
+      }
       if (city.isOther && city.pensionMax > 0 && city.pensionMax < city.pensionMin) {
         warnings.push('养老基数上限小于下限，请检查「其他城市参数」');
       }
@@ -964,7 +1057,7 @@ var _hmt = _hmt || [];
       var basisParts = [];
       if (pensionCheck.checked) {
         basisParts.push('养老基数 ' + FT.formatMoney(pensionBase, 0) + ' 元'
-          + (isAmountList ? '（固定金额基数档）' : '') + '、比例 '
+          + (isAmountList ? '（固定金额基数档）' : (isIntegerBase ? '（整数自选基数）' : '')) + '、比例 '
           + FT.formatMoney(city.pensionRate, 0) + '%');
       }
       if (medicalCheck.checked) {
@@ -991,13 +1084,19 @@ var _hmt = _hmt || [];
       calculate();
     }
 
-    [levelSelect, otherMedicalMode, pensionCheck, medicalCheck,
+    [levelSelect, integerPensionBase, otherMedicalMode, pensionCheck, medicalCheck,
       customPensionBase, customMedicalBase, otherPensionMin, otherPensionMax,
       otherPensionRate, otherMedicalBase, otherMedicalRate]
       .concat(radioModes)
       .forEach(function (el) {
         FT.bindLiveCalc(el, calculate);
       });
+    if (integerPensionBase) {
+      integerPensionBase.addEventListener('change', function () {
+        normalizeIntegerBase(getCityParams());
+        calculate();
+      });
+    }
     FT.bindLiveCalc(citySelect, onCityChange);
 
     // ---------- 6. 页面加载后先同步档位再算一次 ----------

@@ -714,6 +714,50 @@ assert(html.includes('ensureAmountTiers'), '缺少本地记忆金额档兼容处
 assert(Math.abs(6000 * 20 / 100 - 1200) < 1e-9, '苏州 6000 元档养老月缴应为 1200.00');
 assert(Math.abs(25127 * 20 / 100 - 5025.4) < 1e-9, '苏州 25127 元档养老月缴应为 5025.40');
 
+// ---------- 长沙区间内自选整数基数（any-integer） ----------
+const changsha = currentDetails12['长沙'] || {};
+assert(changsha.tierMode === 'any-integer', '长沙: tierMode 应为 any-integer');
+assert(Number(changsha.pensionMin) === 4106 && Number(changsha.pensionMax) === 20529,
+  '长沙: 养老基数区间应为 4106–20529');
+assert(Number(changsha.pensionRate) === 20, '长沙: 养老费率应为 20%');
+assert(changsha.medicalMode === 'fixed' && Number(changsha.medicalFixed) === 372.22,
+  '长沙: 医保应为固定 372.22 元/月');
+
+assert(html.includes('id="integerPensionBase"'), '计算器缺少整数基数输入框');
+assert(/id="integerPensionBase"[^>]*min="4106"[^>]*max="20529"[^>]*step="1"[^>]*inputmode="numeric"/.test(html)
+  || (/min="4106"/.test(html) && /max="20529"/.test(html) && /step="1"/.test(html)),
+  '整数基数输入框缺少 min/max/step/inputmode 约束');
+assert(html.includes("tierMode === 'any-integer'"), '计算器缺少 any-integer 分支');
+assert(html.includes('integerPensionBase.value'), '计算器未读取整数基数输入值');
+assert(html.includes('长沙允许在 ') && html.includes('之间选择整数养老基数'),
+  '缺少长沙自选整数基数提示文案');
+assert(html.includes('养老基数由用户在上下限之间选择整数（月缴 = 基数 × 缴费比例）'),
+  '缺少 any-integer 公式说明');
+assert(html.includes('（整数自选基数）'), '计算依据缺少整数自选基数标注');
+assert(html.includes('长沙养老基数应为整数；离开输入框后将自动四舍五入，实际以经办机构核定为准'),
+  '缺少小数基数提示文案');
+assert(html.includes('id="levelRadioText"') && html.includes('自选基数'), '缺少动态单选文案');
+assert(html.includes('id="baseModeItem"'), '缺少基数模式整组容器');
+assert(/baseModeItem\.hidden\s*=\s*anyIntegerMode/.test(html),
+  '长沙应隐藏重复的基数模式切换组');
+assert(html.includes('id="integerBaseItem"') && html.includes('id="levelBaseItem"'),
+  '缺少整数输入框与档次基数展示的显隐节点');
+assert(html.includes('normalizeIntegerBase'), '缺少非法整数基数回退逻辑');
+assert(/integerPensionBase\.addEventListener\('change'[\s\S]*?normalizeIntegerBase/.test(html),
+  '整数基数失焦后应执行范围和整数约束');
+assert(/Math\.round\(n\)/.test(html), '整数基数约束应进行四舍五入');
+const integerBindBlock = html.match(/\[\s*levelSelect,[\s\S]*?\]\s*\.concat\(radioModes\)/);
+assert(integerBindBlock && integerBindBlock[0].includes('integerPensionBase'),
+  '长沙整数基数输入框应绑定实时计算事件');
+
+assert(Math.abs(4106 * 20 / 100 - 821.2) < 1e-9, '长沙 4106 元基数养老月缴应为 821.20');
+assert(Math.abs(6843 * 20 / 100 - 1368.6) < 1e-9, '长沙 6843 元基数养老月缴应为 1368.60');
+assert(Math.abs(20529 * 20 / 100 - 4105.8) < 1e-9, '长沙 20529 元基数养老月缴应为 4105.80');
+assert(Math.abs(4106 * 20 / 100 + 372.22 - 1193.42) < 1e-9, '长沙 4106 元基数合计应为 1193.42');
+assert(Math.abs(6843 * 20 / 100 + 372.22 - 1740.82) < 1e-9, '长沙 6843 元基数合计应为 1740.82');
+assert(Math.abs(20529 * 20 / 100 + 372.22 - 4478.02) < 1e-9, '长沙 20529 元基数合计应为 4478.02');
+
+
 
 const monthInPage = comparisonHtml.match(/<!-- SOCIAL_COMPARISON_MONTH_START -->([\s\S]*?)<!-- SOCIAL_COMPARISON_MONTH_END -->/);
 assert(!!monthInPage && monthInPage[1] === String(data.meta.updatedAt).slice(0, 7),
