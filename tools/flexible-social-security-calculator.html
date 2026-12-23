@@ -456,7 +456,7 @@ var _hmt = _hmt || [];
         </div>
 
         <div class="note">
-          计算口径：按档次模式下 <code>养老基数 = 养老基数下限 ÷ 0.6 × 档次比例</code>，并自动限定在上下限之间；
+          计算口径：按档次模式下 <code id="pensionFormulaText">养老基数 = 养老基数下限 ÷ 0.6 × 档次比例</code>，并自动限定在上下限之间；
           自定义模式按填写基数计算，超出当地上下限时会给出提示。医保按各城市固定额或基数比例计算，未勾选的险种不计入合计。
         </div>
 
@@ -593,6 +593,12 @@ var _hmt = _hmt || [];
     var SOCIAL_DETAIL_MAP = typeof SocialStandards.getSocialDetailMap === 'function'
       ? SocialStandards.getSocialDetailMap()
       : {};
+    // 固定金额基数档（苏州、无锡）的 tierMode / tierValues 只在详情投影中，一并补入计算参数
+    Object.keys(SOCIAL_DETAIL_MAP).forEach(function (name) {
+      if (!CITY_MAP[name]) return;
+      CITY_MAP[name].tierMode = SOCIAL_DETAIL_MAP[name].tierMode;
+      CITY_MAP[name].tierValues = SOCIAL_DETAIL_MAP[name].tierValues;
+    });
     var SourcePanel = FT.SourcePanel;
 
     // 未配置 levels 的城市使用全局默认档位
@@ -656,9 +662,40 @@ var _hmt = _hmt || [];
       return value;
     }
 
-    // 按城市档位重建缴费档次下拉：city.levels || DEFAULT_LEVELS
+    // 固定金额基数档（amount-list）的合法档位；其他模式返回空数组
+    function amountTiers(city) {
+      return (city && city.tierMode === 'amount-list' && Array.isArray(city.tierValues))
+        ? city.tierValues : [];
+    }
+
+    // 默认档：保留合法金额档；否则取最接近「下限 ÷ 0.6」的档位，距离相同取较低金额
+    function pickClosestTier(city, tiers, prevAmount) {
+      if (tiers.indexOf(prevAmount) > -1) return prevAmount;
+      var ref = city && city.pensionMin > 0 ? city.pensionMin / 0.6 : 0;
+      var best = tiers[0];
+      for (var i = 1; i < tiers.length; i++) {
+        var diff = Math.abs(tiers[i] - ref);
+        var bestDiff = Math.abs(best - ref);
+        if (diff < bestDiff || (diff === bestDiff && tiers[i] < best)) best = tiers[i];
+      }
+      return best;
+    }
+
+    // 按城市档位重建缴费档次下拉：金额档显示「X 元」，其余城市沿用百分比档
     // 文案为「数值%」，value 为数值；尽量保留已选档位，否则默认 100（含 100 时），否则第一项
     function syncLevelOptions(city) {
+      var tiers = amountTiers(city);
+      if (tiers.length) {
+        var prevAmount = FT.toNumber(levelSelect.value, 0);
+        var tierHtml = '';
+        for (var t = 0; t < tiers.length; t++) {
+          tierHtml += '<option value="' + tiers[t] + '">' + tiers[t] + ' 元</option>';
+        }
+        levelSelect.innerHTML = tierHtml;
+        levelSelect.value = String(pickClosestTier(city, tiers, prevAmount));
+        return;
+      }
+
       var levels = (city && city.levels && city.levels.length) ? city.levels : DEFAULT_LEVELS;
       var prevVal = parseInt(levelSelect.value, 10);
       var html = '';
@@ -701,7 +738,18 @@ var _hmt = _hmt || [];
       var isOther = citySelect.value === '其他';
 
       var levelHintEl = document.getElementById('levelHint');
-      if (levelHintEl) levelHintEl.textContent = city.levelHint || '按当地社平工资的 60% ~ 300% 选择';
+      if (levelHintEl) {
+        levelHintEl.textContent = amountTiers(city).length
+          ? '当地为固定金额基数档，请选择具体基数；月缴金额为所选基数 × 缴费比例。'
+          : (city.levelHint || '按当地社平工资的 60% ~ 300% 选择');
+      }
+
+      var formulaEl = document.getElementById('pensionFormulaText');
+      if (formulaEl) {
+        formulaEl.textContent = amountTiers(city).length
+          ? '养老基数 = 所选固定金额档基数（月缴 = 基数 × 缴费比例）'
+          : '养老基数 = 养老基数下限 ÷ 0.6 × 档次比例';
+      }
 
       levelItem.hidden = isCustom;
       customPensionItem.hidden = !isCustom;
@@ -827,6 +875,8 @@ var _hmt = _hmt || [];
     function calculate() {
       var city = getCityParams();
       var isCustom = getRadioValue(radioModes) === 'custom';
+      var tiers = isCustom ? [] : amountTiers(city);
+      var isAmountList = tiers.length > 0;
       var levelRate = Math.max(0, FT.toNumber(levelSelect.value, 100)) / 100;
 
       refreshVisibility(city);
@@ -836,6 +886,9 @@ var _hmt = _hmt || [];
       var pensionBase;
       if (isCustom) {
         pensionBase = Math.max(0, FT.toNumber(customPensionBase.value, 0));
+      } else if (isAmountList) {
+        // 固定金额基数档直接使用所选档位金额，不做「下限 ÷ 0.6 × 比例」换算
+        pensionBase = clamp(Math.max(0, FT.toNumber(levelSelect.value, 0)), city.pensionMin, city.pensionMax);
       } else if (city.pensionMin > 0) {
         pensionBase = clamp(city.pensionMin / 0.6 * levelRate, city.pensionMin, city.pensionMax);
       } else {
@@ -855,7 +908,10 @@ var _hmt = _hmt || [];
         } else if (isCustom) {
           medicalBase = Math.max(0, FT.toNumber(customMedicalBase.value, 0));
         } else if (city.medicalMin > 0) {
-          medicalBase = clamp(city.medicalMin / 0.6 * levelRate, city.medicalMin, city.medicalMax);
+          // 固定金额基数档城市（如无锡）的医保基数随所选档位基数变化，不做百分比反推
+          medicalBase = isAmountList
+            ? clamp(Math.max(0, FT.toNumber(levelSelect.value, 0)), city.medicalMin, city.medicalMax)
+            : clamp(city.medicalMin / 0.6 * levelRate, city.medicalMin, city.medicalMax);
         }
         medicalAmount = medicalBase * city.medicalRate / 100;
         if (Number(city.medicalExtraMonthly) > 0) {
@@ -907,7 +963,8 @@ var _hmt = _hmt || [];
       // ---------- 计算依据（勾选的险种才展示） ----------
       var basisParts = [];
       if (pensionCheck.checked) {
-        basisParts.push('养老基数 ' + FT.formatMoney(pensionBase, 0) + ' 元、比例 '
+        basisParts.push('养老基数 ' + FT.formatMoney(pensionBase, 0) + ' 元'
+          + (isAmountList ? '（固定金额基数档）' : '') + '、比例 '
           + FT.formatMoney(city.pensionRate, 0) + '%');
       }
       if (medicalCheck.checked) {
@@ -1021,7 +1078,24 @@ var _hmt = _hmt || [];
           restored = true;
         }
       });
-      if (restored) els.forEach(dispatchLive);
+      if (restored) {
+        els.forEach(dispatchLive);
+      }
+
+      // 老记忆里的百分比档对固定金额基数档城市（苏州、无锡）无效：重新同步金额档并重算
+      (function ensureAmountTiers() {
+        var SS = window.FinanceTools && window.FinanceTools.SocialStandards;
+        var select = document.getElementById('citySelect');
+        var level = document.getElementById('levelSelect');
+        if (!SS || !select || !level || typeof SS.getSocialDetailMap !== 'function') return;
+        var detail = SS.getSocialDetailMap()[select.value];
+        if (!detail || detail.tierMode !== 'amount-list' || !Array.isArray(detail.tierValues)) return;
+        if (detail.tierValues.indexOf(Number(level.value)) > -1) return;
+        var ev;
+        try { ev = new Event('change', { bubbles: true }); }
+        catch (e) { ev = document.createEvent('Event'); ev.initEvent('change', true, false); }
+        select.dispatchEvent(ev);
+      })();
     }
 
     // 2) URL 参数：?city=城市名 覆盖本地记忆，仅接受 #citySelect 中真实存在的固定城市

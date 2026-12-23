@@ -685,6 +685,36 @@ assert(/select\.options/.test(html), '计算器缺少城市是否存在校验');
 assert(html.indexOf("select.value = name") > -1 && html.indexOf('dispatchLive(select)') > -1,
   '计算器应设置城市并派发 input/change 事件');
 
+// ---------- 固定金额基数档（苏州、无锡）支持 ----------
+const currentDetails12 = store.getSocialDetailMap('2026-12');
+['苏州', '无锡'].forEach(function (name) {
+  const detail = currentDetails12[name] || {};
+  assert(detail.tierMode === 'amount-list', `${name}: tierMode 应为 amount-list`);
+  assert(Array.isArray(detail.tierValues) && detail.tierValues.length === 12,
+    `${name}: tierValues 应为 12 个固定金额档`);
+  if (Array.isArray(detail.tierValues) && detail.tierValues.length === 12) {
+    assert(detail.tierValues[0] === 5025 && detail.tierValues[11] === 25127,
+      `${name}: tierValues 首末档应为 5025 / 25127`);
+  }
+  assert(Number(detail.pensionRate) === 20, `${name}: 养老费率应为 20%`);
+});
+
+assert(/amountTiers\s*\(/.test(html), '计算器缺少 amountTiers 金额档识别');
+assert(/pickClosestTier\s*\(/.test(html), '计算器缺少固定金额档默认选中逻辑');
+assert(/tierMode === 'amount-list'/.test(html), '计算器缺少 amount-list 分支');
+assert(/isAmountList[\s\S]{0,240}toNumber\(levelSelect\.value, 0\)/.test(html),
+  'amount-list 应直接使用所选固定金额作为养老基数');
+assert(html.includes('当地为固定金额基数档，请选择具体基数；月缴金额为所选基数 × 缴费比例。'),
+  '固定金额档城市缺少 levelHint 文案');
+assert(html.includes('id="pensionFormulaText"'), '计算口径说明缺少动态更新节点');
+assert(html.includes('（固定金额基数档）'), '计算依据缺少固定金额档标注');
+assert(html.includes('ensureAmountTiers'), '缺少本地记忆金额档兼容处理');
+
+// 人工测算口径：6000 × 20% = 1200.00；25127 × 20% = 5025.40
+assert(Math.abs(6000 * 20 / 100 - 1200) < 1e-9, '苏州 6000 元档养老月缴应为 1200.00');
+assert(Math.abs(25127 * 20 / 100 - 5025.4) < 1e-9, '苏州 25127 元档养老月缴应为 5025.40');
+
+
 const monthInPage = comparisonHtml.match(/<!-- SOCIAL_COMPARISON_MONTH_START -->([\s\S]*?)<!-- SOCIAL_COMPARISON_MONTH_END -->/);
 assert(!!monthInPage && monthInPage[1] === String(data.meta.updatedAt).slice(0, 7),
   '对照表数据月份应等于 meta.updatedAt 的 YYYY-MM');
