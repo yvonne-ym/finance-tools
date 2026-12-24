@@ -362,7 +362,13 @@ var _hmt = _hmt || [];
       reference: '相关工资口径，适用前需核对'
     };
 
-    var TAX_CALIBER_NOTE = '口径提示：本页带出的工资仅作离职补偿金个税“免税基数参考”，与经济补偿金“三倍封顶工资”的官方口径可能不同，两者不可混用；免税基数采用的工资口径及执行细则以主管税务机关规定为准。';
+    var TAX_USAGE_LABELS = {
+      'official-tax-standard': '税务标准 / 申报系统参数',
+      'common-reference': '实务常用参考，以扣缴端为准',
+      'needs-confirmation': '口径待税务或申报系统确认'
+    };
+
+    var TAX_CALIBER_NOTE = '口径提示：本页带出的工资仅作离职补偿金个税“免税基数参考”；即使与经济补偿金“三倍封顶”使用同一工资数值，两者仍分别属于个税申报和劳动法补偿口径。免税基数、税款所属期及执行细则以自然人电子税务局扣缴端或主管税务机关为准。';
 
     // 个税免税基数使用年度工资；缺年度值时用月工资 × 12 折算。
     function resolveYearlyWage(item) {
@@ -432,6 +438,7 @@ var _hmt = _hmt || [];
         ? FT.formatMoney(item.avgWageCompYearly) + ' 元/年'
         : '由月工资 × 12 折算：' + FT.formatMoney(wage) + ' 元/年';
 
+      var taxDetail = item.taxUsageDetail || {};
       var rows = [
         { label: '城市', value: cityName },
         { label: '数据年度', value: yearText },
@@ -440,13 +447,37 @@ var _hmt = _hmt || [];
         { label: '工资口径', value: basisText },
         { label: '数据级别', value: confidenceText }
       ];
-      if (item.compPublishedAt) rows.push({ label: '发布日期', value: item.compPublishedAt });
-      if (item.compVerifiedAt) rows.push({ label: '核验日期', value: item.compVerifiedAt });
+      if (TAX_USAGE_LABELS[taxDetail.status]) {
+        rows.push({ label: '个税用途状态', value: TAX_USAGE_LABELS[taxDetail.status] });
+      }
+      if (item.compPublishedAt) rows.push({ label: '工资发布日期', value: item.compPublishedAt });
+      if (item.compVerifiedAt) rows.push({ label: '工资核验日期', value: item.compVerifiedAt });
       if (item.sourceCompUrl) {
-        rows.push({ label: '来源链接', value: item.sourceCompUrl, href: item.sourceCompUrl });
+        rows.push({ label: '工资数据来源', value: item.sourceCompUrl, href: item.sourceCompUrl });
+      }
+      if (taxDetail.evidenceUrl) {
+        rows.push({ label: '个税政策依据', value: taxDetail.evidenceUrl, href: taxDetail.evidenceUrl });
+      }
+      if (taxDetail.filingGuideUrl) {
+        rows.push({ label: '扣缴端申报指引', value: taxDetail.filingGuideUrl, href: taxDetail.filingGuideUrl });
+      }
+      if (taxDetail.filingGuideReprintUrl) {
+        rows.push({ label: '申报指引转载', value: taxDetail.filingGuideReprintUrl, href: taxDetail.filingGuideReprintUrl });
+      }
+      if (Array.isArray(taxDetail.practiceReferenceUrls)) {
+        taxDetail.practiceReferenceUrls.forEach(function (url, index) {
+          if (url) {
+            rows.push({
+              label: '实务口径参考' + (index + 1),
+              value: url,
+              href: url
+            });
+          }
+        });
       }
 
       var notes = [];
+      if (taxDetail.note) notes.push(taxDetail.note);
       if (item.compRemark) notes.push(item.compRemark);
       notes.push(TAX_CALIBER_NOTE);
 

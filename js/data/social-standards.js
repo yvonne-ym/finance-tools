@@ -19,7 +19,7 @@
   return {
   "meta": {
     "schemaVersion": "1.3",
-    "updatedAt": "2026-12-21",
+    "updatedAt": "2026-12-24",
     "description": "灵活就业社保参数表；按地区+生效期间版本化；更新时新增期间记录，不覆盖历史。",
     "fieldNotes": {
       "periods": "权威原始位置：社保与医保参数按“险种 + 期间”存于 periods[]，养老与医保险种的调整月份可以不同。城市记录顶层只保留身份字段与工资域字段。",
@@ -55,7 +55,7 @@
       "avgWageFullUsage": "可选：medical-only 表示该全口径工资仅供医保用途，不得当作养老全口径工资",
       "wageSeries": "工资序列数组；每条序列含 seriesId、wageGroup（statistics/hr-tax/medical-insurance）、basis、yearly、monthly、monthlyPrecise、monthlySourceType、usableFor、source 与 remark。seriesId 全库唯一。",
       "severanceUsage": "经济补偿用途判断：status=official-evidence/common-reference/needs-confirmation/not-applicable；adoptedSeriesId 指向默认采用的 wageSeries；evidenceUrl 仅在有明确补偿用途官方依据时填写。",
-      "taxUsage": "离职补偿金个税免税用途判断：status=official-tax-standard/common-reference/needs-confirmation；exemptionMultiple 为免税倍数，exemptionAmount 仅在税务机关已公布具体额度时填写。",
+      "taxUsage": "离职补偿金个税免税用途判断：status=official-tax-standard/common-reference/needs-confirmation；exemptionMultiple 为免税倍数，exemptionAmount 仅在税务机关已公布具体额度时填写；evidenceUrl 为财税规则或税务答复链接，filingGuideUrl/filingGuideReprintUrl 为扣缴端申报指引，practiceReferenceUrls 为实务口径参考。",
       "sourcePensionUrl": "兼容投影字段：store 从养老 period.source.sourceUrl 生成，权威值在 periods[].source.sourceUrl。",
       "sourceMedicalUrl": "兼容投影字段：store 从医保 period.source.sourceUrl 生成，权威值在 periods[].source.sourceUrl；该月无医保期间时不输出。",
       "sourceDoc": "兼容投影字段：优先养老 period.source.sourceDoc，其次医保；不存在文号时为空字符串。权威值在 periods[].source.sourceDoc。",
@@ -210,13 +210,20 @@
         "verifiedAt": "2026-12-22"
       },
       "taxUsage": {
-        "status": "needs-confirmation",
+        "status": "common-reference",
         "adoptedSeriesId": "shanghai-2025-full-caliber-employment",
         "exemptionMultiple": 3,
         "exemptionAmount": null,
-        "evidenceUrl": null,
-        "note": "个税政策中的“当地上年职工平均工资”由税务执行口径确定；上海税务公开问答仅重申3倍以内免税规则，未明确2025年度免税额度或直接采用社保全口径就业人员平均工资。150924元为12577×12的参考年工资，不是已确认的个税免税额度，实际以主管税务机关申报系统或最新公告为准。",
-        "verifiedAt": "2026-12-22"
+        "evidenceUrl": "https://shanghai.chinatax.gov.cn/zcfw/zcfgk/grsds/201901/t443546.html",
+        "filingGuideUrl": "https://m.thepaper.cn/newsDetail_forward_33253225",
+        "filingGuideReprintUrl": "https://si12333.cn/qa/sseck.html",
+        "practiceReferenceUrls": [
+          "https://www.dehehantong.com/news/articles/72.html",
+          "https://www.bestchoiceco.com/106314/.html",
+          "http://7-dimension.com/index.php?id=972"
+        ],
+        "note": "上海实务申报参考采用人社部门公布的上年度全口径城镇单位就业人员平均工资，而非统计年鉴传统的城镇非私营单位就业人员平均工资。采用的2025年度全口径月平均工资12577元来自上海人社2026-08-18公告，年工资按12个月折算为150924元，3倍参考免税额为452772元；该金额是按实务常用口径折算的参考值，不是上海税务公开文件直接公布的固定免税额度。自然人电子税务局扣缴端会按页面提示的本地区年平均工资自动带出免税收入，实际税款所属期、年度参数和免税金额以扣缴端及主管税务机关口径为准，人工测算应与申报系统核对。",
+        "verifiedAt": "2026-12-24"
       },
       "periods": [
         {

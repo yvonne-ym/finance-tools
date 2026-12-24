@@ -422,8 +422,20 @@ records.forEach(function (r) {
     assert(severance.status === 'official-evidence', '上海补偿用途应为 official-evidence');
     assert(/tjjbc_17536/.test(severance.evidenceUrl || ''), '上海补偿用途应链接上海人社明确问答');
     assert(severance.adoptedSeriesId === 'shanghai-2025-full-caliber-employment', '上海补偿应采用全口径就业人员工资序列');
-    assert(tax.status === 'needs-confirmation', '上海个税口径在缺少税务明确额度时应保持待确认');
-    assert(tax.exemptionAmount === null, '上海不得把社保全口径年工资误写为税务已公布免税额度');
+    assert(tax.status === 'common-reference', '上海个税实务口径在无税务公开固定额度时应为 common-reference');
+    assert(tax.exemptionAmount === null, '上海不得把折算参考值误写为税务已公布免税额度');
+    assert(/12577/.test(tax.note || '') && /452772/.test(tax.note || ''),
+      '上海个税说明应列明月工资和3倍折算参考值');
+    assert(/扣缴端/.test(tax.note || '') && /自动带出/.test(tax.note || ''),
+      '上海个税说明应提示以扣缴端自动带出参数为准');
+    assert(/t443546/.test(tax.evidenceUrl || ''), '上海个税应保留财税规则官方链接');
+    assert(isHttpUrl(tax.filingGuideUrl), '上海个税应有扣缴端申报指引链接');
+    assert(isHttpUrl(tax.filingGuideReprintUrl), '上海个税应保留申报指引转载链接');
+    assert(Array.isArray(tax.practiceReferenceUrls) && tax.practiceReferenceUrls.length >= 3,
+      '上海个税应保留实务口径参考链接');
+    tax.practiceReferenceUrls.forEach(function (url) {
+      assert(isHttpUrl(url), '上海个税实务参考链接格式非法：' + url);
+    });
   }
   if (r.id === 'shenzhen') {
     assert(tax.status === 'official-tax-standard', '深圳个税用途应为 official-tax-standard');
@@ -507,7 +519,7 @@ assert(guideOf('天津').severance.code === 'official', '天津补偿用途 code
 assert(/id=4694579/.test(compMap['天津'].compUsageEvidenceUrl || ''), '天津补偿用途证据链接应可通过投影取得');
 assert(guideOf('上海').severance.code === 'official', '上海补偿用途 code 应为 official');
 assert(/37731/.test(guideOf('上海').severance.text), '上海补偿文案应说明三倍封顶参考值 37731');
-assert(guideOf('上海').incomeTax.code === 'needs-confirmation', '上海个税用途 code 应保持 needs-confirmation');
+assert(guideOf('上海').incomeTax.code === 'common-reference', '上海个税用途 code 应为 common-reference');
 
 ['武汉', '合肥', '福州'].forEach(function (name) {
   assert(guideOf(name).severance.code === 'needs-confirmation',
@@ -526,7 +538,7 @@ assert(guideOf('深圳').incomeTax.code === 'official-tax-standard', '深圳个�
 assert(/581643/.test(guideOf('深圳').incomeTax.text), '深圳个税文案应保留免税金额 581643');
 assert(/3\s*倍/.test(guideOf('深圳').incomeTax.text), '深圳个税文案应保留免税倍数');
 
-['武汉', '合肥', '上海', '天津'].forEach(function (name) {
+['武汉', '合肥', '天津'].forEach(function (name) {
   assert(guideOf(name).incomeTax.code === 'needs-confirmation',
     `${name} 个税用途 code 应为 needs-confirmation`);
 });
@@ -796,6 +808,9 @@ assert(html.includes('flexible-social-security-comparison.html'), '灵活就业�
 const cityWageHtml = fs.readFileSync(path.join(__dirname, '../tools/city-wage-caliber-table.html'), 'utf8');
 assert(/href="flexible-social-security-comparison\.html">\s*<h3>25城灵活就业社保缴费对照表<\/h3>/.test(cityWageHtml),
   '工资口径表页面缺少对照表内链');
+assert(cityWageHtml.includes('452772'), '工资口径表上海行应展示3倍折算参考金额');
+assert(cityWageHtml.includes('扣缴端自动带出'), '工资口径表上海行应提示以免税申报系统为准');
+assert(cityWageHtml.includes('t443546'), '工资口径表上海行应链接个税规则');
 
 // ---------- 离职补偿金个税：年度综合所得税率表（财税〔2018〕164号） ----------
 const payTaxPath = path.join(__dirname, '../tools/severance-pay-tax-calculator.html');
@@ -811,6 +826,9 @@ assert(payTaxHtml.includes('http://shanghai.chinatax.gov.cn/tax/bsfw/nszx/hdfk/2
   '缺少上海税务局官方依据链接');
 assert(!payTaxHtml.includes('超过 12 年的按 12 年计算'), '不应保留“超过 12 年按 12 年”表述');
 assert(payTaxHtml.includes('个税免税基数参考'), '城市工资应标注为个税免税基数参考');
+assert(payTaxHtml.includes('taxDetail.evidenceUrl'), '个税来源面板应渲染 taxUsageDetail.evidenceUrl');
+assert(payTaxHtml.includes('taxDetail.filingGuideUrl'), '个税来源面板应渲染扣缴端申报指引');
+assert(payTaxHtml.includes('taxDetail.practiceReferenceUrls'), '个税来源面板应渲染实务口径参考链接');
 
 const annualBrackets = [];
 const bracketMatch = payTaxHtml.match(/var ANNUAL_BRACKETS = \[([\s\S]*?)\];/);
