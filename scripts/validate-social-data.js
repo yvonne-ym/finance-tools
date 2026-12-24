@@ -164,14 +164,16 @@ assert(hz2027 && hz2027.values.medicalMin === 5122 && hz2027.values.medicalFixed
 assert(hz2027.coverageStatus === 'future-known', '杭州2027医保期间应标记为 future-known');
 
 const wh10 = medicalAt('武汉', '2026-10');
-assert(!wh10 || wh10.effectiveFrom !== '2026-11', '武汉 2026-10 不应选出 2026-11 才生效的医保期间');
+assert(wh10 && wh10.effectiveFrom === '2025-10', '武汉 2026-10 应命中2025社保年度医保期间');
+assert(wh10.values.medicalMin === 7496 && wh10.values.medicalRate === 4.8
+  && wh10.values.medicalExtraMonthly === 7, '武汉2026-10医保应为7496×4.8%+7元');
+assert(Math.round((7496 * 0.048 + 7) * 100) / 100 === 366.81, '武汉旧医保合计应为366.81元/月');
 const wh10Flat = store.flattenRecord(
   records.find(function (r) { return r.id === 'wuhan'; }),
   pensionAt('武汉', '2026-10'),
   wh10
 );
-assert(wh10Flat.medicalMin !== 7587 && wh10Flat.medicalRate !== 4.8,
-  '武汉 2026-10 不应出现 7587/4.8% 医保参数');
+assert(wh10Flat.medicalMin === 7496, '武汉2026-10投影医保基数应为7496');
 
 const nc08 = medicalAt('南昌', '2026-08');
 assert(nc08 && nc08.values.medicalMin === 8238 && nc08.values.medicalRate === 8.8,
@@ -504,6 +506,8 @@ assert(/art_1f16b45e4148401d8af8acc39c909849/.test(medicalAt('杭州', '2026-12'
 assert(medicalAt('杭州', '2027-01').effectiveFrom === '2027-01', '杭州2027医保期间应从2027-01执行');
 assert(/art_89737410c82748b5ae9c9f7269faaa68/.test(medicalAt('杭州', '2027-01').source.sourceUrl), '杭州2027医保来源应为杭州市医保局通告');
 assert(medicalAt('武汉', '2026-12').effectiveFrom === '2026-11', '武汉当前医保金额应从2026-11执行');
+assert(/yJOdV4hC4sbOQGrEnseENw/.test(medicalAt('武汉', '2026-12').source.sourceUrl), '武汉当前医保来源应为武汉医保局官方解读');
+assert(/t20261008_6027858/.test(pensionAt('武汉', '2026-12').source.sourceUrl), '武汉社保基数来源应为鄂人社发〔2026〕29号');
 assert(medicalAt('南昌', '2026-12').effectiveFrom === '2026-08', '南昌医保专用基数应从2026-08执行');
 assert(/洪医保发〔2026〕25号/.test(medicalAt('南昌', '2026-12').source.sourceDoc || ''), '南昌医保来源应保留文件号');
 assert(compMap['武汉'].compWageBasis === 'urban-non-private-on-duty', '武汉主序列应为非私营在岗');
