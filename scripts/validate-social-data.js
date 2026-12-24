@@ -797,6 +797,52 @@ const cityWageHtml = fs.readFileSync(path.join(__dirname, '../tools/city-wage-ca
 assert(/href="flexible-social-security-comparison\.html">\s*<h3>25城灵活就业社保缴费对照表<\/h3>/.test(cityWageHtml),
   '工资口径表页面缺少对照表内链');
 
+// ---------- 离职补偿金个税：年度综合所得税率表（财税〔2018〕164号） ----------
+const payTaxPath = path.join(__dirname, '../tools/severance-pay-tax-calculator.html');
+const payTaxHtml = fs.readFileSync(payTaxPath, 'utf8');
+assert(!payTaxHtml.includes('id="workYears"'), '离职补偿金个税页面不应再有工作年限输入');
+assert(!payTaxHtml.includes('MAX_YEARS') && !payTaxHtml.includes('yearsForTax'),
+  '离职补偿金个税页面不应保留按工作年限分摊的计税逻辑');
+assert(!/var\s+BRACKETS\s*=/.test(payTaxHtml), '不应保留按月换算的旧税率表 BRACKETS');
+assert(payTaxHtml.includes('ANNUAL_BRACKETS'), '缺少年度综合所得税率表 ANNUAL_BRACKETS');
+assert(payTaxHtml.includes('工作年限会影响离职补偿金个税吗'), '缺少工作年限 FAQ');
+assert(payTaxHtml.includes('https://shenzhen.chinatax.gov.cn/'), '缺少深圳税务局官方依据链接');
+assert(payTaxHtml.includes('http://shanghai.chinatax.gov.cn/tax/bsfw/nszx/hdfk/201909/t447582.html'),
+  '缺少上海税务局官方依据链接');
+assert(!payTaxHtml.includes('超过 12 年的按 12 年计算'), '不应保留“超过 12 年按 12 年”表述');
+assert(payTaxHtml.includes('个税免税基数参考'), '城市工资应标注为个税免税基数参考');
+
+const annualBrackets = [];
+const bracketMatch = payTaxHtml.match(/var ANNUAL_BRACKETS = \[([\s\S]*?)\];/);
+if (bracketMatch) {
+  const bracketRe = /max:\s*(Infinity|[\d.]+),\s*taxRate:\s*([\d.]+),\s*quickDeduction:\s*(\d+)/g;
+  let hit;
+  while ((hit = bracketRe.exec(bracketMatch[1])) !== null) {
+    annualBrackets.push({
+      max: hit[1] === 'Infinity' ? Infinity : Number(hit[1]),
+      rate: Number(hit[2]),
+      quick: Number(hit[3])
+    });
+  }
+}
+assert(annualBrackets.length === 7, `年度税率表应为 7 档，实际解析 ${annualBrackets.length}`);
+
+function annualTax(taxable) {
+  if (!(taxable > 0) || !annualBrackets.length) return 0;
+  const bracket = annualBrackets.find(function (b) { return taxable <= b.max; })
+    || annualBrackets[annualBrackets.length - 1];
+  return Math.max(0, taxable * bracket.rate - bracket.quick);
+}
+function nearTax(a, b) { return Math.abs(a - b) < 0.005; }
+
+assert(nearTax(annualTax(50000), 2480), '应纳税所得额 50000 个税应为 2480');
+assert(nearTax(annualTax(36000), 1080), '应纳税所得额 36000 个税应为 1080');
+assert(nearTax(annualTax(36001), 1080.1), '应纳税所得额 36001 个税应为 1080.10');
+assert(nearTax(annualTax(144000), 11880), '应纳税所得额 144000 个税应为 11880');
+assert(nearTax(annualTax(144001), 11880.2), '应纳税所得额 144001 个税应为 11880.20');
+assert(nearTax(350000 - annualTax(50000), 347520), '补偿金 350000 / 年均 100000 税后应为 347520');
+assert(annualTax(0) === 0 && annualTax(-1) === 0, '未超过 3 倍免税额时个税应为 0');
+
 console.log('数据文件：js/data/social-standards.js');
 console.log('生效期间：2026-12，记录数：' + active.length);
 console.log('静态 option 比对：' + (optionNames.length === 25 ? '25 / 25 顺序一致' : '失败'));

@@ -55,6 +55,14 @@
               "@type": "Answer",
               "text": "离职一次性补偿金单独计税，不并入当年综合所得，也不需要参与年度综合所得汇算清缴。该笔收入仅按规定单独计算应纳税额。"
             }
+          },
+          {
+            "@type": "Question",
+            "name": "工作年限会影响离职补偿金个税吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "现行离职补偿金个税单独适用年度综合所得税率表，不再按工作年限分摊；工作年限主要影响劳动法下的经济补偿金计算。"
+            }
           }
         ]
       }
@@ -125,33 +133,23 @@ var _hmt = _hmt || [];
             <div class="hint">解除劳动合同取得的一次性补偿收入</div>
           </div>
 
-          <!-- 用工地城市：带出补偿金口径参考工资（个税计税仅作参考） -->
+          <!-- 用工地城市：带出个税免税基数参考工资（不用于经济补偿金封顶） -->
           <div class="form-item">
             <label for="taxCitySelect">用工地城市</label>
             <select id="taxCitySelect">
               <option value="__manual__" selected>手动填写 / 其他城市</option>
             </select>
-            <div class="hint" id="taxCityHint">选择城市后可带出上年度职工平均工资参考值；未配置城市请手动填写。</div>
+            <div class="hint" id="taxCityHint">选择城市可带出个税免税基数参考工资；未配置城市请手动填写。</div>
           </div>
 
-          <!-- 当地上年度职工年平均工资 -->
+          <!-- 当地上年度职工年平均工资（仅用于计算个税免税额度） -->
           <div class="form-item">
             <label for="averageWage">当地上年度职工年平均工资</label>
             <div class="input-wrap">
               <input type="number" id="averageWage" value="150000" min="0" step="any" inputmode="decimal">
               <span class="unit">元</span>
             </div>
-            <div class="hint" id="averageWageHint">计税参考口径，以当地主管税务机关公布或执行数据为准；可手动修改。</div>
-          </div>
-
-          <!-- 在本单位工作年限 -->
-          <div class="form-item">
-            <label for="workYears">在本单位工作年限</label>
-            <div class="input-wrap">
-              <input type="number" id="workYears" value="5" min="0" max="50" step="1" inputmode="numeric">
-              <span class="unit">年</span>
-            </div>
-            <div class="hint">超过 12 年的按 12 年计算</div>
+            <div class="hint" id="averageWageHint">个税免税基数参考：用于计算“年平均工资 × 3”的免税额度；以当地主管税务机关公布或执行数据为准，可手动修改。</div>
           </div>
 
           <!-- 数据来源面板（由 JS 渲染） -->
@@ -160,7 +158,7 @@ var _hmt = _hmt || [];
 
         <div class="note">
           计算口径：<code>免税收入额 = 当地上年度职工年平均工资 × 3</code>；<code>应纳税所得额 = 补偿金总额 − 免税收入额</code>；
-          应纳税额按 <code>应纳税所得额 ÷ 工作年限（上限 12 年）</code> 查按月换算税率表确定税率与速算扣除数，即 <code>应纳税额 = 应纳税所得额 × 税率 − 速算扣除数</code>。
+          应纳税所得额不除以工作年限，单独适用<strong>年度综合所得税率表</strong>，即 <code>应纳税额 = 应纳税所得额 × 年度税率 − 速算扣除数</code>。工作年限只影响经济补偿金的计算，不参与本页个税测算。
         </div>
       </section>
 
@@ -187,7 +185,7 @@ var _hmt = _hmt || [];
         </div>
 
         <div class="note">
-          补偿金超过当地上年度职工平均工资 3 倍的部分，不并入当年综合所得，单独适用综合所得税率表计算纳税。本工具按现行通用政策测算，各地执行细则与免税基数可能不同，实际以税务部门核定为准。
+          补偿金超过当地上年度职工平均工资 3 倍的部分，不并入当年综合所得，单独适用年度综合所得税率表计算纳税。本工具按现行通用政策测算，各地执行细则与免税基数可能不同，实际以税务部门核定为准。
         </div>
       </section>
 
@@ -199,13 +197,14 @@ var _hmt = _hmt || [];
     <!-- ========== 科普说明（结果展示区下方） ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">离职补偿金个税政策说明</h2>
-      <p>个人与用人单位解除劳动关系取得一次性补偿收入，在当地上年职工平均工资3倍数额以内的部分，免征个人所得税；超过3倍数额的部分，不并入当年综合所得，单独适用综合所得税率表计算纳税。工作年限超过12年的按12年计算。本计算器按现行通用政策测算，各地执行细则略有差异，实际以税务部门核定为准。</p>
+      <p>个人与用人单位解除劳动关系取得一次性补偿收入，在当地上年职工平均工资3倍数额以内的部分，免征个人所得税；超过3倍数额的部分，不并入当年综合所得，单独适用年度综合所得税率表计算纳税，不除以工作年限，也不使用月度税率表。工作年限属于劳动法下经济补偿金的计算规则，不影响本页个税测算。本计算器按现行通用政策测算，各地执行细则略有差异，实际以税务部门核定为准。</p>
+      <p>官方依据：<a href="https://shenzhen.chinatax.gov.cn/sztax/xwdt/ztzl/12366nsfwrx/12366rdwt/202609/7b56520e24c14cf8855f2db4df3aa181.shtml" target="_blank" rel="noopener noreferrer">深圳税务局 12366 政策问答</a> · <a href="http://shanghai.chinatax.gov.cn/tax/bsfw/nszx/hdfk/201909/t447582.html" target="_blank" rel="noopener noreferrer">上海税务局 2019 年答复</a>（财税〔2018〕164号第五条口径）</p>
     </section>
 
     <!-- ========== 适用场景说明 ========== -->
     <section class="panel edu-panel">
       <h2 class="panel-title">适用场景说明</h2>
-      <p>拿到离职补偿金后，很多人会问这笔钱要不要交个税。按照现行规则，一次性经济补偿收入在当地上年职工平均工资3倍以内的部分免征个税，超过部分单独适用综合所得税率表计税，不并入当年综合所得。2026年处理离职结算时，本工具可以输入补偿总额、当地社平工资和在本单位工作年限，拆分出免税额度、应纳税所得额和实际税额。对于工作年限较长、补偿金额较高的员工，测算后能提前知道大致到手金额；对于HR来说，也能在离职方案沟通阶段解释清楚税负构成，减少员工对“补偿缩水”的误解。各地社平工资口径不同，使用时应以当地公布数据为准。若补偿分次发放或包含股权折现，建议先确认计税口径，再按总额和发放节奏分别测算。</p>
+      <p>拿到离职补偿金后，很多人会问这笔钱要不要交个税。按照现行规则，一次性经济补偿收入在当地上年职工平均工资3倍以内的部分免征个税，超过部分单独适用年度综合所得税率表计税，不并入当年综合所得，也不按工作年限分摊。2026年处理离职结算时，本工具可以输入补偿总额和当地社平工资，拆分出免税额度、应纳税所得额和实际税额。对于补偿金额较高的员工，测算后能提前知道大致到手金额；对于HR来说，也能在离职方案沟通阶段解释清楚税负构成，减少员工对“补偿缩水”的误解。各地上年职工平均工资口径不同，使用时应以当地税务机关公布或执行的数据为准。若补偿分次发放或包含股权折现，建议先确认计税口径，再按总额和发放节奏分别测算。</p>
     </section>
 
     <!-- ========== 常见问题（FAQ） ========== -->
@@ -214,6 +213,7 @@ var _hmt = _hmt || [];
       <p><strong>问：离职补偿金都需要交个税吗？</strong><br>答：不是。个人取得的一次性经济补偿收入，在当地上年职工平均工资3倍数额以内的部分，免征个人所得税；超过3倍数额的部分，单独适用综合所得税率表计税。</p>
       <p><strong>问：离职补偿金免税的三倍社平工资是年还是月？</strong><br>答：免税额度为当地上年度职工年平均工资的3倍，即年度社平工资×3。超过该总额的部分，不并入当年综合所得，单独计算纳税。</p>
       <p><strong>问：离职补偿金并入综合所得年度汇算吗？</strong><br>答：离职一次性补偿金单独计税，不并入当年综合所得，也不需要参与年度综合所得汇算清缴。该笔收入仅按规定单独计算应纳税额。</p>
+      <p><strong>问：工作年限会影响离职补偿金个税吗？</strong><br>答：现行离职补偿金个税单独适用年度综合所得税率表，不再按工作年限分摊；工作年限主要影响劳动法下的经济补偿金计算。</p>
       <p>以上问答内容仅供参考，具体政策口径与办理要求以当地税务、社保等官方部门的规定为准。</p>
     </section>
 
@@ -263,8 +263,8 @@ var _hmt = _hmt || [];
   <script>
   /* =============================================================
    * 离职补偿金个税计算器 —— 业务逻辑
-   * 结构：税率表 → 取 DOM → 计算函数 → 绑定实时计算 → 初始化
-   * 说明：3 倍社平工资以内免税，超出部分单独计税，年限上限 12 年。
+   * 结构：年度税率表 → 取 DOM → 计算函数 → 绑定实时计算 → 初始化
+   * 说明：3 倍年平均工资以内免税，超过部分单独适用年度综合所得税率表。
    * ============================================================= */
   (function () {
     'use strict';
@@ -272,31 +272,29 @@ var _hmt = _hmt || [];
     var FT = window.FinanceTools;
 
     var TAX_FREE_MULTIPLE = 3; // 免税倍数
-    var MAX_YEARS = 12;        // 工作年限计算上限
 
-    // 按月换算的综合所得税率表
-    var BRACKETS = [
-      { min: 0,     max: 3000,    taxRate: 0.03, quickDeduction: 0 },
-      { min: 3000,  max: 12000,   taxRate: 0.10, quickDeduction: 210 },
-      { min: 12000, max: 25000,   taxRate: 0.20, quickDeduction: 1410 },
-      { min: 25000, max: 35000,   taxRate: 0.25, quickDeduction: 2660 },
-      { min: 35000, max: 55000,   taxRate: 0.30, quickDeduction: 4410 },
-      { min: 55000, max: 80000,   taxRate: 0.35, quickDeduction: 7160 },
-      { min: 80000, max: Infinity, taxRate: 0.45, quickDeduction: 15160 }
+    // 年度综合所得税率表（财税〔2018〕164号：补偿金单独适用，不并入综合所得）
+    var ANNUAL_BRACKETS = [
+      { max: 36000,    taxRate: 0.03, quickDeduction: 0 },
+      { max: 144000,   taxRate: 0.10, quickDeduction: 2520 },
+      { max: 300000,   taxRate: 0.20, quickDeduction: 16920 },
+      { max: 420000,   taxRate: 0.25, quickDeduction: 31920 },
+      { max: 660000,   taxRate: 0.30, quickDeduction: 52920 },
+      { max: 960000,   taxRate: 0.35, quickDeduction: 85920 },
+      { max: Infinity, taxRate: 0.45, quickDeduction: 181920 }
     ];
 
-    // 按月度换算金额查税率表
+    // 按年度应纳税所得额查税率表：区间上限包含
     function findBracket(amount) {
-      for (var i = 0; i < BRACKETS.length; i++) {
-        if (amount > BRACKETS[i].min && amount <= BRACKETS[i].max) return BRACKETS[i];
+      for (var i = 0; i < ANNUAL_BRACKETS.length; i++) {
+        if (amount <= ANNUAL_BRACKETS[i].max) return ANNUAL_BRACKETS[i];
       }
-      return BRACKETS[BRACKETS.length - 1];
+      return ANNUAL_BRACKETS[ANNUAL_BRACKETS.length - 1];
     }
 
     // ---------- 1. 获取页面元素 ----------
     var inputCompensation = document.getElementById('compensation'); // 补偿金总额
-    var inputAverageWage = document.getElementById('averageWage');    // 年平均工资
-    var inputWorkYears = document.getElementById('workYears');        // 工作年限
+    var inputAverageWage = document.getElementById('averageWage');    // 年平均工资（个税免税基数参考）
 
     var outExemption = document.getElementById('outExemption'); // 免税收入额
     var outTaxable = document.getElementById('outTaxable');     // 应纳税所得额
@@ -307,7 +305,6 @@ var _hmt = _hmt || [];
     function calculate() {
       var compensation = Math.max(0, FT.toNumber(inputCompensation.value, 0));
       var averageWage = Math.max(0, FT.toNumber(inputAverageWage.value, 0));
-      var workYears = Math.round(FT.toNumber(inputWorkYears.value, 0));
 
       // 免税额度 = 当地上年度职工年平均工资 × 3
       var taxFreeAmount = averageWage * TAX_FREE_MULTIPLE;
@@ -316,11 +313,10 @@ var _hmt = _hmt || [];
       // 超出部分为应纳税所得额
       var taxable = Math.max(0, compensation - taxFreeAmount);
 
-      // 工作年限：至少 1 年，最多 12 年
-      var yearsForTax = Math.min(MAX_YEARS, Math.max(1, workYears));
+      // 超出部分单独适用年度综合所得税率表，不除以工作年限
       var tax = 0;
       if (taxable > 0) {
-        var bracket = findBracket(taxable / yearsForTax);
+        var bracket = findBracket(taxable);
         tax = taxable * bracket.taxRate - bracket.quickDeduction;
         if (tax < 0) tax = 0;
       }
@@ -361,12 +357,12 @@ var _hmt = _hmt || [];
     };
 
     var TAX_CONFIDENCE_LABELS = {
-      official: '官方文件明确用于补偿封顶',
-      derived: '官方统计数据（月值为年值折算或取整）',
+      official: '官方文件公布口径（此处仅作免税基数参考）',
+      derived: '官方统计数据折算（此处仅作免税基数参考）',
       reference: '相关工资口径，适用前需核对'
     };
 
-    var TAX_CALIBER_NOTE = '口径差异提示：以上工资数据主要用于解除劳动合同经济补偿金“三倍封顶”参考；离职补偿金个税免税额度采用的“当地上年职工平均工资”口径及执行细则，以主管税务机关规定为准。两者可能因统计口径（在岗职工、就业人员、全口径等）不同而存在差异，本页测算结果仅供参考。';
+    var TAX_CALIBER_NOTE = '口径提示：本页带出的工资仅作离职补偿金个税“免税基数参考”，与经济补偿金“三倍封顶工资”的官方口径可能不同，两者不可混用；免税基数采用的工资口径及执行细则以主管税务机关规定为准。';
 
     // 个税免税基数使用年度工资；缺年度值时用月工资 × 12 折算。
     function resolveYearlyWage(item) {
@@ -379,9 +375,9 @@ var _hmt = _hmt || [];
     function renderTaxCityHint(cityName, wage) {
       if (!taxCityHint) return;
       if (cityName === '__manual__') {
-        taxCityHint.textContent = '未选择城市或选择手动填写时，请依据当地主管税务机关公布或执行的上年职工平均工资填写。';
+        taxCityHint.textContent = '未选择城市或选择手动填写时，请依据当地主管税务机关公布或执行的“上年职工平均工资”（个税免税基数）填写。';
       } else if (wage != null) {
-        taxCityHint.textContent = '已带出 ' + cityName + ' 参考年工资，可手动修改；口径、来源与核验日期见下方面板。';
+        taxCityHint.textContent = '已带出 ' + cityName + ' 的个税免税基数参考年工资，可手动修改；口径、来源与核验日期见下方面板。';
       } else {
         taxCityHint.textContent = cityName + ' 暂无已核验的年度/月度工资数据，请手动填写；可展开下方面板查看填写依据。';
       }
@@ -440,7 +436,7 @@ var _hmt = _hmt || [];
         { label: '城市', value: cityName },
         { label: '数据年度', value: yearText },
         { label: '月平均工资', value: monthlyText },
-        { label: '计税参考年工资', value: yearlyText },
+        { label: '个税免税基数参考（年工资）', value: yearlyText },
         { label: '工资口径', value: basisText },
         { label: '数据级别', value: confidenceText }
       ];
@@ -505,7 +501,7 @@ var _hmt = _hmt || [];
     }
 
     // ---------- 4. 绑定实时计算：输入即算，无需点按钮 ----------
-    [inputCompensation, inputAverageWage, inputWorkYears].forEach(function (el) {
+    [inputCompensation, inputAverageWage].forEach(function (el) {
       FT.bindLiveCalc(el, calculate);
     });
 
