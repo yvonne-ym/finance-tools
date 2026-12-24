@@ -2828,12 +2828,12 @@
           ],
           "source": {
             "url": "https://public.ciicbj.cn/hrlib/kb/template/2026/08/20/01m0ed3n30b5pq58dn18b092j1.pdf",
-            "publisher": null,
-            "publishedAt": "",
-            "documentDate": "",
+            "publisher": "南昌市医疗保障局、南昌市财政局、国家税务总局南昌市税务局（第三方机构托管文件PDF）",
+            "publishedAt": "2026-07-15",
+            "documentDate": "2026-07-15",
             "documentNumber": "洪医保发〔2026〕25号",
-            "verifiedAt": "2026-12-21",
-            "sourceLevel": "official"
+            "verifiedAt": "2026-12-24",
+            "sourceLevel": "official-reprint"
           },
           "remark": "职工医保和大病保险专用全口径月平均工资，仅供医保基数用途，不作为补偿封顶或个税免税口径。"
         }
@@ -2873,12 +2873,40 @@
           "confidence": null,
           "source": {
             "sourceUrl": "https://rst.jiangxi.gov.cn/jxsrlzyhshbzt/col/col54443/content/content_2110183414200598528.html",
-            "sourceDoc": "",
-            "publishedAt": "",
-            "verifiedAt": "2026-12-21",
-            "publisher": null
+            "sourceDoc": "江西省2026年度城镇职工基本养老保险、工伤保险、失业保险缴费基数上下限通知",
+            "publishedAt": "2026-10-09",
+            "documentDate": "2026-10-09",
+            "verifiedAt": "2026-12-24",
+            "publisher": "江西省人力资源和社会保障厅、江西省财政厅、国家税务总局江西省税务局"
           },
-          "remark": "洪医保发〔2026〕25号明确2026年南昌市职工医保和大病保险专用全口径月平均工资8238元、缴费基数上限24714元、下限4943元，自2026年8月1日起执行；当前取得的是第三方机构托管的文件全文PDF，未在南昌医保局政府域名检索到同文首发页，故medicalConfidence保留reference。南昌医保局公开答复可印证灵活就业人员费率8.8%（含生育0.8%）：https://ybj.nc.gov.cn/ncylbzj/jytagk/202511/73ad6df0be184096bdbad4565bfde7fc.shtml 。8238元不是养老或补偿全口径工资，已用avgWageFullUsage=medical-only隔离；大病保险另计，未并入月缴额。",
+          "remark": "江西省人社厅等三部门2026-10-09公布：2026年城镇职工养老、工伤、失业保险使用的缴费基数标准为6649元，下限3990元、上限19947元；通知列示灵活就业人员60%档月缴798元等金额，并要求已缴费且低于60%档的补齐差额。南昌职工医保和大病保险使用另一套全口径工资，见医保期间，不得与养老基数混用。",
+          "historyNote": ""
+        },
+        {
+          "periodId": "nanchang-medical-2025-08",
+          "insuranceType": "medical",
+          "effectiveFrom": "2025-08",
+          "effectiveTo": "2026-07",
+          "coverageStatus": "historical-known",
+          "label": "2025年南昌职工医保和大病保险基数（2025-08至2026-07）",
+          "values": {
+            "medicalMode": "ratio",
+            "medicalMin": 7912,
+            "medicalMax": 7912,
+            "medicalRate": 8.8,
+            "medicalExtraMonthly": null,
+            "medicalNote": "洪医保发〔2025〕31号公布职工医保和大病保险专用全口径月平均工资7912元；灵活就业人员基本医保（含生育）费率8.8%，按月折算约696.26元/月。大病保险0.5%另计，且南昌灵活就业医保按年一次性缴费。"
+          },
+          "confidence": "reference",
+          "source": {
+            "sourceUrl": "https://www.hrlawol.com/article/unlock?id=111078",
+            "sourceDoc": "洪医保发〔2025〕31号（第三方政策库转载）",
+            "publishedAt": "2025-07-17",
+            "documentDate": "2025-07-17",
+            "verifiedAt": "2026-12-24",
+            "publisher": "南昌市医疗保障局、南昌市财政局、国家税务总局南昌市税务局（第三方政策库转载）"
+          },
+          "remark": "洪医保发〔2025〕31号明确：2025年南昌市职工基本医疗保险和大病保险使用的全口径城镇单位就业人员月平均工资为7912元，上限23736元、下限4747元，自2025-08-01执行。洪府办发〔2021〕15号规定灵活就业人员基本医保费率8.8%（含生育0.8%）、大病保险费率0.5%；江西省医保局2024年政策明确灵活就业人员按年一次性缴纳基本医保费。当前未取得南昌医保局政府域名同文首发页，历史基数来源为第三方政策库转载，故保留reference。",
           "historyNote": ""
         },
         {
@@ -2887,25 +2915,26 @@
           "effectiveFrom": "2026-08",
           "effectiveTo": null,
           "coverageStatus": "current-known",
-          "label": "医保当前执行口径（2026-08起）",
+          "label": "2026年南昌职工医保和大病保险基数（2026-08起）",
           "values": {
             "medicalMode": "ratio",
             "medicalMin": 8238,
             "medicalMax": 8238,
             "medicalRate": 8.8,
             "medicalExtraMonthly": null,
-            "medicalNote": "医保基数按南昌市全口径月平均工资 8238 元，费率含生育保险 0.8%，按年一次性缴纳；大病保险另计"
+            "medicalNote": "洪医保发〔2026〕25号公布职工医保和大病保险专用全口径月平均工资8238元；灵活就业人员基本医保（含生育）费率8.8%，按月折算724.94元/月。大病保险0.5%另计；南昌灵活就业基本医保按年缴费，实际金额以税务/医保核定为准。"
           },
           "confidence": "reference",
           "source": {
             "sourceUrl": "https://public.ciicbj.cn/hrlib/kb/template/2026/08/20/01m0ed3n30b5pq58dn18b092j1.pdf",
-            "sourceDoc": "洪医保发〔2026〕25号",
+            "sourceDoc": "洪医保发〔2026〕25号（第三方机构托管文件PDF）；洪府办发〔2021〕15号；江西省医保局2026年度南昌灵活就业缴费指南",
             "publishedAt": "2026-07-15",
-            "verifiedAt": "2026-12-21",
-            "publisher": null
+            "documentDate": "2026-07-15",
+            "verifiedAt": "2026-12-24",
+            "publisher": "南昌市医疗保障局、南昌市财政局、国家税务总局南昌市税务局（第三方托管PDF；费率和缴费方式由政府网页印证）"
           },
-          "remark": "洪医保发〔2026〕25号明确2026年南昌市职工医保和大病保险专用全口径月平均工资8238元，自2026年8月1日起执行；当前取得的是第三方机构托管的文件全文PDF，未在南昌医保局政府域名检索到同文首发页，故医保置信度保留reference。南昌医保局公开答复可印证灵活就业人员费率8.8%（含生育0.8%）；大病保险另计。",
-          "historyNote": ""
+          "remark": "洪医保发〔2026〕25号明确2026年南昌市职工基本医疗保险和大病保险使用的全口径城镇单位就业人员月平均工资为8238元，缴费基数上限24714元、下限4943元，自2026-08-01执行；文件依据为赣医保字〔2024〕35号（第三方托管PDF：https://public.ciicbj.cn/hrlib/kb/template/2026/08/20/01m0ed3n30b5pq58dn18b092j1.pdf ）。洪府办发〔2021〕15号规定灵活就业人员按全口径平均工资作为月缴费基数、基本医保费率8.8%（含生育0.8%），并同步参加大病保险，灵活就业大病保险费率0.5%（南昌市政府原文：https://www.nc.gov.cn/ncszf/gfxwj/202102/4b67b2ccb290453db4b87163ff448c33.shtml ）。南昌市医保局2025年答复援引洪医保发〔2022〕41号称大病保险缴费方式调整为按月缴费（https://ybj.nc.gov.cn/ncylbzj/jytagk/202511/73ad6df0be184096bdbad4565bfde7fc.shtml ）。江西省医保局转载的2026年度南昌指南仍明确灵活就业人员基本医保按年一次性缴纳、不允许按月缴费（https://ybj.jiangxi.gov.cn/jxsylbzj/col/col27596/content/content_2022586937570758656.html ）。因此本页724.94元仅为8238×8.8%的月度折算，未把大病保险0.5%（若按同一月基数折算约41.19元/月）和年度征收节奏并入；2026年初按旧基数缴费后的差额、清算及大病保险实际征收方式，以南昌医保/税务系统为准。南昌长期护理保险（长护险）自2026-10-01同步实施，灵活就业人员总费率0.3%，但其中0.15%从现有职工医保缴费费率平移、0.15%从医保个人账户代扣，不能简单作为8.8%之外的新增现金费率叠加（南昌市医保局说明：https://ybj.nc.gov.cn/ncylbzj/ylxw/202612/fc2418ded3134334a116d48224e62ba1.shtml ）。未检索到南昌医保局政府域名上的洪医保发〔2026〕25号首发页，故基数文件置信度保留reference。",
+          "historyNote": "2025-08至2026-07使用洪医保发〔2025〕31号公布的7912元，基本医保月度折算约696.26元；2026年度灵活就业缴费指南说明基本医保按年缴费并同步参加大病保险。"
         }
       ]
     },

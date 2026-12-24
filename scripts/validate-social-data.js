@@ -511,6 +511,21 @@ assert(pensionAt('郑州', '2026-06').effectiveFrom === '2025-07'
 assert(pensionAt('郑州', '2026-12').effectiveFrom === '2026-07'
   && pensionAt('郑州', '2026-12').values.pensionMin === 3912, '郑州2026-12养老应命中2026社保年度期间');
 assert(Number((cityMap['南昌'].medicalMin * cityMap['南昌'].medicalRate / 100).toFixed(2)) === 724.94, '南昌医保测算应为8238×8.8%≈724.94元/月');
+const ncCurrentMedical = medicalAt('南昌', '2026-12');
+assert(ncCurrentMedical.effectiveFrom === '2026-08'
+  && ncCurrentMedical.values.medicalMin === 8238, '南昌2026-12应命中2026-08起的8238元医保期间');
+assert(/洪医保发〔2026〕25号/.test(ncCurrentMedical.source.sourceDoc), '南昌当前医保来源应标注洪医保发〔2026〕25号');
+assert(/大病保险0\.5%/.test(ncCurrentMedical.remark) && /按年一次性缴纳/.test(ncCurrentMedical.remark),
+  '南昌医保备注应说明大病保险0.5%及按年缴费口径');
+assert(/长期护理保险/.test(ncCurrentMedical.remark) && /不能简单作为8\.8%之外的新增现金费率叠加/.test(ncCurrentMedical.remark),
+  '南昌医保备注应隔离长护险费率平移与个人账户代扣口径');
+const ncOldMedical = medicalAt('南昌', '2026-07');
+assert(ncOldMedical && ncOldMedical.effectiveFrom === '2025-08'
+  && ncOldMedical.values.medicalMin === 7912, '南昌2026-07应命中7912元旧医保期间');
+assert(Number((7912 * 0.088).toFixed(2)) === 696.26, '南昌旧医保月度折算应为7912×8.8%≈696.26元/月');
+assert(/洪医保发〔2025〕31号/.test(ncOldMedical.source.sourceDoc), '南昌旧医保来源应标注洪医保发〔2025〕31号');
+assert(pensionAt('南昌', '2026-12').values.pensionMin === 3990
+  && /6649/.test(pensionAt('南昌', '2026-12').remark), '南昌养老备注应使用江西2026养老基数通知');
 assert(Number((cityMap['杭州'].medicalMin * cityMap['杭州'].medicalRate / 100).toFixed(2)) === 473.67, '杭州2026年度医保测算应为4986×9.5%=473.67元/月');
 assert(medicalAt('杭州', '2026-12').effectiveFrom === '2026-01', '杭州2026-12应继续命中2026年度医保期间');
 assert(/art_1f16b45e4148401d8af8acc39c909849/.test(medicalAt('杭州', '2026-12').source.sourceUrl), '杭州2026医保来源应为杭州市医保局通告');
