@@ -499,6 +499,17 @@ assert(pensionAt('郑州', '2026-12').effectiveFrom === '2026-07', '郑州养老
 assert(Number((cityMap['南京'].medicalMin * cityMap['南京'].medicalRate / 100 + cityMap['南京'].medicalExtraMonthly).toFixed(2)) === 412, '南京医保下限测算应为412元/月');
 assert(Number((cityMap['武汉'].medicalMin * cityMap['武汉'].medicalRate / 100 + cityMap['武汉'].medicalExtraMonthly).toFixed(2)) === 371.18, '武汉医保测算应为7587×4.8%+7=371.18元/月');
 assert(Number((cityMap['郑州'].medicalMin * cityMap['郑州'].medicalRate / 100).toFixed(2)) === 521.6, '郑州医保测算应为5216×10%=521.6元/月');
+assert(medicalAt('郑州', '2026-12').effectiveFrom === '2026-07', '郑州当前医保期间应从2026-07执行');
+assert(/139303/.test(medicalAt('郑州', '2026-12').source.sourceUrl), '郑州当前医保来源应保留郑州市医保中心转载缴费表');
+assert(/130元\/年/.test(medicalAt('郑州', '2026-12').remark), '郑州医保备注应说明130元/年大额补充保险未计入月缴');
+const zz2025 = medicalAt('郑州', '2025-12');
+assert(zz2025 && zz2025.effectiveFrom === '2025-07' && zz2025.values.medicalMin === 5108,
+  '郑州2025-12应命中5108元医保基数期间');
+assert(Number((5108 * 0.10).toFixed(2)) === 510.8, '郑州2025年7—12月净合计应为510.80元/月');
+assert(pensionAt('郑州', '2026-06').effectiveFrom === '2025-07'
+  && pensionAt('郑州', '2026-06').values.pensionMin === 3831, '郑州2026-06养老应命中2025社保年度期间');
+assert(pensionAt('郑州', '2026-12').effectiveFrom === '2026-07'
+  && pensionAt('郑州', '2026-12').values.pensionMin === 3912, '郑州2026-12养老应命中2026社保年度期间');
 assert(Number((cityMap['南昌'].medicalMin * cityMap['南昌'].medicalRate / 100).toFixed(2)) === 724.94, '南昌医保测算应为8238×8.8%≈724.94元/月');
 assert(Number((cityMap['杭州'].medicalMin * cityMap['杭州'].medicalRate / 100).toFixed(2)) === 473.67, '杭州2026年度医保测算应为4986×9.5%=473.67元/月');
 assert(medicalAt('杭州', '2026-12').effectiveFrom === '2026-01', '杭州2026-12应继续命中2026年度医保期间');
