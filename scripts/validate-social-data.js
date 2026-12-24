@@ -21,7 +21,7 @@ const ids = new Set();
 const periodIds = new Set();
 const confidenceCount = { official: 0, derived: 0, reference: 0 };
 const PERIOD_TYPES = ['pension', 'medical'];
-const COVERAGE_STATUSES = ['current-known', 'current-snapshot', 'historical-known', 'partial-history'];
+const COVERAGE_STATUSES = ['current-known', 'current-snapshot', 'historical-known', 'partial-history', 'future-known'];
 const PERIOD_CONFIDENCE = ['official', 'derived', 'reference'];
 const TIER_MODES = ['default-percent', 'percent-list', 'amount-list', 'any-integer'];
 
@@ -155,9 +155,13 @@ const hz09 = medicalAt('杭州', '2026-09');
 assert(hz09 && hz09.values.medicalMin === 4986 && hz09.values.medicalRate === 9.5
   && hz09.values.medicalFixed === 473.67, '杭州 2026-09 医保应为 4986/9.5%/473.67');
 const hz10 = medicalAt('杭州', '2026-10');
-assert(hz10 && hz10.values.medicalMin === 5122 && hz10.values.medicalRate === 9.5,
-  '杭州 2026-10 医保应为 5122/9.5%');
-assert(medicalAt('杭州', '2026-10').effectiveFrom === '2026-10', '杭州 2026-10 应切换到新医保期间');
+assert(hz10 && hz10.values.medicalMin === 4986 && hz10.values.medicalRate === 9.5,
+  '杭州 2026-10 仍应执行2026年度医保标准 4986/9.5%');
+assert(medicalAt('杭州', '2026-10').effectiveFrom === '2026-01', '杭州 2026-10 应命中2026年度医保期间');
+const hz2027 = medicalAt('杭州', '2027-01');
+assert(hz2027 && hz2027.values.medicalMin === 5122 && hz2027.values.medicalFixed === 486.59,
+  '杭州 2027-01 医保应为官方公布的 5122/486.59');
+assert(hz2027.coverageStatus === 'future-known', '杭州2027医保期间应标记为 future-known');
 
 const wh10 = medicalAt('武汉', '2026-10');
 assert(!wh10 || wh10.effectiveFrom !== '2026-11', '武汉 2026-10 不应选出 2026-11 才生效的医保期间');
@@ -231,7 +235,7 @@ assert(medical12.length === 25, `2026-12 可选出医保期间的城市应为 25
 const cityMap12 = store.getCityMap('2026-12');
 assert(cityMap12['北京'].medicalFixed === 593.68, '2026-12 北京医保固定额应为 593.68');
 assert(cityMap12['南京'].medicalExtraMonthly === 10, '2026-12 南京医保附加费应为 10 元/月');
-assert(cityMap12['杭州'].medicalMin === 5122, '2026-12 杭州医保基数应为 5122');
+assert(cityMap12['杭州'].medicalMin === 4986, '2026-12 杭州医保基数应为 4986');
 
 const active = store.getActiveRecords('2026-12');
 assert(active.length === 25, `2026-12 生效城市应为 25，实际为 ${active.length}`);
@@ -269,7 +273,7 @@ const socialDetailMap = store.getSocialDetailMap('2026-12');
 assert(cityMap['北京'].medicalFixed === 593.68, '北京医保固定额映射错误');
 assert(cityMap['上海'].medicalRate === 10, '上海医保费率映射错误');
 assert(cityMap['天津'].medicalRate === 8.5, '天津医保费率映射错误');
-assert(cityMap['杭州'].medicalMin === 5122 && cityMap['杭州'].medicalRate === 9.5, '杭州当前医保应按5122元基数、9.5%费率映射');
+assert(cityMap['杭州'].medicalMin === 4986 && cityMap['杭州'].medicalRate === 9.5, '杭州当前医保应按4986元基数、9.5%费率映射');
 assert(cityMap['广州'].medicalMin === 6234 && cityMap['广州'].medicalMax === 31170, '广州医保基数映射错误');
 assert(cityMap['宁波'].medicalMin === 5122 && cityMap['宁波'].medicalRate === 10.5, '宁波医保映射错误');
 const nanjingRecord = records.find(function (r) { return r.id === 'nanjing'; });
@@ -494,8 +498,11 @@ assert(Number((cityMap['南京'].medicalMin * cityMap['南京'].medicalRate / 10
 assert(Number((cityMap['武汉'].medicalMin * cityMap['武汉'].medicalRate / 100 + cityMap['武汉'].medicalExtraMonthly).toFixed(2)) === 371.18, '武汉医保测算应为7587×4.8%+7=371.18元/月');
 assert(Number((cityMap['郑州'].medicalMin * cityMap['郑州'].medicalRate / 100).toFixed(2)) === 521.6, '郑州医保测算应为5216×10%=521.6元/月');
 assert(Number((cityMap['南昌'].medicalMin * cityMap['南昌'].medicalRate / 100).toFixed(2)) === 724.94, '南昌医保测算应为8238×8.8%≈724.94元/月');
-assert(Number((cityMap['杭州'].medicalMin * cityMap['杭州'].medicalRate / 100).toFixed(2)) === 486.59, '杭州2026年10月起医保测算应为5122×9.5%=486.59元/月');
-assert(medicalAt('杭州', '2026-12').effectiveFrom === '2026-10', '杭州当前医保基数应从2026-10费款期执行');
+assert(Number((cityMap['杭州'].medicalMin * cityMap['杭州'].medicalRate / 100).toFixed(2)) === 473.67, '杭州2026年度医保测算应为4986×9.5%=473.67元/月');
+assert(medicalAt('杭州', '2026-12').effectiveFrom === '2026-01', '杭州2026-12应继续命中2026年度医保期间');
+assert(/art_1f16b45e4148401d8af8acc39c909849/.test(medicalAt('杭州', '2026-12').source.sourceUrl), '杭州2026医保来源应为杭州市医保局通告');
+assert(medicalAt('杭州', '2027-01').effectiveFrom === '2027-01', '杭州2027医保期间应从2027-01执行');
+assert(/art_89737410c82748b5ae9c9f7269faaa68/.test(medicalAt('杭州', '2027-01').source.sourceUrl), '杭州2027医保来源应为杭州市医保局通告');
 assert(medicalAt('武汉', '2026-12').effectiveFrom === '2026-11', '武汉当前医保金额应从2026-11执行');
 assert(medicalAt('南昌', '2026-12').effectiveFrom === '2026-08', '南昌医保专用基数应从2026-08执行');
 assert(/洪医保发〔2026〕25号/.test(medicalAt('南昌', '2026-12').source.sourceDoc || ''), '南昌医保来源应保留文件号');
@@ -624,9 +631,9 @@ assert(/5216/.test(comparisonRow('郑州')) && /10%/.test(comparisonRow('郑州'
 assert(/2026-08 起执行/.test(comparisonRow('南昌')), '对照表南昌医保应显示 2026-08 起执行');
 assert(/8238/.test(comparisonRow('南昌')) && /8\.8%/.test(comparisonRow('南昌'))
   && /724\.94/.test(comparisonRow('南昌')), '对照表南昌应显示 8238、8.8% 与 724.94 元');
-assert(/2026-10 起执行/.test(comparisonRow('杭州')), '对照表杭州医保应显示 2026-10 起执行');
-assert(/5122/.test(comparisonRow('杭州')) && /9\.5%/.test(comparisonRow('杭州'))
-  && /486\.59/.test(comparisonRow('杭州')), '对照表杭州应显示 5122、9.5% 与 486.59 元');
+assert(/2026-01 起执行/.test(comparisonRow('杭州')), '对照表杭州医保应显示 2026-01 起执行');
+assert(/4986/.test(comparisonRow('杭州')) && /9\.5%/.test(comparisonRow('杭州'))
+  && /473\.67/.test(comparisonRow('杭州')), '对照表杭州应显示 4986、9.5% 与 473.67 元');
 
 const snapshotRows = rowCities.filter(function (name) {
   return /医保：医保起始月待核/.test(comparisonRow(name));
@@ -794,7 +801,7 @@ assert(/<script type="application\/ld\+json">[\s\S]*"@type": "FAQPage"[\s\S]*<\/
 
 const sitemapPath = path.join(__dirname, '../sitemap.xml');
 const sitemap = fs.readFileSync(sitemapPath, 'utf8');
-assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-comparison\.html<\/loc>\s*<lastmod>2026-12-22<\/lastmod>\s*<changefreq>monthly<\/changefreq>\s*<priority>0\.7<\/priority>/.test(sitemap),
+assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-comparison\.html<\/loc>\s*<lastmod>2026-12-24<\/lastmod>\s*<changefreq>monthly<\/changefreq>\s*<priority>0\.7<\/priority>/.test(sitemap),
   'sitemap 缺少对照表条目或其 lastmod/changefreq/priority 不符合要求');
 
 const indexHtmlPath = path.join(__dirname, '../index.html');

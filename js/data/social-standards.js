@@ -27,7 +27,7 @@
       "effectiveFrom": "期间字段：YYYY-MM，该险种本期标准的执行起始月；起始月未核实且为当前快照时允许 null。城市记录顶层的 effectiveFrom 是养老期间投影字段，非顶层原始数据。",
       "effectiveTo": "期间字段：YYYY-MM 或 null，null 表示当前仍有效。城市记录顶层的 effectiveTo 同为养老期间投影字段。",
       "periodLabel": "养老期间投影字段，取自养老 period.label；权威值在 periods[].label。",
-      "coverageStatus": "current-known=当前期间且起始月明确；current-snapshot=当前快照但起始月待核（不得早于 source.verifiedAt 月份回溯）；historical-known=已完整核实的历史期间；partial-history=历史标准仅部分记录。",
+      "coverageStatus": "current-known=当前期间且起始月明确；current-snapshot=当前快照但起始月待核（不得早于 source.verifiedAt 月份回溯）；historical-known=已完整核实的历史期间；partial-history=历史标准仅部分记录；future-known=已官方公布但尚未到执行月的未来期间。",
       "values": "期间参数原始位置：periods[].values。养老期间使用 pension*、levels、tierMode、tierValues、levelHint；医保期间使用 medical*。",
       "source": "期间来源原始位置：periods[].source，含 sourceUrl、sourceDoc（文号）、publishedAt、verifiedAt、publisher。",
       "historyNote": "已知但尚未结构化为独立期间的历史标准说明；没有则为空字符串。",
@@ -553,22 +553,23 @@
           },
           "confidence": null,
           "source": {
-            "sourceUrl": "https://rlsbt.zj.gov.cn/col/col1229101513/art/2026/art_e8b496ab59834390884b8d375cff1651.html",
-            "sourceDoc": "浙人社发〔2026〕52号；杭州市医保局、税务局2026年度医保数据通告",
+            "sourceUrl": "https://rlsbt.zj.gov.cn/col/col1229506773/art/2026/art_2b4555c11a034b9e874038cbff2f84fb.html",
+            "sourceDoc": "浙人社发〔2026〕52号",
             "publishedAt": "2026-10-08",
-            "verifiedAt": "2026-12-21",
-            "publisher": null
+            "documentDate": "2026-10-08",
+            "verifiedAt": "2026-12-24",
+            "publisher": "浙江省人力资源和社会保障厅等五部门"
           },
-          "remark": "浙江省五部门2026年10月8日公布2025年度加权平均工资8537元/月、社保缴费基数下限5122元、上限25611元；杭州医保办法规定灵活就业人员按省平工资60%为基数、9.5%缴费。杭州医保局2025年12月通告明确2026年1—9月（按2023年加权工资）为4986元、473.67元/月。台州、湖州医保局明确新医保基数自2026年10月费款所属期执行且不补1—9月差额；杭州本级同期医保调整通告尚未检索到，因此10月起5122×9.5%=486.59元标记为derived，杭州本地是否同样不补差需以杭州医保/税务通知为准。",
+          "remark": "浙江省五部门2026-10-08公布：2025年度浙江省非私营和私营单位就业人员加权平均工资102446元（8537元/月），社保缴费基数下限5122元、上限25611元；文件规定自2026-01-01起按上一年度加权工资确定下限，并要求计算相关待遇、调整基数上下限。该通知含省医保局，但杭州灵活就业人员职工医保具体缴费基数和执行期以杭州市医保局、税务局年度医保数据通告为准。",
           "historyNote": ""
         },
         {
-          "periodId": "hangzhou-medical-2026-01",
+          "periodId": "hangzhou-medical-2026",
           "insuranceType": "medical",
           "effectiveFrom": "2026-01",
-          "effectiveTo": "2026-09",
-          "coverageStatus": "historical-known",
-          "label": "2026年1—9月医保基数（2023年加权工资口径）",
+          "effectiveTo": "2026-12",
+          "coverageStatus": "current-known",
+          "label": "2026年度杭州灵活就业人员医保标准",
           "values": {
             "medicalMode": "ratio",
             "medicalFixed": 473.67,
@@ -576,44 +577,46 @@
             "medicalMax": 4986,
             "medicalRate": 9.5,
             "medicalExtraMonthly": null,
-            "medicalNote": "灵活就业人员按2023年加权工资核定基数4986元、9.5%缴纳职工医保（含生育），月缴473.67元。"
+            "medicalNote": "杭州市医保局、税务局公布：灵活就业人员医保（含生育）基数4986元/月，按9.5%缴纳，月缴473.67元；2027年1月1日起调整为5122元、486.59元。"
           },
           "confidence": "official",
           "source": {
-            "sourceUrl": "https://rlsbt.zj.gov.cn/col/col1229506773/art/2026/art_2b4555c11a034b9e874038cbff2f84fb.html",
-            "sourceDoc": "杭州市医保局、税务局2026年度医保数据通告",
-            "publishedAt": "",
-            "verifiedAt": "2026-12-21",
-            "publisher": null
+            "sourceUrl": "https://www.hangzhou.gov.cn/col/col1229779704/art/2025/art_1f16b45e4148401d8af8acc39c909849.html",
+            "sourceDoc": "杭州市医疗保障局 国家税务总局杭州市税务局关于公布2026年杭州市基本医疗保障有关数据的通告",
+            "publishedAt": "2025-12-23",
+            "documentDate": "2025-12-23",
+            "verifiedAt": "2026-12-24",
+            "publisher": "杭州市医疗保障局、国家税务总局杭州市税务局"
           },
-          "remark": "杭州医保局2025年12月通告：2026年1—9月按2023年加权工资核定为4986元、9.5%费率，月缴473.67元，含生育保险。",
+          "remark": "杭州医保通告落款2025-12-23、公开日期2025-12-23，明确2026年数据自2026-01-01执行：99722元（2023年浙江省非私营和私营单位就业人员加权平均工资）×60%÷12=4986元，4986×9.5%=473.67元，含生育保险。浙人社发〔2026〕52号公布新工资基数后，杭州市医保局、税务局2026-12-16落款的2027年度通告明确5122元、486.59元自2027-01-01执行；未检索到杭州本级将该医保基数提前至2026年10月费款期执行的通知，因此不按台州、湖州口径推断杭州2026年10月已切换。",
           "historyNote": ""
         },
         {
-          "periodId": "hangzhou-medical-2026-10",
+          "periodId": "hangzhou-medical-2027-01",
           "insuranceType": "medical",
-          "effectiveFrom": "2026-10",
+          "effectiveFrom": "2027-01",
           "effectiveTo": null,
-          "coverageStatus": "current-known",
-          "label": "2026年10月费款所属期起医保基数",
+          "coverageStatus": "future-known",
+          "label": "2027年度杭州灵活就业人员医保标准（2027-01-01起执行）",
           "values": {
             "medicalMode": "ratio",
-            "medicalFixed": null,
+            "medicalFixed": 486.59,
             "medicalMin": 5122,
-            "medicalMax": 25611,
+            "medicalMax": 5122,
             "medicalRate": 9.5,
             "medicalExtraMonthly": null,
-            "medicalNote": "灵活就业人员按省平工资60%—300%核定基数、9.5%缴纳职工医保（含生育）；当前默认下限5122元。2026年1—9月为4986元、473.67元/月，2026年10月费款所属期起按新基数调整"
+            "medicalNote": "杭州市医保局、税务局公布：灵活就业人员医保（含生育）缴费基数5122元/月，按9.5%缴纳，月缴486.59元；自2027年1月1日起执行。"
           },
-          "confidence": "derived",
+          "confidence": "official",
           "source": {
-            "sourceUrl": "https://rlsbt.zj.gov.cn/col/col1229506773/art/2026/art_2b4555c11a034b9e874038cbff2f84fb.html",
-            "sourceDoc": "浙人社发〔2026〕52号",
-            "publishedAt": "",
-            "verifiedAt": "2026-12-21",
-            "publisher": null
+            "sourceUrl": "https://www.hangzhou.gov.cn/col/col1229779704/art/2026/art_89737410c82748b5ae9c9f7269faaa68.html",
+            "sourceDoc": "杭州市医疗保障局 国家税务总局杭州市税务局关于公布2027年杭州市基本医疗保障有关数据的通告",
+            "publishedAt": "2026-12-16",
+            "documentDate": "2026-12-16",
+            "verifiedAt": "2026-12-24",
+            "publisher": "杭州市医疗保障局、国家税务总局杭州市税务局"
           },
-          "remark": "浙江省五部门2026-10-08公布2025年度加权平均工资8537元/月、社保缴费基数下限5122元；杭州医保办法规定灵活就业人员按省平工资60%为基数、9.5%缴费。台州、湖州医保局明确新医保基数自2026年10月费款所属期执行且不补1—9月差额；杭州本级同期医保调整通告尚未检索到，故5122×9.5%=486.59元标记为derived，是否补差以杭州医保/税务通知为准。",
+          "remark": "杭州医保局、税务局2027年度通告落款2026-12-16、网站发布时间2026-12-24，明确依据浙人社发〔2026〕52号和杭政函〔2025〕88号，灵活就业人员医保基数5122元、9.5%、月缴486.59元，自2027-01-01执行。灵活就业人员按固定基数缴费，不使用职工个人300%上限25611元作为医保基数区间。",
           "historyNote": ""
         }
       ]

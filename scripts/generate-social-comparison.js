@@ -45,7 +45,7 @@ const EXPECTED_MEDICAL = {
   '武汉': 371.18,
   '郑州': 521.6,
   '南昌': 724.94,
-  '杭州': 486.59
+  '杭州': 473.67
 };
 
 const CONFIDENCE_LABELS = {
