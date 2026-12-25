@@ -582,6 +582,7 @@ var _hmt = _hmt || [];
   <script src="../js/common.js"></script>
   <script src="../js/data/social-standards.js"></script>
   <script src="../js/data/social-standards-store.js"></script>
+  <script src="../js/data/social-pension-target.js"></script>
   <script src="../js/source-panel.js"></script>
 
   <script>
@@ -1197,24 +1198,81 @@ var _hmt = _hmt || [];
       })();
     }
 
-    // 2) URL 参数：?city=城市名 覆盖本地记忆，仅接受 #citySelect 中真实存在的固定城市
-    (function applyCityFromUrl() {
-      var name = '';
-      try { name = new URLSearchParams(location.search).get('city') || ''; } catch (e) { name = ''; }
-      if (!name) return;
+    // 2) URL 深链：?city=城市&pension=100&medical=current
+    //    city 兼容旧链接；pension/medical 只由对照表生成，用于覆盖本地记忆的档次与险种状态
+    (function applyDeepLink() {
+      var params = null;
+      try { params = new URLSearchParams(location.search); } catch (e) { params = null; }
+      if (!params) return;
+
+      var name = params.get('city') || '';
+      var pensionParam = params.get('pension') || '';
+      var medicalParam = params.get('medical') || '';
+
       var select = document.getElementById('citySelect');
       if (!select) return;
-      var exists = Array.prototype.some.call(select.options, function (opt) {
+      var exists = name && Array.prototype.some.call(select.options, function (opt) {
         return opt.value === name;
       });
       if (!exists || name === '其他') return;
+
       select.value = name;
+      // 城市切换：同步档次下拉 / 长沙整数输入框 / 医保控件并重算
       dispatchLive(select);
-      // 把 URL 指定城市写回本地记忆，后续手动切换城市时以新选择为准
+
+      if (pensionParam === '100') applyPensionTarget();
+      if (medicalParam === 'current') applyMedicalCurrent();
+
+      // 深链参数应用后保存一次记忆，并清掉地址栏参数，避免刷新时反复覆盖用户后续选择
       save();
-      // 清掉地址栏参数，避免用户改选城市后刷新又被旧参数覆盖
       if (window.history && window.history.replaceState) {
         window.history.replaceState(null, '', location.pathname + location.hash);
+      }
+
+      // pension=100：按共享解析规则定位目标档位/整数基数，再触发实时计算
+      function applyPensionTarget() {
+        var FTools = window.FinanceTools || {};
+        var SS = FTools.SocialStandards;
+        var Target = FTools.SocialPensionTarget;
+        if (!SS || !Target || typeof SS.getSocialDetailMap !== 'function') return;
+        var detail = SS.getSocialDetailMap()[select.value];
+        if (!detail) return;
+        var target = Target.resolve(detail);
+        if (!target) return;
+
+        // 深链一律回到“按档次选择”模式，避免自定义基数覆盖目标档
+        var levelRadio = document.querySelector('input[name="baseMode"][value="level"]');
+        if (levelRadio && !levelRadio.checked) {
+          levelRadio.checked = true;
+          dispatchLive(levelRadio);
+        }
+
+        var level = document.getElementById('levelSelect');
+        var integer = document.getElementById('integerPensionBase');
+        if (target.mode === 'integer') {
+          if (!integer) return;
+          // 长沙：直接填入合法整数基数，不切换到自定义基数模式
+          integer.value = String(target.base);
+          dispatchLive(integer);
+        } else if (level && target.level != null) {
+          // 百分比城市填 100（或无 100% 时的默认档）；苏州、无锡填就近固定金额档
+          level.value = String(target.level);
+          dispatchLive(level);
+        }
+      }
+
+      // medical=current：勾选养老与医疗，医保按当前城市当前期间重新计算（不使用旧自定义医保基数）
+      function applyMedicalCurrent() {
+        var pension = document.getElementById('pensionCheck');
+        var medical = document.getElementById('medicalCheck');
+        if (pension && !pension.checked) {
+          pension.checked = true;
+          dispatchLive(pension);
+        }
+        if (medical && !medical.checked) {
+          medical.checked = true;
+          dispatchLive(medical);
+        }
       }
     })();
   })();

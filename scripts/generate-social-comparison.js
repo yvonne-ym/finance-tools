@@ -9,6 +9,8 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const data = require(path.join(root, 'js', 'data', 'social-standards.js'));
 const store = require(path.join(root, 'js', 'data', 'social-standards-store.js'));
+// 与计算器共用的目标档位解析（100% / 就近固定金额档 / 整数自选基数）
+const PensionTarget = require(path.join(root, 'js', 'data', 'social-pension-target.js'));
 
 const htmlPath = path.join(root, 'tools', 'flexible-social-security-comparison.html');
 const ROWS_START = '<!-- SOCIAL_COMPARISON_ROWS_START -->';
@@ -68,6 +70,12 @@ function money(value) {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
 
+// 与计算器结果对齐的主金额：保留两位小数
+function money2(value) {
+  const n = Number(value);
+  return isFinite(n) ? n.toFixed(2) : '';
+}
+
 function rateText(value) {
   const n = Number(value);
   if (!isFinite(n)) return '';
@@ -118,41 +126,27 @@ function pensionCell(record) {
   return out.join('\n              ');
 }
 
-// 100%档养老月缴：与计算器一致地按“下限 ÷ 60%”反推基数，再乘费率；仅作横向比较值。
-function pension100(record) {
-  const min = Number(record.pensionMin);
-  const rate = Number(record.pensionRate);
-  if (!(min > 0) || !(rate > 0)) return null;
-  const amount = Math.round((min / 0.6) * rate / 100);
-  if (!(amount > 0)) return null;
-  return amount;
-}
-
+// 100%/就近档养老月缴：统一用共享解析模块，保证与深链进入计算器后的档位、金额一致。
 function pension100Cell(record) {
   const out = [];
-  const levels = Array.isArray(record.levels) && record.levels.length
-    ? record.levels
-    : (Array.isArray(record.tierValues) ? record.tierValues : []);
-
-  if (record.tierMode === 'percent-list' && levels.indexOf(100) < 0) {
-    out.push('<span class="sc-value">未设100%档</span>');
-    return out.join('\n              ');
-  }
-
-  const amount = pension100(record);
-  if (amount == null) {
+  const target = PensionTarget.resolve(record);
+  if (!target) {
     out.push('<span class="sc-value">—</span>');
     return out.join('\n              ');
   }
 
-  if (record.tierMode === 'amount-list') {
-    out.push('<span class="sc-value">约' + esc(money(amount)) + '元/月</span>');
-    out.push('<span class="sc-sub">按下限反推；当地为固定金额基数档</span>');
-  } else if (record.tierMode === 'any-integer') {
-    out.push('<span class="sc-value">约' + esc(money(amount)) + '元/月</span>');
-    out.push('<span class="sc-sub">基数可自选</span>');
+  if (target.mode === 'amount') {
+    out.push('<span class="sc-value">' + esc(money2(target.pensionMonthly)) + ' 元/月</span>');
+    out.push('<span class="sc-sub">就近固定档 ' + esc(money(target.level)) + ' 元；100%参考约'
+      + esc(money(target.theoreticalMonthly)) + '元</span>');
+  } else if (target.mode === 'integer') {
+    out.push('<span class="sc-value">' + esc(money2(target.pensionMonthly)) + ' 元/月</span>');
+    out.push('<span class="sc-sub">整数基数 ' + esc(money(target.base)) + ' 元（下限÷60%取整）</span>');
+  } else if (target.usedDefaultLevel) {
+    out.push('<span class="sc-value">约' + esc(money(Math.round(target.pensionMonthly))) + '元/月</span>');
+    out.push('<span class="sc-sub">当地未设100%档，已选择默认档 ' + esc(target.level) + '%</span>');
   } else {
-    out.push('<span class="sc-value">约' + esc(money(amount)) + '元/月</span>');
+    out.push('<span class="sc-value">约' + esc(money(Math.round(target.pensionMonthly))) + '元/月</span>');
     out.push('<span class="sc-sub">按100%档（下限÷60%）反推</span>');
   }
   return out.join('\n              ');
@@ -259,7 +253,8 @@ function buildRow(record) {
     '              ' + sourceCells,
     '              ' + detailsBlock(pension, medical),
     '            </td>',
-    '            <td><a class="sc-go" href="' + CALCULATOR_URL + '?city=' + encodeURIComponent(record.name) + '">去测算</a></td>',
+    '            <td><a class="sc-go" href="' + CALCULATOR_URL + '?city=' + encodeURIComponent(record.name)
+      + '&pension=100&medical=current">去测算</a></td>',
     '          </tr>'
   ].join('\n');
 }
@@ -299,6 +294,15 @@ function main() {
     checks.push(name + '=' + money(amount) + (ok ? ' ✓' : ' ✗（期望 ' + money(EXPECTED_MEDICAL[name]) + '）'));
   });
   console.log('关键测算值：' + checks.join('，'));
+
+  const targetChecks = ['苏州', '无锡', '长沙', '上海'].map(function (name) {
+    const record = details.find(function (r) { return r.name === name; });
+    const target = record ? PensionTarget.resolve(record) : null;
+    if (!target) return name + '=解析失败';
+    return name + '=' + (target.mode === 'percent' ? target.level + '%' : target.level || target.base)
+      + '→' + money2(target.pensionMonthly) + '元/月';
+  });
+  console.log('深链目标档：' + targetChecks.join('，'));
 
   const keyPeriods = ['武汉', '郑州', '南昌', '杭州'].map(function (name) {
     const record = details.find(function (r) { return r.name === name; });

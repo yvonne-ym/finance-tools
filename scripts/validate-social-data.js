@@ -671,9 +671,9 @@ const snapshotRows = rowCities.filter(function (name) {
 assert(snapshotRows.length === SNAPSHOT_PERIODS.length,
   `对照表“医保起始月待核”行数应为 ${SNAPSHOT_PERIODS.length}，实际 ${snapshotRows.length}`);
 
-// ---------- 列结构（6 列）、100%档列与医保可信度内联 ----------
-assert(comparisonHtml.includes('<th scope="col">100%档养老月缴参考</th>'),
-  '对照表表头缺少“100%档养老月缴参考”');
+// ---------- 列结构（6 列）、100%/就近档列与医保可信度内联 ----------
+assert(comparisonHtml.includes('<th scope="col">100%/就近档养老月缴参考</th>'),
+  '对照表表头缺少“100%/就近档养老月缴参考”');
 const comparisonThead = (comparisonHtml.match(/<thead>([\s\S]*?)<\/thead>/) || [])[1] || '';
 assert(!comparisonThead.includes('数据状态'), '对照表表头不应再有“数据状态”列');
 assert(!comparisonHtml.includes('养老已核来源'), '对照表不应再出现“养老已核来源”标签');
@@ -686,17 +686,16 @@ rowCities.forEach(function (name) {
   const cells = comparisonCells(name);
   assert(cells.length === 6, `${name}: 对照表列数应为 6，实际 ${cells.length}`);
   const cell = (cells[2] || '').replace(/<[^>]+>/g, '');
-  assert(cell.trim().length > 0, `${name}: 100%档列内容为空`);
-  assert(cell.indexOf('约') > -1 && cell.indexOf('元/月') > -1,
-    `${name}: 100%档列应显示“约X元/月”，实际“${cell.trim()}”`);
+  assert(cell.trim().length > 0, `${name}: 100%/就近档列内容为空`);
+  assert(cell.indexOf('元/月') > -1, `${name}: 100%/就近档列应显示“元/月”`);
   const medicalText = (cells[3] || '').replace(/<[^>]+>/g, '');
   assert(/(基数|固定)\s*\d/.test(medicalText), `${name}: 医保参数列缺少基数或固定金额`);
   assert((cells[4] || '').includes('养老来源') && (cells[4] || '').includes('医保来源'),
     `${name}: 来源列应同时包含养老与医保来源`);
   assert((cells[5] || '').includes('?city='), `${name}: 测算列应携带城市参数`);
   assert(comparisonRow(name).includes(
-    'href="flexible-social-security-calculator.html?city=' + encodeURIComponent(name) + '"'),
-    `${name}: 去测算链接应携带 encodeURIComponent 后的城市参数`);
+    'href="flexible-social-security-calculator.html?city=' + encodeURIComponent(name) + '&pension=100&medical=current"'),
+    `${name}: 去测算链接应携带 city、pension=100、medical=current 参数`);
 });
 
 // 医保可信度合并进医保参数列：derived / reference 显示文案，official 不重复标注
@@ -727,6 +726,48 @@ assert(comparisonRow('上海').includes('约2515元/月'), '上海行应显示�
 assert(comparisonRow('长沙').includes('自选整数基数'), '长沙行应显示自选整数基数');
 assert(comparisonRow('长沙').indexOf('计算器另提供') < 0, '长沙行不应再解释计算器内部档位');
 
+// ---------- 深链金额一致性：表中主值 = 计算器实际选中档位金额 ----------
+['苏州', '无锡'].forEach(function (name) {
+  const cell = (comparisonCells(name)[2] || '').replace(/<[^>]+>/g, '');
+  assert(cell.includes('1600.00') && cell.includes('就近固定档 8000 元'),
+    `${name}: 主金额应为就近固定档 8000 元的 1600.00 元/月，实际“${cell.trim()}”`);
+});
+const changshaPensionCell = (comparisonCells('长沙')[2] || '').replace(/<[^>]+>/g, '');
+assert(changshaPensionCell.includes('1368.60') && changshaPensionCell.includes('整数基数 6843 元'),
+  `长沙: 主金额应为整数基数 6843 元的 1368.60 元/月，实际“${changshaPensionCell.trim()}”`);
+assert(/约2423元\/月/.test(comparisonRow('北京')), '北京: 应继续按 100% 档显示约2423元/月');
+
+const pensionTarget = require(path.join(__dirname, '../js/data/social-pension-target.js'));
+const currentDetails12 = store.getSocialDetailMap('2026-12');
+(function () {
+  const sz = pensionTarget.resolve(currentDetails12['苏州']);
+  const wx = pensionTarget.resolve(currentDetails12['无锡']);
+  const cs = pensionTarget.resolve(currentDetails12['长沙']);
+  const sh = pensionTarget.resolve(currentDetails12['上海']);
+  const bj = pensionTarget.resolve(currentDetails12['北京']);
+  assert(sz && sz.mode === 'amount' && sz.level === 8000 && Math.abs(sz.pensionMonthly - 1600) < 0.005,
+    '共享模块：苏州目标应为 8000 元档、月缴 1600.00');
+  assert(wx && wx.mode === 'amount' && wx.level === 8000 && Math.abs(wx.pensionMonthly - 1600) < 0.005,
+    '共享模块：无锡目标应为 8000 元档、月缴 1600.00');
+  assert(cs && cs.mode === 'integer' && cs.base === 6843 && Math.abs(cs.pensionMonthly - 1368.6) < 0.005,
+    '共享模块：长沙目标应为 6843 元整数基数、月缴 1368.60');
+  assert(sh && sh.mode === 'percent' && sh.level === 100 && Math.abs(sh.pensionMonthly - 2515.3333) < 0.01,
+    '共享模块：上海目标应为 100% 档');
+  assert(bj && bj.mode === 'percent' && bj.level === 100, '共享模块：北京目标应为 100% 档');
+})();
+
+assert(html.includes('../js/data/social-pension-target.js'), '计算器未引入共享目标档位模块');
+assert(html.includes('SocialPensionTarget'), '计算器未使用 SocialPensionTarget 解析目标档');
+assert(html.includes("params.get('pension')") && html.includes("params.get('medical')"),
+  '计算器缺少 pension / medical 深链参数读取');
+assert(html.includes('applyPensionTarget') && html.includes('applyMedicalCurrent'),
+  '计算器缺少深链参数应用逻辑');
+assert(/integer\.value = String\(target\.base\)/.test(html),
+  '长沙深链应写入合法整数基数');
+assert(html.includes('level.value = String(target.level)'),
+  '普通/固定金额档城市深链应写入目标档位');
+assert(html.includes('medical.checked = true'), 'medical=current 应勾选医疗保险');
+
 assert(html.includes('URLSearchParams'), '计算器缺少 URLSearchParams 参数解析');
 assert(/get\('city'\)/.test(html) || /get\("city"\)/.test(html), '计算器缺少 city 参数读取');
 assert(html.includes('replaceState'), '计算器缺少 history.replaceState 清理参数');
@@ -735,7 +776,6 @@ assert(html.indexOf("select.value = name") > -1 && html.indexOf('dispatchLive(se
   '计算器应设置城市并派发 input/change 事件');
 
 // ---------- 固定金额基数档（苏州、无锡）支持 ----------
-const currentDetails12 = store.getSocialDetailMap('2026-12');
 ['苏州', '无锡'].forEach(function (name) {
   const detail = currentDetails12[name] || {};
   assert(detail.tierMode === 'amount-list', `${name}: tierMode 应为 amount-list`);
@@ -831,8 +871,10 @@ assert(/<script type="application\/ld\+json">[\s\S]*"@type": "FAQPage"[\s\S]*<\/
 
 const sitemapPath = path.join(__dirname, '../sitemap.xml');
 const sitemap = fs.readFileSync(sitemapPath, 'utf8');
-assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-comparison\.html<\/loc>\s*<lastmod>2026-12-24<\/lastmod>\s*<changefreq>monthly<\/changefreq>\s*<priority>0\.7<\/priority>/.test(sitemap),
+assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-comparison\.html<\/loc>\s*<lastmod>2026-12-25<\/lastmod>\s*<changefreq>monthly<\/changefreq>\s*<priority>0\.7<\/priority>/.test(sitemap),
   'sitemap 缺少对照表条目或其 lastmod/changefreq/priority 不符合要求');
+assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-calculator\.html<\/loc>\s*<lastmod>2026-12-25<\/lastmod>/.test(sitemap),
+  'sitemap 中灵活就业计算器条目的 lastmod 应更新为 2026-12-25');
 
 const indexHtmlPath = path.join(__dirname, '../index.html');
 const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
