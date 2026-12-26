@@ -940,6 +940,9 @@ assert(!pensionHugeOff.pensionBlocked && !pensionHugeOff.medicalBlocked,
   '未勾选养老时，极端养老输入不应阻断医保结果');
 
 assert(html.includes('../js/data/social-calc-validation.js'), '计算器未引入输入校验模块');
+assert(html.includes('../css/form-validation.css'), '计算器未引入通用警告样式');
+assert(html.includes('id="rangeHint" class="form-warning"')
+  || html.includes('class="form-warning" id="rangeHint"'), '范围警告应使用黄色 form-warning 样式');
 assert(html.includes('aria-invalid'), '计算器缺少 aria-invalid 错误标记');
 assert(html.includes('field-error'), '计算器缺少字段级错误样式类');
 assert(html.includes('validateForm'), '计算器未调用 validateForm');

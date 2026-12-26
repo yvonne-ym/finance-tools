@@ -63,6 +63,7 @@
   <meta name="keywords" content="灵活就业社保,灵活就业缴费,社保缴费计算器,养老保险,医疗保险,缴费基数,缴费档次">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
   <style>
     /* 单选 / 复选按钮组：沿用全站输入框的尺寸/圆角/配色（仅本页使用） */
     .form-item .radio-group,
@@ -486,7 +487,7 @@ var _hmt = _hmt || [];
           自定义模式按填写基数计算，超出当地上下限时会给出提示。医保按各城市固定额或基数比例计算，未勾选的险种不计入合计。
         </div>
 
-        <div class="note" id="rangeHint" hidden></div>
+        <div class="form-warning" id="rangeHint" hidden></div>
       </section>
 
       <!-- ========== 结果展示区 ========== -->
