@@ -1,0 +1,27 @@
+/* 通用表单校验样式：字段级错误 + 非阻断提示（仅由引入该文件的页面使用） */
+.form-item .field-error {
+  color: #C62828;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.form-item input[aria-invalid="true"],
+.form-item select[aria-invalid="true"] {
+  border-color: #C62828;
+  box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.12);
+}
+
+.form-warning {
+  margin-top: 12px;
+  color: #8a5a00;
+  background: #fff8e1;
+  border-left: 3px solid #f0b429;
+  padding: 10px 12px;
+  border-radius: 6px;
+}
+
+/* 结果数字位于 .value 内层 span 时，负数仍需覆盖主色/成功色 */
+.result-item .value .is-negative,
+table.data-table td.is-negative {
+  color: var(--color-negative, #C62828);
+}

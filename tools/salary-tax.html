@@ -63,6 +63,7 @@
   <meta name="keywords" content="个税计算器,工资个税,累计预扣法,五险一金,专项附加扣除,税后工资,7级超额累进税率">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -172,6 +173,7 @@ var _hmt = _hmt || [];
           计算逻辑：<code>累计应纳税所得额 = 累计收入 − 累计五险一金 − 累计专项附加扣除 − 5000 × 月份数</code>，
           据此查税率表得累计个税，<code>当月个税 = 本月累计个税 − 上月累计个税</code>。起征点 5000 元/月。
         </div>
+        <div id="salaryWarning" class="form-warning" hidden></div>
       </section>
 
       <!-- ========== 结果展示区 ========== -->
@@ -318,6 +320,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -389,13 +392,51 @@ var _hmt = _hmt || [];
     var outYearTax = document.getElementById('outYearTax');         // 全年累计个税
     var outYearNet = document.getElementById('outYearNet');         // 全年税后收入
     var tableBody = document.getElementById('monthlyTableBody');    // 逐月明细表
+    var salaryWarning = document.getElementById('salaryWarning');    // 扣除合计大于工资的非阻断提示
+    var FV = window.FinanceFormValidation;
+
+    var SALARY_WARNING_TEXT = '五险一金与专项附加扣除合计大于税前工资时，当月到手工资可能为负；'
+      + '个税仍按累计应纳税所得额不小于 0 计算。该结果仅用于测算，实际以工资条和单位申报为准。';
 
     // ---------- 3. 核心计算与渲染 ----------
     function calculate() {
-      var salary = Math.max(0, FT.toNumber(inputSalary.value, 0));
-      var insurance = Math.max(0, FT.toNumber(inputInsurance.value, 0));
-      var deduction = Math.max(0, FT.toNumber(inputDeduction.value, 0));
       var month = Math.min(12, Math.max(1, parseInt(inputMonth.value, 10) || 1));
+      labelMonth.textContent = '第 ' + month;
+
+      // 输入校验：月薪必填；五险一金、专项附加扣除可选（空按 0），但非法输入必须阻断并标红
+      var salaryCheck = FV.parseAmount(inputSalary.value, { label: '月税前工资', required: true });
+      var insuranceCheck = FV.parseAmount(inputInsurance.value, { label: '每月五险一金', required: false });
+      var deductionCheck = FV.parseAmount(inputDeduction.value, { label: '每月专项附加扣除', required: false });
+
+      FV.setFieldError(inputSalary, salaryCheck.ok ? null : salaryCheck.error);
+      FV.setFieldError(inputInsurance, insuranceCheck.ok ? null : insuranceCheck.error);
+      FV.setFieldError(inputDeduction, deductionCheck.ok ? null : deductionCheck.error);
+
+      var blocked = !salaryCheck.ok || !insuranceCheck.ok || !deductionCheck.ok;
+      if (blocked) {
+        // 存在阻断错误：结果与明细均不输出基于 0 / 截断值的金额
+        FT.renderNumber(outMonthTax, null, 'money');
+        FT.renderNumber(outNetSalary, null, 'money');
+        FT.renderNumber(outYearTax, null, 'money');
+        FT.renderNumber(outYearNet, null, 'money');
+        tableBody.innerHTML = '<tr><td colspan="6">请先修正标红的输入项，修正后将自动恢复明细计算。</td></tr>';
+        if (salaryWarning) salaryWarning.hidden = true;
+        return;
+      }
+
+      var salary = salaryCheck.value;
+      var insurance = insuranceCheck.value;
+      var deduction = deductionCheck.value;
+
+      // 扣除合计大于工资只做非阻断提示，不改写工资或扣除值
+      if (salaryWarning) {
+        if (insurance + deduction > salary) {
+          salaryWarning.textContent = SALARY_WARNING_TEXT;
+          salaryWarning.hidden = false;
+        } else {
+          salaryWarning.hidden = true;
+        }
+      }
 
       // 逐月计算（假设每月收入不变）
       var rows = [];
@@ -426,22 +467,22 @@ var _hmt = _hmt || [];
       }
 
       // ---------- 渲染顶部结果卡片 ----------
-      labelMonth.textContent = '第 ' + month;
-      outMonthTax.textContent = FT.formatMoney(monthTax);
-      outNetSalary.textContent = FT.formatMoney(salary - insurance - monthTax);
-      outYearTax.textContent = FT.formatMoney(yearTax);
-      outYearNet.textContent = FT.formatMoney(yearNet);
+      FT.renderNumber(outMonthTax, monthTax, 'money');
+      FT.renderNumber(outNetSalary, salary - insurance - monthTax, 'money');
+      FT.renderNumber(outYearTax, yearTax, 'money');
+      FT.renderNumber(outYearNet, yearNet, 'money');
 
       // ---------- 渲染逐月明细表 ----------
       var html = '';
       rows.forEach(function (r) {
+        var netSalaryClass = r.netSalary < 0 ? ' class="is-negative"' : '';
         html += '<tr>'
           + '<td>第 ' + r.month + ' 月</td>'
           + '<td>' + FT.formatMoney(r.taxable) + '</td>'
           + '<td>' + (r.taxRate * 100).toFixed(0) + '%</td>'
           + '<td>' + FT.formatMoney(r.quickDeduction, 0) + '</td>'
           + '<td>' + FT.formatMoney(r.tax) + '</td>'
-          + '<td>' + FT.formatMoney(r.netSalary) + '</td>'
+          + '<td' + netSalaryClass + '>' + FT.formatMoney(r.netSalary) + '</td>'
           + '</tr>';
       });
       tableBody.innerHTML = html;
