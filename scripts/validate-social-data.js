@@ -768,6 +768,197 @@ assert(html.includes('level.value = String(target.level)'),
   '普通/固定金额档城市深链应写入目标档位');
 assert(html.includes('medical.checked = true'), 'medical=current 应勾选医疗保险');
 
+// ---------- 灵活就业计算器异常输入与边界校验 ----------
+const calcValidationPath = path.join(__dirname, '../js/data/social-calc-validation.js');
+assert(fs.existsSync(calcValidationPath), '缺少 js/data/social-calc-validation.js');
+const calcValidation = require(calcValidationPath);
+
+assert(calcValidation.parseNumber('').state === 'empty', '空字符串应识别为 empty');
+assert(calcValidation.parseNumber('abc').state === 'nan', '非数字应识别为 nan');
+assert(calcValidation.parseNumber('-100').state === 'negative', '负数应识别为 negative');
+assert(calcValidation.parseNumber('Infinity').state === 'infinite', 'Infinity 应识别为非有限值');
+
+const normalBase = calcValidation.checkBase('5000', { label: '养老缴费基数', min: 4106, max: 20529 });
+assert(normalBase.ok && !normalBase.error && !normalBase.warning, '区间内正数不应报错或警告');
+const overBase = calcValidation.checkBase('30000', { label: '养老缴费基数', min: 4106, max: 20529 });
+assert(overBase.ok && !overBase.error && !!overBase.warning, '越界正数应为范围警告而不是解析错误');
+assert(calcValidation.checkBase('', { label: '养老缴费基数' }).ok === false, '空基数应阻断');
+assert(calcValidation.checkBase('-5', { label: '养老缴费基数' }).error.indexOf('不能为负数') > -1,
+  '负数提示应说明不能为负数');
+assert(calcValidation.checkBase('999999999999999999999', { label: '养老缴费基数' }).error.indexOf('数值过大') > -1,
+  '超大数应提示数值过大');
+
+const integerBase = calcValidation.checkBase('6843', { label: '长沙养老基数', min: 4106, max: 20529, integer: true });
+assert(integerBase.ok && !integerBase.warning, '长沙 6843 应为合法整数基数');
+const integerDecimal = calcValidation.checkBase('6843.6', { label: '长沙养老基数', min: 4106, max: 20529, integer: true });
+assert(integerDecimal.ok && /整数/.test(integerDecimal.warning), '长沙小数输入应提示需取整');
+assert(calcValidation.normalizeInteger('6843.6', 4106, 20529) === 6844, '长沙小数失焦后应四舍五入为 6844');
+assert(calcValidation.normalizeInteger('100', 4106, 20529) === 4106, '长沙低于下限应归一到下限');
+assert(calcValidation.normalizeInteger('99999', 4106, 20529) === 20529, '长沙高于上限应归一到上限');
+assert(calcValidation.normalizeInteger('', 4106, 20529) === null, '长沙空值应返回 null 以恢复默认');
+assert(calcValidation.normalizeInteger('abc', 4106, 20529) === null, '长沙非数字应返回 null');
+
+const otherBase = { pensionMin: '5000', pensionMax: '4000', pensionRate: '20', medicalBase: '4000', medicalRate: '10' };
+assert(calcValidation.validateOtherCity(otherBase).otherPensionMax === '养老基数上限不能小于下限。',
+  '其他城市上限小于下限应报错');
+assert(calcValidation.validateOtherCity({ pensionMin: '5000', pensionMax: '6000', pensionRate: '-5', medicalBase: '4000', medicalRate: '10' })
+  .otherPensionRate.indexOf('不能为负数') > -1, '负费率应报错');
+assert(calcValidation.validateOtherCity({ pensionMin: '5000', pensionMax: '6000', pensionRate: '150', medicalBase: '4000', medicalRate: '10' })
+  .otherPensionRate.indexOf('100%') > -1, '费率超过 100% 应报错');
+assert(calcValidation.validateOtherCity({ pensionMin: '5000', pensionMax: '6000', pensionRate: '20', medicalBase: '4000', medicalRate: 'abc' })
+  .otherMedicalRate.indexOf('只能填写数字') > -1, '医保费率非数字应报错');
+
+const mockCity = { pensionMin: 4106, pensionMax: 20529, medicalMin: 4000, medicalMax: 20000, isOther: false };
+const pensionOff = calcValidation.validateForm({
+  pensionEnabled: false, medicalEnabled: true, mode: 'custom',
+  customPensionBase: '', integerBase: '', medicalMode: 'custom', customMedicalBase: '8000', city: mockCity
+});
+assert(!pensionOff.pensionBlocked && !pensionOff.medicalBlocked, '养老未勾选时不应因空的养老基数阻断医保结果');
+const medicalOff = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: false, mode: 'level',
+  customPensionBase: '', integerBase: '', medicalMode: 'custom', customMedicalBase: '', city: mockCity
+});
+assert(!medicalOff.medicalBlocked && !medicalOff.pensionBlocked, '医保未勾选时不应因空的医保基数阻断养老结果');
+const levelMode = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: true, mode: 'level',
+  customPensionBase: '', integerBase: '', medicalMode: 'auto', customMedicalBase: '', city: mockCity
+});
+assert(!levelMode.pensionBlocked && !levelMode.medicalBlocked, '档次模式不应校验隐藏的自定义基数');
+const customEmpty = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: true, mode: 'custom',
+  customPensionBase: '', integerBase: '', medicalMode: 'auto', customMedicalBase: '', city: mockCity
+});
+assert(customEmpty.pensionBlocked && !!customEmpty.fields.customPensionBase, '自定义养老基数清空应阻断计算');
+const integerEmpty = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: false, mode: 'integer',
+  customPensionBase: '', integerBase: '', medicalMode: 'auto', customMedicalBase: '', city: mockCity
+});
+assert(integerEmpty.pensionBlocked && !!integerEmpty.fields.integerPensionBase, '长沙基数清空应阻断计算');
+
+// ---------- 极端疑似误输入（防误输入阈值，不是社保官方上限） ----------
+assert(calcValidation.FALLBACK_SUSPECT_LIMIT === 1000000, '兜底防误输入阈值应为 1,000,000 元/月');
+
+const bjDetail = currentDetails12['北京'];
+const bjCity = {
+  pensionMin: bjDetail.pensionMin,
+  pensionMax: bjDetail.pensionMax,
+  medicalMin: bjDetail.medicalMin,
+  medicalMax: bjDetail.medicalMax,
+  isOther: false
+};
+const bjLimit = calcValidation.suspectLimitFor(bjCity.pensionMax);
+assert(bjLimit === Math.max(1000000, bjCity.pensionMax * 100),
+  '已知城市动态阈值应为 max(1,000,000, 官方上限 × 100)');
+
+const bjHuge = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: false, mode: 'custom',
+  customPensionBase: '30000000', integerBase: '', medicalMode: 'auto', customMedicalBase: '', city: bjCity
+});
+const bjHugeMessage = bjHuge.fields.customPensionBase || '';
+assert(bjHuge.pensionBlocked && /明显超出合理输入范围/.test(bjHugeMessage)
+  && /100 倍/.test(bjHugeMessage)
+  && /请重新输入/.test(bjHugeMessage)
+  && /不是社保官方上限/.test(bjHugeMessage),
+  '北京自定义养老 30000000 应阻断，并说明阈值为当地上限 100 倍且不是官方上限');
+
+const bjNormal = calcValidation.checkBase('30000', {
+  label: '养老缴费基数', min: bjCity.pensionMin, max: bjCity.pensionMax, suspectLimit: bjLimit
+});
+assert(bjNormal.ok && bjNormal.error === null, '北京输入 30000 不应被阻断');
+assert(bjNormal.warning === null || /高于当地上限/.test(bjNormal.warning),
+  '北京 30000 只允许出现政策范围 warning');
+const bjOver = calcValidation.checkBase(String(bjCity.pensionMax + 1000), {
+  label: '养老缴费基数', min: bjCity.pensionMin, max: bjCity.pensionMax, suspectLimit: bjLimit
+});
+assert(bjOver.ok && bjOver.error === null && /高于当地上限/.test(bjOver.warning || ''),
+  '超过官方上限但未达防误输入阈值应允许试算并给出范围警告');
+
+const atLimit = calcValidation.checkBase(String(bjLimit), {
+  label: '养老缴费基数', min: bjCity.pensionMin, max: bjCity.pensionMax, suspectLimit: bjLimit
+});
+assert(atLimit.ok && atLimit.error === null && /高于当地上限/.test(atLimit.warning || ''),
+  '恰好等于防误输入阈值应为范围警告');
+const overLimit = calcValidation.checkBase(String(bjLimit + 1), {
+  label: '养老缴费基数', min: bjCity.pensionMin, max: bjCity.pensionMax, suspectLimit: bjLimit
+});
+assert(!overLimit.ok && /明显超出合理输入范围/.test(overLimit.error || ''), '超过防误输入阈值 1 元应阻断');
+
+const shDetail = currentDetails12['上海'];
+const shCity = {
+  pensionMin: shDetail.pensionMin,
+  pensionMax: shDetail.pensionMax,
+  medicalMin: shDetail.medicalMin,
+  medicalMax: shDetail.medicalMax,
+  isOther: false
+};
+const shMedicalHuge = calcValidation.validateForm({
+  pensionEnabled: false, medicalEnabled: true, mode: 'level',
+  customPensionBase: '', integerBase: '', medicalMode: 'custom', customMedicalBase: '30000000', city: shCity
+});
+assert(shMedicalHuge.medicalBlocked && /明显超出合理输入范围/.test(shMedicalHuge.fields.customMedicalBase || ''),
+  '医保基数 30000000 应同样阻断');
+
+const csDetail = currentDetails12['长沙'];
+const csCity = {
+  pensionMin: csDetail.pensionMin,
+  pensionMax: csDetail.pensionMax,
+  medicalMin: csDetail.medicalMin,
+  medicalMax: csDetail.medicalMax,
+  isOther: false
+};
+const csHuge = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: false, mode: 'integer',
+  customPensionBase: '', integerBase: '30000000', medicalMode: 'auto', customMedicalBase: '', city: csCity
+});
+assert(csHuge.pensionBlocked && /明显超出合理输入范围/.test(csHuge.fields.integerPensionBase || ''),
+  '长沙 30000000 实时校验应阻断');
+assert(calcValidation.normalizeInteger('30000000', csDetail.pensionMin, csDetail.pensionMax)
+  === csDetail.pensionMax, '长沙 30000000 失焦后应夹回官方上限 20529');
+
+const otherHuge = calcValidation.validateOtherCity({
+  pensionMin: '5000', pensionMax: '30000000', pensionRate: '20', medicalBase: '30000000', medicalRate: '10'
+});
+assert(/明显超出合理输入范围/.test(otherHuge.otherPensionMax || '')
+  && /1,000,000/.test(otherHuge.otherPensionMax || ''), '其他城市养老上限超过兜底阈值应报错并展示兜底金额');
+assert(/明显超出合理输入范围/.test(otherHuge.otherMedicalBase || '')
+  && /1,000,000/.test(otherHuge.otherMedicalBase || ''), '其他城市医保基数超过兜底阈值应报错并展示兜底金额');
+
+const otherCustomHuge = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: false, mode: 'custom',
+  customPensionBase: '30000000', integerBase: '', medicalMode: 'auto', customMedicalBase: '',
+  city: { isOther: true, pensionMin: 5000, pensionMax: 30000, medicalMin: 4000, medicalMax: 20000 },
+  other: { pensionMin: '5000', pensionMax: '30000', pensionRate: '20', medicalBase: '4000', medicalRate: '10' }
+});
+assert(otherCustomHuge.pensionBlocked && /明显超出合理输入范围/.test(otherCustomHuge.fields.customPensionBase || ''),
+  '其他城市自定义养老基数超过兜底阈值应报错');
+
+const pensionHugeOff = calcValidation.validateForm({
+  pensionEnabled: false, medicalEnabled: true, mode: 'custom',
+  customPensionBase: '30000000', integerBase: '', medicalMode: 'custom', customMedicalBase: '8000', city: bjCity
+});
+assert(!pensionHugeOff.pensionBlocked && !pensionHugeOff.medicalBlocked,
+  '未勾选养老时，极端养老输入不应阻断医保结果');
+
+assert(html.includes('../js/data/social-calc-validation.js'), '计算器未引入输入校验模块');
+assert(html.includes('aria-invalid'), '计算器缺少 aria-invalid 错误标记');
+assert(html.includes('field-error'), '计算器缺少字段级错误样式类');
+assert(html.includes('validateForm'), '计算器未调用 validateForm');
+
+// 内联脚本语法：不依赖额外 npm 包，用 vm.Script 解析（跳过外链脚本与 JSON-LD）
+(function () {
+  const vm = require('vm');
+  const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
+  assert(blocks.length > 0, '计算器缺少内联脚本');
+  blocks.forEach(function (block, index) {
+    try {
+      new vm.Script(block[1], { filename: 'inline-' + index + '.js' });
+    } catch (err) {
+      errors.push('计算器内联脚本第 ' + (index + 1) + ' 段语法错误：' + err.message);
+    }
+  });
+})();
+
+
 assert(html.includes('URLSearchParams'), '计算器缺少 URLSearchParams 参数解析');
 assert(/get\('city'\)/.test(html) || /get\("city"\)/.test(html), '计算器缺少 city 参数读取');
 assert(html.includes('replaceState'), '计算器缺少 history.replaceState 清理参数');
@@ -834,7 +1025,7 @@ assert(html.includes('id="integerBaseItem"') && html.includes('id="levelBaseItem
 assert(html.includes('normalizeIntegerBase'), '缺少非法整数基数回退逻辑');
 assert(/integerPensionBase\.addEventListener\('change'[\s\S]*?normalizeIntegerBase/.test(html),
   '整数基数失焦后应执行范围和整数约束');
-assert(/Math\.round\(n\)/.test(html), '整数基数约束应进行四舍五入');
+assert(/CalcValidation\.normalizeInteger\(/.test(html), '整数基数约束应使用共享校验模块归一化');
 const integerBindBlock = html.match(/\[\s*levelSelect,[\s\S]*?\]\s*\.concat\(radioModes\)/);
 assert(integerBindBlock && integerBindBlock[0].includes('integerPensionBase'),
   '长沙整数基数输入框应绑定实时计算事件');

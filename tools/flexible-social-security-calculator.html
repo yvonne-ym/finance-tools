@@ -127,6 +127,16 @@
     .form-item .hint.is-warn {
       color: #C62828;
     }
+    /* 表单错误：字段级红字 + 输入框描边，配合 aria-invalid / aria-describedby */
+    .form-item .hint.field-error {
+      color: #C62828;
+      font-weight: 600;
+    }
+    .form-item input[aria-invalid="true"],
+    .form-item select[aria-invalid="true"] {
+      border-color: #C62828;
+      box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.12);
+    }
     /* 缴费档次行：下拉框 + 实时养老基数说明 */
     .form-item .level-row {
       display: flex;
@@ -583,6 +593,7 @@ var _hmt = _hmt || [];
   <script src="../js/data/social-standards.js"></script>
   <script src="../js/data/social-standards-store.js"></script>
   <script src="../js/data/social-pension-target.js"></script>
+  <script src="../js/data/social-calc-validation.js"></script>
   <script src="../js/source-panel.js"></script>
 
   <script>
@@ -664,6 +675,54 @@ var _hmt = _hmt || [];
 
     var radioModes = Array.prototype.slice.call(document.querySelectorAll('input[name="baseMode"]'));
 
+    // 输入校验：使用无 DOM 依赖的共享模块，浏览器与 Node 校验脚本同一套规则
+    var CalcValidation = (window.FinanceTools && window.FinanceTools.SocialCalcValidation) || null;
+
+    function fieldInputMap() {
+      return {
+        customPensionBase: customPensionBase,
+        integerPensionBase: integerPensionBase,
+        customMedicalBase: customMedicalBase,
+        otherPensionMin: otherPensionMin,
+        otherPensionMax: otherPensionMax,
+        otherPensionRate: otherPensionRate,
+        otherMedicalBase: otherMedicalBase,
+        otherMedicalRate: otherMedicalRate
+      };
+    }
+
+    // 字段级错误：红字 + aria-invalid / aria-describedby 关联，修正后立即清除
+    function setFieldError(el, field, message) {
+      if (!el) return;
+      var nodeId = field + 'Error';
+      var node = document.getElementById(nodeId);
+      if (message) {
+        if (!node) {
+          node = document.createElement('div');
+          node.className = 'hint field-error';
+          node.id = nodeId;
+          var host = el.closest ? el.closest('.form-item') : null;
+          (host || el.parentNode).appendChild(node);
+        }
+        node.textContent = message;
+        node.hidden = false;
+        el.setAttribute('aria-invalid', 'true');
+        el.setAttribute('aria-describedby', nodeId);
+      } else if (node) {
+        node.hidden = true;
+        node.textContent = '';
+        el.removeAttribute('aria-invalid');
+        el.removeAttribute('aria-describedby');
+      }
+    }
+
+    function syncFieldErrors(fields) {
+      var map = fieldInputMap();
+      Object.keys(map).forEach(function (field) {
+        setFieldError(map[field], field, (fields && fields[field]) || null);
+      });
+    }
+
     // ---------- 3. 工具函数 ----------
     function getRadioValue(nodes) {
       for (var i = 0; i < nodes.length; i++) {
@@ -719,16 +778,15 @@ var _hmt = _hmt || [];
       if (!integerPensionBase) return;
       var min = Number(city.pensionMin) || 0;
       var max = Number(city.pensionMax) || 0;
-      var raw = String(integerPensionBase.value == null ? '' : integerPensionBase.value).trim();
-      var n = Number(raw);
-      if (raw === '' || !isFinite(n)) {
+      var norm = CalcValidation
+        ? CalcValidation.normalizeInteger(integerPensionBase.value, min, max)
+        : null;
+      if (norm == null) {
+        // 空值 / 非数字恢复默认整数基数，其余情况四舍五入并夹到当地上下限
         integerPensionBase.value = String(integerBaseDefault(city));
-        return;
+      } else if (String(norm) !== String(integerPensionBase.value).trim()) {
+        integerPensionBase.value = String(norm);
       }
-      n = Math.round(n);
-      if (n < min) n = min;
-      if (max > 0 && n > max) n = max;
-      integerPensionBase.value = String(n);
     }
 
     // 按城市模式切换档次控件：金额档显示「X 元」下拉，长沙显示整数基数输入框，其余沿用百分比档
@@ -961,6 +1019,40 @@ var _hmt = _hmt || [];
       refreshVisibility(city);
       refreshOptionStyles();
 
+      // ---------- 输入校验：只校验当前实际参与计算的字段 ----------
+      var medicalCustomActive = isCustom && city.medicalMode !== 'fixed' && !city.isOther
+        && !(Number(city.medicalMin) > 0 && Number(city.medicalMin) === Number(city.medicalMax));
+      var formCheck = { fields: {}, pensionBlocked: false, medicalBlocked: false };
+      if (CalcValidation) {
+        formCheck = CalcValidation.validateForm({
+          pensionEnabled: pensionCheck.checked,
+          medicalEnabled: medicalCheck.checked,
+          mode: isCustom ? 'custom' : (isIntegerBase ? 'integer' : (isAmountList ? 'amount' : 'level')),
+          customPensionBase: customPensionBase ? customPensionBase.value : '',
+          integerBase: integerPensionBase ? integerPensionBase.value : '',
+          medicalMode: medicalCustomActive ? 'custom' : 'auto',
+          customMedicalBase: customMedicalBase ? customMedicalBase.value : '',
+          city: {
+            isOther: !!city.isOther,
+            pensionMin: city.pensionMin,
+            pensionMax: city.pensionMax,
+            medicalMin: city.medicalMin,
+            medicalMax: city.medicalMax
+          },
+          other: {
+            pensionMin: otherPensionMin.value,
+            pensionMax: otherPensionMax.value,
+            pensionRate: otherPensionRate.value,
+            medicalBase: otherMedicalBase.value,
+            medicalRate: otherMedicalRate.value
+          }
+        });
+      }
+      syncFieldErrors(formCheck.fields);
+      var pensionBlocked = pensionCheck.checked && formCheck.pensionBlocked;
+      var medicalBlocked = medicalCheck.checked && formCheck.medicalBlocked;
+      var hasFieldErrors = Object.keys(formCheck.fields).length > 0;
+
       // 养老缴费基数
       var pensionBase;
       if (isCustom) {
@@ -1001,30 +1093,38 @@ var _hmt = _hmt || [];
         }
       }
 
-      // 未勾选的险种不计入
-      var pensionAmount = pensionCheck.checked ? pensionBase * city.pensionRate / 100 : 0;
-      if (!medicalCheck.checked) medicalAmount = 0;
+      // 未勾选的险种显示 0.00；勾选但存在阻断性错误时该险种输出 --
+      var pensionAmount = !pensionCheck.checked ? 0 : (pensionBlocked ? null : pensionBase * city.pensionRate / 100);
+      if (!medicalCheck.checked) {
+        medicalAmount = 0;
+      } else if (medicalBlocked) {
+        medicalAmount = null;
+      }
+      if (pensionAmount != null && !isFinite(pensionAmount)) pensionAmount = null;
+      if (medicalAmount != null && !isFinite(medicalAmount)) medicalAmount = null;
 
-      var monthlyTotal = pensionAmount + medicalAmount;
-      var yearlyTotal = monthlyTotal * 12;
+      var monthlyTotal = (pensionAmount == null || medicalAmount == null)
+        ? null : pensionAmount + medicalAmount;
+      var yearlyTotal = monthlyTotal == null ? null : monthlyTotal * 12;
+      if (yearlyTotal != null && !isFinite(yearlyTotal)) yearlyTotal = null;
 
-      // 档次模式实时展示对应养老基数（整数）
-      levelBaseValue.textContent = FT.formatMoney(pensionBase, 0);
+      // 档次模式实时展示对应养老基数（整数）；存在错误时避免展示被兜底后的数值
+      levelBaseValue.textContent = pensionBlocked ? '--' : FT.formatMoney(pensionBase, 0);
 
       // ---------- 范围校验提示 ----------
       var warnings = [];
-      if (isCustom) {
+      if (isCustom && !pensionBlocked) {
         if (pensionBase > 0 && (pensionBase < city.pensionMin || (city.pensionMax > 0 && pensionBase > city.pensionMax))) {
           warnings.push('养老基数 ' + FT.formatMoney(pensionBase) + ' 元超出当前城市范围（'
             + FT.formatMoney(city.pensionMin) + ' ~ ' + FT.formatMoney(city.pensionMax) + ' 元）');
         }
-        if (!city.isOther && city.medicalMode === 'ratio' && medicalBase > 0
-          && (medicalBase < city.medicalMin || (city.medicalMax > 0 && medicalBase > city.medicalMax))) {
-          warnings.push('医保基数 ' + FT.formatMoney(medicalBase) + ' 元超出当前城市范围（'
-            + FT.formatMoney(city.medicalMin) + ' ~ ' + FT.formatMoney(city.medicalMax) + ' 元）');
-        }
       }
-      if (isIntegerBase) {
+      if (isCustom && !city.isOther && city.medicalMode === 'ratio' && !medicalBlocked && medicalBase > 0
+        && (medicalBase < city.medicalMin || (city.medicalMax > 0 && medicalBase > city.medicalMax))) {
+        warnings.push('医保基数 ' + FT.formatMoney(medicalBase) + ' 元超出当前城市范围（'
+          + FT.formatMoney(city.medicalMin) + ' ~ ' + FT.formatMoney(city.medicalMax) + ' 元）');
+      }
+      if (isIntegerBase && !pensionBlocked) {
         var intRaw = String(integerPensionBase.value == null ? '' : integerPensionBase.value).trim();
         var intVal = Number(intRaw);
         if (intRaw === '' || !isFinite(intVal)) {
@@ -1040,7 +1140,7 @@ var _hmt = _hmt || [];
         warnings.push('养老基数上限小于下限，请检查「其他城市参数」');
       }
 
-      if (warnings.length) {
+      if (warnings.length && !hasFieldErrors) {
         rangeHint.hidden = false;
         rangeHint.textContent = '提示：' + warnings.join('；') + '。仍按填写数值测算，实际以当地社保部门核定为准。';
       } else {
@@ -1054,14 +1154,14 @@ var _hmt = _hmt || [];
       FT.renderNumber(outMonthly, monthlyTotal, 'money');
       FT.renderNumber(outYearly, yearlyTotal, 'money');
 
-      // ---------- 计算依据（勾选的险种才展示） ----------
+      // ---------- 计算依据（勾选且校验通过的险种才展示） ----------
       var basisParts = [];
-      if (pensionCheck.checked) {
+      if (pensionCheck.checked && !pensionBlocked) {
         basisParts.push('养老基数 ' + FT.formatMoney(pensionBase, 0) + ' 元'
           + (isAmountList ? '（固定金额基数档）' : (isIntegerBase ? '（整数自选基数）' : '')) + '、比例 '
           + FT.formatMoney(city.pensionRate, 0) + '%');
       }
-      if (medicalCheck.checked) {
+      if (medicalCheck.checked && !medicalBlocked) {
         if (city.medicalMode === 'fixed') {
           basisParts.push('医保固定缴费 ' + FT.formatMoney(medicalAmount) + ' 元/月');
         } else {
@@ -1072,9 +1172,13 @@ var _hmt = _hmt || [];
           }
         }
       }
-      basisText.textContent = basisParts.length
-        ? '本次按' + basisParts.join('，') + '测算。'
-        : '当前未勾选任何险种，暂不计费。';
+      if (pensionBlocked || medicalBlocked) {
+        basisText.textContent = '存在输入错误，修正标红字段后将按有效基数重新生成计算依据。';
+      } else {
+        basisText.textContent = basisParts.length
+          ? '本次按' + basisParts.join('，') + '测算。'
+          : '当前未勾选任何险种，暂不计费。';
+      }
     }
 
     // ---------- 5. 绑定实时计算：任何输入变化即算，无需点按钮 ----------
