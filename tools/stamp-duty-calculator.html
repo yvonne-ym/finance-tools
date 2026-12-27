@@ -63,6 +63,7 @@
   <meta name="keywords" content="印花税计算器,购销合同印花税,借款合同印花税,股权转让印花税,财产租赁合同印花税,应税凭证">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -254,6 +255,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -265,6 +267,10 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
+
+    // 允许的税目税率白名单（与 select option value 保持一致，防止恢复已下线税目或 DOM 被篡改）
+    var ALLOWED_TAX_RATES = ['0.0003', '0.00005', '0.0005', '0.001'];
 
     // ---------- 1. 获取页面元素 ----------
     var inputAmount = document.getElementById('contractAmount'); // 合同计税金额
@@ -276,9 +282,28 @@ var _hmt = _hmt || [];
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var amount = Math.max(0, FT.toNumber(inputAmount.value, 0));
-      var rate = Math.max(0, FT.toNumber(selectTaxItem.value, 0)); // 税率（小数，如 0.0003）
+      // 输入校验：合同计税金额必填且大于 0；税目税率必须在白名单内
+      var amountCheck = FV.parseAmount(inputAmount.value, { label: '合同计税金额', required: true, positive: true });
+      var rawRate = selectTaxItem.value;
+      var selectedOption = selectTaxItem.options[selectTaxItem.selectedIndex];
+      var rateOk = ALLOWED_TAX_RATES.indexOf(rawRate) > -1
+        && !!selectedOption
+        && isFinite(Number(rawRate))
+        && Number(rawRate) >= 0;
+
+      FV.setFieldError(inputAmount, amountCheck.ok ? null : amountCheck.error);
+      FV.setFieldError(selectTaxItem, rateOk ? null : '请选择有效的应税税目。');
+
+      // 任一校验失败：结果统一显示 --，不输出旧金额或 0.00
+      if (!amountCheck.ok || !rateOk) {
+        FT.renderNumber(outStampDuty, null, 'money');
+        outTaxRate.textContent = '--';
+        tipNote.textContent = '存在输入错误，请先修正标红字段；修正后将自动恢复测算结果。';
+        return;
+      }
+
+      var amount = amountCheck.value;
+      var rate = Number(rawRate); // 税率（小数，如 0.0003）
 
       var stampDuty = amount * rate; // 应交印花税 = 计税金额 × 税率
 
@@ -286,18 +311,11 @@ var _hmt = _hmt || [];
       FT.renderNumber(outStampDuty, stampDuty, 'money');
 
       // 适用税率以千分比展示，如 0.3‰
-      var selectedOption = selectTaxItem.options[selectTaxItem.selectedIndex];
-      outTaxRate.textContent = selectedOption
-        ? selectedOption.textContent.split(' ')[1] || (rate * 1000).toFixed(2) + '‰'
-        : (rate * 1000).toFixed(2) + '‰';
+      outTaxRate.textContent = selectedOption.textContent.split(' ')[1] || (rate * 1000).toFixed(2) + '‰';
 
       // ---------- 4. 动态提示 ----------
-      if (amount <= 0) {
-        tipNote.textContent = '请输入大于 0 的合同计税金额。';
-      } else {
-        tipNote.textContent = '本结果为按 ' + outTaxRate.textContent
-          + ' 比例税率测算的应缴金额，实际申报请以合同性质、税收优惠及税务机关口径为准。';
-      }
+      tipNote.textContent = '本结果为按 ' + outTaxRate.textContent
+        + ' 比例税率测算的应缴金额，实际申报请以合同性质、税收优惠及税务机关口径为准。';
     }
 
     // ---------- 5. 绑定实时计算：输入即算，无需点按钮 ----------

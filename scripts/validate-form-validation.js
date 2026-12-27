@@ -506,6 +506,42 @@ assert(lprHtml.includes('if (lprCheck.ok && lprCheck.value > 100)')
   'LPR 硬阻断应仅针对 >100，而非 >20');
 assert(lprHtml.includes('FV.setFieldWarning(inputLpr, lpr > 20'), 'LPR >20 应为黄色 warning 条件');
 
+// ---------- 企业印花税计算器 ----------
+const stampHtml = fs.readFileSync(path.join(__dirname, '../tools/stamp-duty-calculator.html'), 'utf8');
+checkCommonPage('stamp-duty-calculator.html', stampHtml);
+assert(stampHtml.includes('FV.parseAmount'), '印花税页应调用 FV.parseAmount');
+assert(stampHtml.includes('FV.setFieldError'), '印花税页应调用 FV.setFieldError');
+assert(stampHtml.includes('FT.renderNumber(outStampDuty, null, \'money\')'),
+  '印花税页阻断时 outStampDuty 应 renderNumber(null, money)');
+assert(/outTaxRate\.textContent\s*=\s*'--'/.test(stampHtml), '印花税页阻断时税率应显示 --');
+assert(!/Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputAmount\.value/.test(stampHtml),
+  '印花税页金额不应再用 Math.max(0, FT.toNumber(inputAmount.value...))');
+assert(!/Math\.max\(\s*0\s*,\s*FT\.toNumber\(selectTaxItem\.value/.test(stampHtml),
+  '印花税页税率不应再用 Math.max(0, FT.toNumber(selectTaxItem.value...))');
+assert(stampHtml.includes('amount * rate'), '应保留税额 = 计税金额 × 税率公式');
+assert(stampHtml.includes('0.3‰') && stampHtml.includes('减免优惠') && stampHtml.includes('尾数取整'),
+  '应保留 0.3‰ 税目文案与减免优惠/尾数取整免责说明');
+assert(stampHtml.includes('请选择有效的应税税目'), '缺少无效税目错误文案');
+assert(stampHtml.includes('请先修正标红字段'), '缺少阻断时 tipNote 文案');
+assert(stampHtml.includes("['0.0003', '0.00005', '0.0005', '0.001']"), '应保留税率白名单');
+assert(stampHtml.includes('实际申报请以合同性质、税收优惠及税务机关口径为准'), '应保留原政策提示文案');
+assert(!stampHtml.includes('不足 1 元按 1 元') && !stampHtml.includes('Math.round(stampDuty'), '不应新增取整逻辑');
+
+// 印花税纯计算与输入边界
+const stampRates = ['0.0003', '0.00005', '0.0005', '0.001'];
+stampRates.forEach(function (r) {
+  assert(isFinite(Number(r)) && Number(r) >= 0, `税率 ${r} 应可被 Number 解析且为非负数`);
+});
+assert(1000000 * 0.0003 === 300, '1000000 元 × 0.0003 应等于 300');
+['0', '-1', '', 'abc', 'Infinity'].forEach(function (raw) {
+  const r = FV.parseAmount(raw, { label: '合同计税金额', required: true, positive: true });
+  assert(r.ok === false, `印花税金额 ${JSON.stringify(raw)} 不应通过 positive 必填校验`);
+});
+assert(FV.parseAmount('123456.78', { label: '合同计税金额', required: true, positive: true }).ok === true,
+  '正常小数金额应允许');
+assert(FV.parseAmount('5000000000', { label: '合同计税金额', required: true, positive: true }).ok === true,
+  '大额合同金额不应被房贷阈值之类限制拦截');
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -529,6 +565,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
