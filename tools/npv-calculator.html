@@ -63,6 +63,7 @@
   <meta name="keywords" content="NPV,净现值,现金流折现,折现率,投资决策,项目测算,资本预算">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -129,7 +130,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="discountRate">折现率</label>
             <div class="input-wrap">
-              <input type="number" id="discountRate" value="8" min="-99" max="100" step="0.1" inputmode="decimal">
+              <input type="number" id="discountRate" value="8" min="-99.99" max="100" step="any" inputmode="decimal">
               <span class="unit">%</span>
             </div>
             <div class="hint">资金成本或基准收益率，如 8 表示 8%</div>
@@ -137,40 +138,40 @@ var _hmt = _hmt || [];
         </div>
 
         <!-- 第 1~10 年现金流：留空按 0 计算 -->
-        <h2 class="panel-title" style="margin-top:24px;">各年现金流回款（留空按 0 计算）</h2>
+        <h2 class="panel-title" style="margin-top:24px;">各年净现金流（留空按 0，负数表示净流出）</h2>
         <div class="form-grid">
           <div class="form-item">
             <label for="cf1">第 1 年</label>
             <div class="input-wrap">
-              <input type="number" id="cf1" value="25000" min="0" step="any" inputmode="decimal">
+              <input type="number" id="cf1" value="25000" step="any" inputmode="decimal">
               <span class="unit">元</span>
             </div>
           </div>
           <div class="form-item">
             <label for="cf2">第 2 年</label>
             <div class="input-wrap">
-              <input type="number" id="cf2" value="30000" min="0" step="any" inputmode="decimal">
+              <input type="number" id="cf2" value="30000" step="any" inputmode="decimal">
               <span class="unit">元</span>
             </div>
           </div>
           <div class="form-item">
             <label for="cf3">第 3 年</label>
             <div class="input-wrap">
-              <input type="number" id="cf3" value="30000" min="0" step="any" inputmode="decimal">
+              <input type="number" id="cf3" value="30000" step="any" inputmode="decimal">
               <span class="unit">元</span>
             </div>
           </div>
           <div class="form-item">
             <label for="cf4">第 4 年</label>
             <div class="input-wrap">
-              <input type="number" id="cf4" value="30000" min="0" step="any" inputmode="decimal">
+              <input type="number" id="cf4" value="30000" step="any" inputmode="decimal">
               <span class="unit">元</span>
             </div>
           </div>
           <div class="form-item">
             <label for="cf5">第 5 年</label>
             <div class="input-wrap">
-              <input type="number" id="cf5" value="30000" min="0" step="any" inputmode="decimal">
+              <input type="number" id="cf5" value="30000" step="any" inputmode="decimal">
               <span class="unit">元</span>
             </div>
           </div>
@@ -340,6 +341,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -352,6 +354,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputInvest = document.getElementById('invest');           // 初始投资金额
@@ -370,46 +373,86 @@ var _hmt = _hmt || [];
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var invest = Math.max(0, FT.toNumber(inputInvest.value, 0));
-      var ratePercent = FT.toNumber(inputDiscountRate.value, 0);
-      var rate = ratePercent / 100; // 折现率（小数）
+      // 输入校验：初始投资必填正数；折现率 -99.99–100；各年现金流可选、允许负数
+      var investCheck = FV.parseAmount(inputInvest.value, {
+        label: '初始投资金额',
+        required: true,
+        positive: true
+      });
+      var rateCheck = FV.parseAmount(inputDiscountRate.value, {
+        label: '折现率',
+        required: true,
+        allowNegative: true,
+        min: -99.99,
+        max: 100
+      });
+      var cfChecks = cfInputs.map(function (el, index) {
+        return FV.parseAmount(el.value, {
+          label: '第 ' + (index + 1) + ' 年现金流',
+          required: false,
+          allowNegative: true
+        });
+      });
 
-      // 折现率 ≤ -100% 时无法折现，返回 null（页面显示 "--"）
-      if (rate <= -0.9999) {
+      FV.setFieldError(inputInvest, investCheck.ok ? null : investCheck.error);
+      FV.setFieldError(inputDiscountRate, rateCheck.ok ? null : rateCheck.error);
+      cfChecks.forEach(function (check, index) {
+        FV.setFieldError(cfInputs[index], check.ok ? null : check.error);
+      });
+
+      var allCashflowsOk = cfChecks.every(function (check) { return check.ok; });
+      if (!investCheck.ok || !rateCheck.ok || !allCashflowsOk) {
         FT.renderNumber(outNpv, null, 'money');
         FT.renderNumber(outTotalCashflow, null, 'money');
-        tableBody.innerHTML = '<tr><td colspan="4">折现率不能小于或等于 -100%，请调整折现率。</td></tr>';
-        tipNote.textContent = '折现率不能小于或等于 -100%，请填写合理的折现率（如 8 表示 8%）。';
+        tableBody.innerHTML = '<tr><td colspan="4">请先修正标红输入项。</td></tr>';
+        tipNote.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        FV.setFieldWarning(inputDiscountRate, null);
         return;
       }
 
-      // 读取各年现金流（留空 → 0，负数 → 0）
-      var cashflows = cfInputs.map(function (el) {
-        return Math.max(0, FT.toNumber(el.value, 0));
-      });
+      var invest = investCheck.value;
+      var ratePercent = rateCheck.value;
+      var rate = ratePercent / 100; // 折现率（小数）
+
+      FV.setFieldWarning(inputDiscountRate, ratePercent > 20
+        ? '当前折现率高于常见参考区间；高折现率会显著压低远期现金流现值，请确认是否符合项目资金成本或风险要求。'
+        : null);
+
+      // 读取各年现金流（留空 → 0，负数保留为净流出）
+      var cashflows = cfChecks.map(function (check) { return check.value; });
 
       var npv = -invest;        // 净现值：先扣初始投资
       var totalCashflow = 0;    // 累计现金流总额（未折现）
       var presentTotal = 0;     // 折现值合计
+      var nonFinite = false;
       var html = '';
 
       cashflows.forEach(function (cf, index) {
         var year = index + 1;
         var factor = Math.pow(1 + rate, year); // 折现系数（分母）
         var present = cf / factor;             // 折现值
+        if (!isFinite(factor) || !isFinite(present)) nonFinite = true;
         npv += present;
         totalCashflow += cf;
         presentTotal += present;
 
-        var cellClass = present < 0 ? ' class="is-negative"' : ''; // 负值标红
+        var cfClass = cf < 0 ? ' class="is-negative"' : '';         // 负现金流标红
+        var cellClass = present < 0 ? ' class="is-negative"' : '';  // 负折现值标红
         html += '<tr>'
           + '<td>第 ' + year + ' 年</td>'
-          + '<td>' + FT.formatMoney(cf) + '</td>'
+          + '<td' + cfClass + '>' + FT.formatMoney(cf) + '</td>'
           + '<td>' + factor.toFixed(4) + '</td>'
           + '<td' + cellClass + '>' + FT.formatMoney(present) + '</td>'
           + '</tr>';
       });
+
+      if (nonFinite || !isFinite(npv) || !isFinite(totalCashflow)) {
+        FT.renderNumber(outNpv, null, 'money');
+        FT.renderNumber(outTotalCashflow, null, 'money');
+        tableBody.innerHTML = '<tr><td colspan="4">当前输入组合产生的结果超出可展示范围，请调小数值后重试。</td></tr>';
+        tipNote.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        return;
+      }
 
       // 合计行
       var npvClass = npv < 0 ? ' class="is-negative"' : '';
@@ -426,16 +469,16 @@ var _hmt = _hmt || [];
       FT.renderNumber(outTotalCashflow, totalCashflow, 'money');
 
       // ---------- 4. 动态提示 ----------
-      if (invest <= 0 && totalCashflow <= 0) {
-        tipNote.textContent = '请输入初始投资金额与至少一年的现金流回款。';
-      } else if (npv > 0) {
+      if (npv > 0) {
         tipNote.textContent = 'NPV 为正（' + FT.formatMoney(npv)
           + ' 元），说明在 ' + FT.formatPercent(ratePercent)
           + '% 的折现率下项目收益高于基准，通常具备可行性。';
-      } else {
+      } else if (npv < 0) {
         tipNote.textContent = 'NPV 为负（' + FT.formatMoney(npv)
           + ' 元），说明在 ' + FT.formatPercent(ratePercent)
           + '% 的折现率下项目收益未达基准，需谨慎评估。';
+      } else {
+        tipNote.textContent = 'NPV 为 0，说明项目在当前折现率下刚好达到基准收益要求。';
       }
     }
 

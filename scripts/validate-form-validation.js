@@ -2184,6 +2184,159 @@ assert(/FT\.renderNumber\(outMarginRate, null, 'percent'\)/.test(breakEvenHtml),
     '单品变动成本为 0 应合法');
 })();
 
+// ---------- NPV 净现值计算器 ----------
+const npvHtml = fs.readFileSync(path.join(__dirname, '../tools/npv-calculator.html'), 'utf8');
+checkCommonPage('npv-calculator.html', npvHtml);
+assert(npvHtml.includes('FV.setFieldWarning'), 'NPV 页应调用 FV.setFieldWarning');
+[
+  /FT\.toNumber\(inputInvest\.value/,
+  /FT\.toNumber\(inputDiscountRate\.value/,
+  /FT\.toNumber\(el\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/
+].forEach(function (re) {
+  assert(!re.test(npvHtml), 'NPV 页仍存在旧静默写法：' + re);
+});
+assert(npvHtml.includes('Math.pow(1 + rate, year)') && npvHtml.includes('/ factor')
+  && npvHtml.includes('var npv = -invest'), 'NPV 页应保留折现与 NPV 计算结构');
+assert(npvHtml.includes('当前折现率高于常见参考区间；高折现率会显著压低远期现金流现值，请确认是否符合项目资金成本或风险要求。'),
+  'NPV 页缺少折现率超 20 黄色提示文案');
+assert(npvHtml.includes('NPV 为 0，说明项目在当前折现率下刚好达到基准收益要求。'),
+  'NPV 页缺少 NPV 为 0 的提示文案');
+['outNpv', 'outTotalCashflow'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(npvHtml),
+    `NPV 页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+
+(function () {
+  const ids = ['invest', 'discountRate'];
+  for (let i = 1; i <= 10; i++) ids.push('cf' + i);
+  ids.push('outNpv', 'outTotalCashflow', 'cashflowTableBody', 'tipNote');
+  const stub = makeTaxPageStub(ids);
+  const inputInvest = stub.els.invest;
+  const inputRate = stub.els.discountRate;
+  const cfInputs = [];
+  for (let i = 1; i <= 10; i++) cfInputs.push(stub.els['cf' + i]);
+  inputInvest.value = '100000';
+  inputRate.value = '8';
+  cfInputs[0].value = '25000';
+  for (let i = 1; i <= 4; i++) cfInputs[i].value = '30000';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/npv-calculator.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(npvHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', 'NPV 页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+    const els = stub.els;
+
+    // 1. 默认场景
+    assert(els.outNpv.textContent === '15151.67', 'NPV 默认场景结果应为 15151.67');
+    assert(els.outTotalCashflow.textContent === '145000.00', 'NPV 默认场景累计现金流总额应为 145000.00');
+    const defaultTable = els.cashflowTableBody.innerHTML || '';
+    assert((defaultTable.match(/<tr>/g) || []).length === 11, 'NPV 默认明细表应包含 10 个年份行与 1 个合计行');
+    assert((defaultTable.match(/<td>第 \d+ 年<\/td>/g) || []).length === 10, 'NPV 默认明细表应包含 10 个年份行');
+    const defaultTableText = defaultTable.replace(/,/g, '');
+    assert(defaultTableText.indexOf('1.0800') > -1 && defaultTableText.indexOf('23148.15') > -1,
+      'NPV 默认第 1 年折现系数应为 1.0800、折现值应为 23148.15');
+    assert(defaultTableText.indexOf('合计（NPV）') > -1 && defaultTableText.indexOf('15151.67') > -1,
+      'NPV 默认合计行应显示 NPV 15151.67');
+    assert(els.tipNote.textContent.indexOf('NPV 为正') > -1, 'NPV 为正时应保留可行性提示');
+
+    // 2. 负现金流合法且 NPV 恰好为 0
+    inputInvest.value = '1000';
+    inputRate.value = '0';
+    cfInputs.forEach(function (el) { el.value = ''; });
+    cfInputs[0].value = '-500';
+    cfInputs[1].value = '1500';
+    calculateFn();
+    assert(els.outNpv.textContent === '0.00', 'NPV 负现金流场景 NPV 应为 0.00');
+    assert(els.outTotalCashflow.textContent === '1000.00', 'NPV 负现金流场景累计现金流总额应为 1000.00');
+    const zeroTable = els.cashflowTableBody.innerHTML || '';
+    assert(zeroTable.indexOf('is-negative') > -1 && zeroTable.indexOf('-500.00') > -1,
+      'NPV 负现金流与负折现值应显示负数样式');
+    assert(els.tipNote.textContent.indexOf('刚好达到基准收益要求') > -1
+      && els.tipNote.textContent.indexOf('NPV 为负') === -1,
+      'NPV 为 0 时应提示刚好达到基准收益要求，不应落入 NPV 为负分支');
+
+    // 3. 年度现金流留空
+    assert(cfInputs[5].value === '', '年度现金流留空时输入框应保持空字符串');
+    assert(zeroTable.indexOf('<td>第 6 年</td><td>0.00</td>') > -1,
+      '年度现金流留空应按 0 参与计算并显示 0.00');
+
+    // 4. 初始投资非法
+    const resetBaseline = function () {
+      inputInvest.value = '1000';
+      inputRate.value = '8';
+      cfInputs.forEach(function (el) { el.value = ''; });
+      cfInputs[0].value = '1500';
+    };
+    ['', 'abc', '-1', '0'].forEach(function (raw) {
+      resetBaseline();
+      inputInvest.value = raw;
+      calculateFn();
+      assert(els.outNpv.textContent === '--' && els.outTotalCashflow.textContent === '--',
+        `初始投资 ${JSON.stringify(raw)} 时两个结果应显示 --`);
+      assert((els.cashflowTableBody.innerHTML || '').indexOf('请先修正标红输入项。') > -1,
+        `初始投资 ${JSON.stringify(raw)} 时明细表应显示修正提示`);
+      assert(inputInvest.value === raw, `初始投资 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+
+    // 5. 折现率非法与合法边界
+    ['', 'abc', '-100', '-101', '101'].forEach(function (raw) {
+      resetBaseline();
+      inputRate.value = raw;
+      calculateFn();
+      assert(els.outNpv.textContent === '--' && els.outTotalCashflow.textContent === '--',
+        `折现率 ${JSON.stringify(raw)} 时两个结果应显示 --`);
+      assert(inputRate.value === raw, `折现率 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+    ['-99.99', '0', '8', '100'].forEach(function (raw) {
+      resetBaseline();
+      inputRate.value = raw;
+      calculateFn();
+      assert(els.outNpv.textContent !== '--' && els.outTotalCashflow.textContent !== '--',
+        `折现率 ${raw} 应合法`);
+    });
+    resetBaseline();
+    inputRate.value = '21';
+    calculateFn();
+    assert(els.outNpv.textContent !== '--', '折现率 21% 不应阻断计算');
+    const rateWarn = stub.documentStub.getElementById('discountRate-warning');
+    assert(rateWarn && rateWarn.hidden === false
+      && rateWarn.textContent.indexOf('当前折现率高于常见参考区间') > -1,
+      '折现率 21% 应出现黄色警告节点');
+    inputRate.value = '20';
+    calculateFn();
+    assert(!rateWarn || rateWarn.hidden === true, '折现率恢复到 20% 后应清除黄色警告');
+
+    // 6. 任一年现金流非法与负数合法
+    resetBaseline();
+    cfInputs[2].value = 'abc';
+    calculateFn();
+    assert(els.outNpv.textContent === '--' && els.outTotalCashflow.textContent === '--',
+      '第 3 年现金流为 abc 时应阻断并显示 --');
+    const cf3Error = stub.documentStub.getElementById('cf3-error');
+    assert(cf3Error && cf3Error.textContent.indexOf('第 3 年现金流') > -1,
+      '第 3 年现金流非法时应在该字段显示错误');
+    assert(cfInputs[2].value === 'abc', '第 3 年现金流非法时输入框原值不应被改写');
+
+    resetBaseline();
+    inputRate.value = '0';
+    cfInputs[0].value = '-1000';
+    cfInputs[1].value = '';
+    calculateFn();
+    assert(cfInputs[0].value === '-1000', '负现金流输入不得被改写为 0');
+    assert(els.outTotalCashflow.textContent === '-1000.00', '负现金流应保留参与累计现金流计算');
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -2207,6 +2360,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
