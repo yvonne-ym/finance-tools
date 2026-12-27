@@ -3306,6 +3306,237 @@ assert(cbCallHtml.includes('当前输入组合产生的结果超出可展示范�
   }
 })();
 
+// ---------- 养老金（退休待遇）测算器 ----------
+const pensionRetireHtml = fs.readFileSync(path.join(__dirname, '../tools/pension-retirement-calculator.html'), 'utf8');
+checkCommonPage('pension-retirement-calculator.html', pensionRetireHtml);
+assert(pensionRetireHtml.includes('FV.setFieldWarning'), '养老金页应调用 FV.setFieldWarning');
+[
+  /FT\.toNumber\(calcBase\.value/,
+  /FT\.toNumber\(yearsInput\.value/,
+  /FT\.toNumber\(accountBalance\.value/,
+  /FT\.toNumber\(monthsInput\.value/,
+  /FT\.toNumber\(deemedYears\.value/,
+  /FT\.toNumber\(transitionRate\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/
+].forEach(function (re) {
+  assert(!re.test(pensionRetireHtml), '养老金页仍存在旧静默写法：' + re);
+});
+assert(pensionRetireHtml.includes('(base + base * index) / 2 * years * 0.01')
+  && pensionRetireHtml.includes('balance / months')
+  && pensionRetireHtml.includes('base * index * deemed * rate / 100'),
+  '养老金页应保留基础养老金、个人账户养老金与过渡性养老金公式');
+assert(pensionRetireHtml.includes('当前过渡系数高于常见公开区间，请以当地人社部门公布的系数为准。'),
+  '养老金页缺少过渡系数超 2% 黄色提示文案');
+assert(pensionRetireHtml.includes('当前输入组合产生的结果超出可展示范围，请调小数值后重试。'),
+  '养老金页缺少结果超范围提示文案');
+
+(function () {
+  const stub = makeTaxPageStub([
+    'citySelect', 'calcBase', 'calcBaseHint', 'cityStandardRow',
+    'years', 'accountBalance', 'customIndexItem', 'customIndex', 'customIndexHint',
+    'months', 'monthsHint', 'deemedYears', 'transitionRate',
+    'basisText', 'calcHint',
+    'outBase', 'outAccount', 'outTransition', 'transitionSuffix', 'outTotal', 'outYearly'
+  ]);
+  const els = stub.els;
+  const doc = stub.documentStub;
+  const midItems = [{ hidden: true }, { hidden: true }];
+  function makeRadio(name, value, checked) {
+    return { name: name, value: value, checked: !!checked, addEventListener: function () {} };
+  }
+  const indexRadios = ['0.6', '0.8', '1', '2', '3', 'custom'].map(function (v) {
+    return makeRadio('avgIndex', v, v === '1');
+  });
+  const ageRadios = ['50', '55', '60', 'other'].map(function (v) {
+    return makeRadio('retireAge', v, v === '60');
+  });
+  const typeRadios = ['new', 'mid'].map(function (v) {
+    return makeRadio('insuredType', v, v === 'new');
+  });
+  doc.querySelectorAll = function (selector) {
+    if (selector === 'input[name="avgIndex"]') return indexRadios;
+    if (selector === 'input[name="retireAge"]') return ageRadios;
+    if (selector === 'input[name="insuredType"]') return typeRadios;
+    if (selector === '.mid-only') return midItems;
+    return [];
+  };
+  const setRadio = function (radios, value) {
+    radios.forEach(function (r) { r.checked = (r.value === value); });
+  };
+  els.citySelect.value = '北京';
+  els.calcBase.value = '12170';
+  els.years.value = '15';
+  els.accountBalance.value = '0';
+  els.customIndex.value = '1';
+  els.months.value = '139';
+  els.deemedYears.value = '5';
+  els.transitionRate.value = '1.2';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: doc,
+    location: { pathname: '/tools/pension-retirement-calculator.html' }
+  };
+  const prevDoc = global.document;
+  global.document = doc;
+  try {
+    runBizScript(pensionRetireHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', '养老金页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+
+    const resetNew = function () {
+      setRadio(indexRadios, '1');
+      setRadio(ageRadios, '60');
+      setRadio(typeRadios, 'new');
+      els.calcBase.value = '12170';
+      els.years.value = '15';
+      els.accountBalance.value = '0';
+      els.customIndex.value = '1';
+      els.months.value = '139';
+      els.deemedYears.value = '5';
+      els.transitionRate.value = '1.2';
+    };
+
+    // 1. 默认场景
+    assert(els.outBase.textContent === '1825.50', '养老金默认基础养老金应为 1825.50');
+    assert(els.outAccount.textContent === '0.00', '养老金默认个人账户养老金应为 0.00');
+    assert(els.outTransition.textContent === '—', '新人模式过渡节点应显示 —');
+    assert(els.outTotal.textContent === '1825.50', '养老金默认月合计应为 1825.50');
+    assert(els.outYearly.textContent === '21906.00', '养老金默认年总额应为 21906.00');
+
+    // 2. 账户余额 139000、计发月数 139
+    els.accountBalance.value = '139000';
+    calculateFn();
+    assert(els.outAccount.textContent === '1000.00', '账户余额 139000 时个人账户养老金应为 1000.00');
+    assert(els.outTotal.textContent === '2825.50', '账户余额 139000 时月合计应为 2825.50');
+
+    // 3. 中人过渡性养老金
+    resetNew();
+    els.accountBalance.value = '0';
+    setRadio(typeRadios, 'mid');
+    els.deemedYears.value = '5';
+    els.transitionRate.value = '1.2';
+    calculateFn();
+    assert(els.outTransition.textContent === '730.20', '中人过渡性养老金应为 730.20');
+    assert(els.outTotal.textContent === '2555.70', '中人月合计应为 2555.70');
+    assert(els.outYearly.textContent === '30668.40', '中人年总额应为 30668.40');
+    assert(els.transitionSuffix.textContent === '元/月', '中人模式过渡后缀应为 元/月');
+
+    // 4. 中人视同年限 0、过渡系数 0
+    els.deemedYears.value = '0';
+    els.transitionRate.value = '0';
+    calculateFn();
+    assert(els.outTransition.textContent === '0.00', '视同年限与过渡系数为 0 时过渡性养老金应为 0.00');
+    assert(els.outTotal.textContent === '1825.50', '视同年限与过渡系数为 0 时月合计应等于基础加账户');
+
+    // 5. 自定义指数
+    resetNew();
+    setRadio(indexRadios, 'custom');
+    ['0.6', '1', '3'].forEach(function (raw) {
+      els.customIndex.value = raw;
+      calculateFn();
+      assert(els.outBase.textContent !== '--' && els.outTotal.textContent !== '--',
+        `自定义指数 ${raw} 应合法`);
+    });
+    ['0.59', '3.01', 'abc', ''].forEach(function (raw) {
+      els.customIndex.value = raw;
+      calculateFn();
+      assert(els.outBase.textContent === '--' && els.outAccount.textContent === '--'
+        && els.outTransition.textContent === '--' && els.outTotal.textContent === '--'
+        && els.outYearly.textContent === '--', `自定义指数 ${JSON.stringify(raw)} 时五个结果应显示 --`);
+      assert(els.basisText.textContent === '请先修正标红输入项，修正后将自动恢复测算。',
+        `自定义指数 ${JSON.stringify(raw)} 时应显示修正提示`);
+      const err = doc.getElementById('customIndex-error');
+      assert(err && err.textContent.length > 0, `自定义指数 ${JSON.stringify(raw)} 时应显示字段错误`);
+    });
+    setRadio(indexRadios, '1');
+    calculateFn();
+    const customErr = doc.getElementById('customIndex-error');
+    assert(!customErr || customErr.textContent === '', '切回快捷指数后 customIndex 错误应清除');
+    assert(els.outBase.textContent === '1825.50', '切回快捷指数后结果应恢复');
+
+    // 6. 通用字段非法/边界
+    ['', 'abc', '-1', '0'].forEach(function (raw) {
+      resetNew();
+      els.calcBase.value = raw;
+      calculateFn();
+      assert(els.outTotal.textContent === '--', `计发基数 ${JSON.stringify(raw)} 时应阻断`);
+      assert(els.calcBase.value === raw, `计发基数 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+    });
+    ['', 'abc', '-1', '0', '60.1'].forEach(function (raw) {
+      resetNew();
+      els.years.value = raw;
+      calculateFn();
+      assert(els.outTotal.textContent === '--', `缴费年限 ${JSON.stringify(raw)} 时应阻断`);
+    });
+    ['0.5', '15', '60'].forEach(function (raw) {
+      resetNew();
+      els.years.value = raw;
+      calculateFn();
+      assert(els.outTotal.textContent !== '--', `缴费年限 ${raw} 应合法`);
+    });
+    ['', 'abc', '-1'].forEach(function (raw) {
+      resetNew();
+      els.accountBalance.value = raw;
+      calculateFn();
+      assert(els.outTotal.textContent === '--', `账户余额 ${JSON.stringify(raw)} 时应阻断`);
+    });
+    resetNew();
+    els.accountBalance.value = '0';
+    calculateFn();
+    assert(els.outTotal.textContent === '1825.50', '账户余额 0 应合法');
+    els.months.value = '';
+    calculateFn();
+    assert(els.outTotal.textContent === '--', 'months 为空应阻断');
+    ['abc', '-1', '0', '1.5', '601'].forEach(function (raw) {
+      resetNew();
+      els.months.value = raw;
+      calculateFn();
+      assert(els.outTotal.textContent === '--', `计发月数 ${JSON.stringify(raw)} 时应阻断`);
+      assert(els.months.value === raw, `计发月数 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+    });
+    resetNew();
+    els.months.value = '139';
+    calculateFn();
+    assert(els.outTotal.textContent !== '--', '计发月数 139 应合法');
+
+    // 7. 中人字段模式隔离
+    resetNew();
+    setRadio(typeRadios, 'mid');
+    els.deemedYears.value = '';
+    els.transitionRate.value = '1.2';
+    calculateFn();
+    assert(els.outTotal.textContent === '--', '中人视同年限为空时应阻断');
+    setRadio(typeRadios, 'new');
+    calculateFn();
+    const deemedErr = doc.getElementById('deemedYears-error');
+    assert(!deemedErr || deemedErr.textContent === '', '切换新人后 deemedYears 错误应清除');
+    assert(els.outTransition.textContent === '—' && els.transitionSuffix.textContent === '',
+      '切换新人后过渡节点应显示 — 且后缀为空');
+    assert(els.outTotal.textContent === '1825.50', '切换新人后应按新人公式恢复结果');
+    setRadio(typeRadios, 'mid');
+    calculateFn();
+    assert(els.outTotal.textContent === '--', '再切回中人且字段仍非法时应重新阻断');
+
+    // 8. 过渡系数 2.1 黄色警告
+    resetNew();
+    setRadio(typeRadios, 'mid');
+    els.deemedYears.value = '5';
+    els.transitionRate.value = '2.1';
+    calculateFn();
+    assert(els.outTotal.textContent !== '--', '过渡系数 2.1 不应阻断计算');
+    const rateWarn = doc.getElementById('transitionRate-warning');
+    assert(rateWarn && rateWarn.hidden === false
+      && rateWarn.textContent.indexOf('当前过渡系数高于常见公开区间') > -1,
+      '过渡系数 2.1 应出现黄色警告节点');
+    els.transitionRate.value = '1.2';
+    calculateFn();
+    assert(!rateWarn || rateWarn.hidden === true, '过渡系数恢复 1.2 后应清除黄色警告');
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -3329,6 +3560,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money / equity-dilution-calculator / convertible-bond-value / convertible-bond-yield / convertible-bond-call-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money / equity-dilution-calculator / convertible-bond-value / convertible-bond-yield / convertible-bond-call-calculator / pension-retirement-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');

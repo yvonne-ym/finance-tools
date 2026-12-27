@@ -63,6 +63,7 @@
   <meta name="keywords" content="养老金测算,退休待遇测算,基础养老金,个人账户养老金,过渡性养老金,计发基数,计发月数,养老保险">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
   <style>
     /* 单选按钮组：沿用全站输入框的尺寸/圆角/配色（仅本页使用） */
     .form-item .radio-group {
@@ -489,6 +490,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -500,6 +502,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 各城市计发基数参考值（2025–2026 公开口径，仅供参考） ----------
     var BASE_MAP = {
@@ -616,45 +619,134 @@ var _hmt = _hmt || [];
       refreshVisibility();
       refreshOptionStyles();
 
-      var base = Math.max(0, FT.toNumber(calcBase.value, 0));
-      var index = getIndexValue();
-      var years = FT.toNumber(yearsInput.value, 0);
-      var balance = FT.toNumber(accountBalance.value, 0);
-      var months = FT.toNumber(monthsInput.value, 0);
       var mid = isMid();
-      var deemed = Math.max(0, FT.toNumber(deemedYears.value, 0));
-      var rate = Math.max(0, FT.toNumber(transitionRate.value, 0));
+      var indexMode = getRadioValue(indexRadios);
 
-      var warnings = [];
+      // 基础字段校验
+      var baseCheck = FV.parseAmount(calcBase.value, {
+        label: '养老金计发基数',
+        required: true,
+        positive: true
+      });
+      var yearsCheck = FV.parseAmount(yearsInput.value, {
+        label: '累计缴费年限',
+        required: true,
+        positive: true,
+        max: 60
+      });
+      var balanceCheck = FV.parseAmount(accountBalance.value, {
+        label: '个人账户累计储存额',
+        required: true
+      });
+      var monthsCheck = FV.checkWholeNumber(monthsInput.value, {
+        label: '计发月数',
+        required: true,
+        positive: true,
+        max: 600,
+        decimalError: '计发月数需为正整数。',
+        overMaxError: '计发月数超出合理范围，请核对退休年龄或输入值。'
+      });
 
-      // 校验：计发基数、缴费年限、平均缴费指数
-      var indexValid = index >= 0.6 && index <= 3;
-      if (getRadioValue(indexRadios) === 'custom') {
-        customIndexHint.classList.toggle('is-warn', !indexValid);
+      FV.setFieldError(calcBase, baseCheck.ok ? null : baseCheck.error);
+      FV.setFieldError(yearsInput, yearsCheck.ok ? null : yearsCheck.error);
+      FV.setFieldError(accountBalance, balanceCheck.ok ? null : balanceCheck.error);
+      FV.setFieldError(monthsInput, monthsCheck.ok ? null : monthsCheck.error);
+
+      // 自定义平均缴费指数：仅 custom 模式校验
+      var customCheck = null;
+      if (indexMode === 'custom') {
+        customCheck = FV.parseAmount(customIndex.value, {
+          label: '自定义平均缴费指数',
+          required: true,
+          min: 0.6,
+          max: 3
+        });
+        FV.setFieldError(customIndex, customCheck.ok ? null : customCheck.error);
+        customIndexHint.classList.toggle('is-warn', !customCheck.ok);
+      } else {
+        FV.setFieldError(customIndex, null);
+        customIndexHint.classList.remove('is-warn');
       }
-      if (base <= 0) warnings.push('计发基数缺失或为 0，相关结果暂按 0 计算');
-      if (years <= 0) warnings.push('累计缴费年限需大于 0');
-      if (!indexValid) warnings.push('平均缴费指数需在 0.6 至 3 之间，当前不计入基础与过渡部分');
 
-      var basePension = 0;
-      if (base > 0 && years > 0 && indexValid) {
-        basePension = (base + base * index) / 2 * years * 0.01;
+      // 中人专属字段：仅中人模式校验并显示
+      var deemedCheck = null;
+      var rateCheck = null;
+      if (mid) {
+        deemedCheck = FV.parseAmount(deemedYears.value, {
+          label: '视同缴费年限',
+          required: true,
+          min: 0,
+          max: 60
+        });
+        rateCheck = FV.parseAmount(transitionRate.value, {
+          label: '过渡系数',
+          required: true,
+          min: 0,
+          max: 100
+        });
+        FV.setFieldError(deemedYears, deemedCheck.ok ? null : deemedCheck.error);
+        FV.setFieldError(transitionRate, rateCheck.ok ? null : rateCheck.error);
+      } else {
+        FV.setFieldError(deemedYears, null);
+        FV.setFieldError(transitionRate, null);
+        FV.setFieldWarning(transitionRate, null);
       }
 
-      // 校验：个人账户储存额、计发月数
-      var monthsValid = months > 0 && Math.round(months) === months;
-      if (balance < 0) warnings.push('个人账户累计储存额不能为负，已按 0 计算');
-      if (!monthsValid) warnings.push('计发月数需为正整数');
-      var accountPension = (monthsValid && balance > 0) ? balance / months : 0;
+      // 过渡系数高于 2% 的黄色提示：仅中人且字段合法时显示
+      FV.setFieldWarning(transitionRate, (mid && rateCheck.ok && rateCheck.value > 2)
+        ? '当前过渡系数高于常见公开区间，请以当地人社部门公布的系数为准。'
+        : null);
 
-      // 过渡性养老金：仅中人
-      var transitionPension = 0;
-      if (mid && base > 0 && indexValid && deemed > 0 && rate > 0) {
-        transitionPension = base * index * deemed * rate / 100;
+      var customOk = !customCheck || customCheck.ok;
+      var midOk = !mid || (deemedCheck.ok && rateCheck.ok);
+      var valid = baseCheck.ok && yearsCheck.ok && balanceCheck.ok && monthsCheck.ok && customOk && midOk;
+
+      if (!valid) {
+        FT.renderNumber(outBase, null, 'money');
+        FT.renderNumber(outAccount, null, 'money');
+        FT.renderNumber(outTransition, null, 'money');
+        if (!mid) {
+          outTransition.classList.remove('is-negative');
+          transitionSuffix.textContent = '';
+        } else {
+          transitionSuffix.textContent = '元/月';
+        }
+        FT.renderNumber(outTotal, null, 'money');
+        FT.renderNumber(outYearly, null, 'money');
+        calcHint.hidden = true;
+        calcHint.textContent = '';
+        basisText.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        return;
       }
 
+      var base = baseCheck.value;
+      var index = indexMode === 'custom' ? customCheck.value : Number(indexMode);
+      var years = yearsCheck.value;
+      var balance = balanceCheck.value;
+      var months = monthsCheck.value;
+      var deemed = mid ? deemedCheck.value : 0;
+      var rate = mid ? rateCheck.value : 0;
+
+      var basePension = (base + base * index) / 2 * years * 0.01;
+      var accountPension = balance / months;
+      var transitionPension = mid ? base * index * deemed * rate / 100 : 0;
       var total = basePension + accountPension + (mid ? transitionPension : 0);
       var yearly = total * 12;
+
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (!isFinite(basePension) || !isFinite(accountPension) || !isFinite(transitionPension)
+        || !isFinite(total) || !isFinite(yearly)) {
+        FT.renderNumber(outBase, null, 'money');
+        FT.renderNumber(outAccount, null, 'money');
+        FT.renderNumber(outTransition, null, 'money');
+        transitionSuffix.textContent = mid ? '元/月' : '';
+        FT.renderNumber(outTotal, null, 'money');
+        FT.renderNumber(outYearly, null, 'money');
+        calcHint.hidden = true;
+        calcHint.textContent = '';
+        basisText.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        return;
+      }
 
       // ---------- 渲染结果 ----------
       FT.renderNumber(outBase, basePension, 'money');
@@ -670,14 +762,9 @@ var _hmt = _hmt || [];
       FT.renderNumber(outTotal, total, 'money');
       FT.renderNumber(outYearly, yearly, 'money');
 
-      // ---------- 提示行 ----------
-      if (warnings.length) {
-        calcHint.hidden = false;
-        calcHint.textContent = '提示：' + warnings.join('；') + '。仍按可计算部分测算，实际以社保经办机构核定为准。';
-      } else {
-        calcHint.hidden = true;
-        calcHint.textContent = '';
-      }
+      // ---------- 提示行（合法计算时清空旧提示） ----------
+      calcHint.hidden = true;
+      calcHint.textContent = '';
 
       // ---------- 计算依据 ----------
       var parts = [
