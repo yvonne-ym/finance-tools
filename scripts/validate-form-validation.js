@@ -1042,6 +1042,211 @@ assert(FV.parseAmount('46', { label: '自定义边际税率', required: true, ma
     '超限额时 basisText 应区分输入值与实际测算值');
 })();
 
+// ---------- 经营所得个税计算器 / 企业所得税简易计算器 ----------
+function makeTaxPageStub(ids) {
+  const els = {};
+  function node(id, value) {
+    return {
+      id: id || '',
+      value: value == null ? '' : String(value),
+      textContent: '',
+      hidden: false,
+      attributes: {},
+      classList: { add: function () {}, remove: function () {}, toggle: function () {}, contains: function () { return false; } },
+      parentNode: { nextSibling: null, appendChild: function () {} },
+      setAttribute: function (k, v) { this.attributes[k] = v; },
+      removeAttribute: function (k) { delete this.attributes[k]; },
+      addEventListener: function () {},
+      appendChild: function () {},
+      closest: function () { return null; },
+      querySelectorAll: function () { return []; }
+    };
+  }
+  ids.forEach(function (id) { els[id] = node(id, ''); });
+  const created = [];
+  const documentStub = {
+    body: { appendChild: function () {} },
+    getElementById: function (id) {
+      if (els[id]) return els[id];
+      for (let i = 0; i < created.length; i++) if (created[i].id === id) return created[i];
+      return null;
+    },
+    createElement: function () { const n = node('', ''); created.push(n); return n; }
+  };
+  let calculateFn = null;
+  function fmt(v, digits) {
+    const d = typeof digits === 'number' ? digits : 2;
+    return Number(v).toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  const FT = {
+    renderNumber: function (el, value, type) {
+      if (value === null || value === undefined || !isFinite(value)) { el.textContent = '--'; return; }
+      el.textContent = Number(value).toFixed(2);
+    },
+    formatMoney: fmt,
+    bindLiveCalc: function (el, fn) { calculateFn = fn; }
+  };
+  return {
+    els: els,
+    documentStub: documentStub,
+    FT: FT,
+    getCalculate: function () { return calculateFn; }
+  };
+}
+
+function runBizScript(htmlSource, sandbox) {
+  const blocks = Array.from(htmlSource.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
+  const bizBlock = blocks.map(function (b) { return b[1]; })
+    .filter(function (code) { return code.indexOf('var FT = window.FinanceTools') > -1; })[0];
+  assert(!!bizBlock, '未找到计算器业务脚本');
+  if (!bizBlock) return null;
+  vm.createContext(sandbox);
+  new vm.Script(bizBlock, { filename: 'tax-calculator-biz.js' }).runInContext(sandbox);
+  return sandbox;
+}
+
+// 经营所得个税
+const businessHtml = fs.readFileSync(path.join(__dirname, '../tools/business-income-tax.html'), 'utf8');
+checkCommonPage('business-income-tax.html', businessHtml);
+assert(businessHtml.includes('FV.setFieldError'), '经营所得页应调用 FV.setFieldError');
+assert(!/FT\.toNumber\(inputTaxable\.value/.test(businessHtml), '经营所得页不应再用 FT.toNumber 静默读取输入');
+assert(!/Math\.max\(\s*0\s*,\s*FT\.toNumber/.test(businessHtml), '经营所得页不应再用 Math.max(0, FT.toNumber) 静默转 0');
+['outTax', 'outNetIncome'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(businessHtml),
+    `经营所得页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+assert(businessHtml.includes('FT.renderNumber(outTaxBurden, null, \'percent\')'),
+  '经营所得页阻断时 outTaxBurden 应 renderNumber(null, percent)');
+assert(/outTaxRate\.textContent\s*=\s*'--'/.test(businessHtml), '经营所得页阻断时税率文本应显示 --');
+assert(businessHtml.includes('请先修正标红输入项，修正后将自动恢复测算。'), '经营所得页缺少阻断提示文案');
+assert(businessHtml.includes('全年应纳税所得额不能为负；若本年为亏损，本页不做亏损弥补结转，请按用于当期计税的应纳税所得额 0 填写。'),
+  '经营所得页缺少负数错误文案');
+assert(businessHtml.includes('taxable * bracket.taxRate - bracket.quickDeduction'),
+  '经营所得页应保留五级超额累进税额公式');
+assert(businessHtml.includes('taxRate: 0.05') && businessHtml.includes('quickDeduction: 65500'),
+  '经营所得页应保留税率表参数');
+
+(function () {
+  const stub = makeTaxPageStub(['taxableIncome', 'outTax', 'outTaxBurden', 'outTaxRate', 'outNetIncome', 'tipNote']);
+  const input = stub.els.taxableIncome;
+  input.value = '200000';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/business-income-tax.html' }
+  };
+  runBizScript(businessHtml, sandbox);
+  const calculateFn = stub.getCalculate();
+  assert(typeof calculateFn === 'function', '经营所得页业务脚本应绑定实时计算');
+  if (!calculateFn) return;
+  const els = stub.els;
+
+  assert(els.outTax.textContent === '29500.00', '经营所得默认 200000 应缴个税应为 29500.00');
+  assert(els.outTaxBurden.textContent === '14.75', '经营所得默认 200000 实际税负率应为 14.75');
+  assert(els.outNetIncome.textContent === '170500.00', '经营所得默认 200000 税后经营所得应为 170500.00');
+  assert(els.outTaxRate.textContent.indexOf('20%') > -1 && els.outTaxRate.textContent.indexOf('10,500') > -1,
+    '经营所得默认 200000 税率文本应包含 20% 与 10,500');
+
+  [['30000', '1500.00'], ['90000', '7500.00'], ['300000', '49500.00'], ['500000', '109500.00']].forEach(function (pair) {
+    input.value = pair[0];
+    calculateFn();
+    assert(els.outTax.textContent === pair[1], `经营所得 ${pair[0]} 应缴个税应为 ${pair[1]}`);
+  });
+
+  input.value = '0';
+  calculateFn();
+  assert(els.outTax.textContent === '0.00' && els.outNetIncome.textContent === '0.00',
+    '经营所得 0 应合法且税额与税后所得均为 0.00');
+  assert(els.tipNote.textContent.indexOf('为 0') > -1
+    && els.tipNote.textContent.indexOf('请输入大于 0') === -1,
+    '经营所得 0 时提示应说明税额为 0，不得再要求输入大于 0');
+
+  ['', 'abc', '-1'].forEach(function (raw) {
+    input.value = raw;
+    calculateFn();
+    assert(els.outTax.textContent === '--' && els.outTaxBurden.textContent === '--'
+      && els.outNetIncome.textContent === '--', `经营所得输入 ${JSON.stringify(raw)} 时金额结果应显示 --`);
+    assert(els.outTaxRate.textContent === '--', `经营所得输入 ${JSON.stringify(raw)} 时税率文本应显示 --`);
+    assert(els.tipNote.textContent === '请先修正标红输入项，修正后将自动恢复测算。',
+      `经营所得输入 ${JSON.stringify(raw)} 时应显示阻断提示`);
+    assert(input.value === raw, `经营所得输入 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+  });
+})();
+
+// 企业所得税
+const corpHtml = fs.readFileSync(path.join(__dirname, '../tools/corporate-income-tax.html'), 'utf8');
+checkCommonPage('corporate-income-tax.html', corpHtml);
+assert(corpHtml.includes('FV.setFieldError'), '企业所得税页应调用 FV.setFieldError');
+assert(!/FT\.toNumber\(inputTaxable\.value/.test(corpHtml), '企业所得税页不应再用 FT.toNumber 静默读取输入');
+assert(!/Math\.max\(\s*0\s*,\s*FT\.toNumber/.test(corpHtml), '企业所得税页不应再用 Math.max(0, FT.toNumber) 静默转 0');
+['outTax', 'outNetProfit'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(corpHtml),
+    `企业所得税页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+assert(/outTaxRate\.textContent\s*=\s*'--'/.test(corpHtml), '企业所得税页阻断时税率文本应显示 --');
+assert(/outType\.textContent\s*=\s*'--'/.test(corpHtml), '企业所得税页阻断时企业类型应显示 --');
+assert(corpHtml.includes('请先修正标红输入项，修正后将自动恢复测算。'), '企业所得税页缺少阻断提示文案');
+assert(corpHtml.includes('年度应纳税所得额不能为负；若存在待弥补亏损，请先按税法口径完成亏损弥补后填写计税所得额。'),
+  '企业所得税页缺少负数错误文案');
+assert(corpHtml.includes('var SMALL_LIMIT = 3000000;') && corpHtml.includes('var NORMAL_RATE = 0.25;')
+  && corpHtml.includes('var SMALL_RATE = 0.20;'), '企业所得税页应保留原有计税参数');
+assert(corpHtml.includes('执行至 2027 年 12 月 31 日'), '企业所得税页应保留政策期限文案');
+
+(function () {
+  const stub = makeTaxPageStub(['taxableIncome', 'outTax', 'outTaxRate', 'outNetProfit', 'outType', 'tipNote']);
+  const input = stub.els.taxableIncome;
+  input.value = '2000000';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/corporate-income-tax.html' }
+  };
+  runBizScript(corpHtml, sandbox);
+  const calculateFn = stub.getCalculate();
+  assert(typeof calculateFn === 'function', '企业所得税页业务脚本应绑定实时计算');
+  if (!calculateFn) return;
+  const els = stub.els;
+
+  assert(els.outTax.textContent === '100000.00', '企业所得税 2000000 应纳所得税应为 100000.00');
+  assert(els.outNetProfit.textContent === '1900000.00', '企业所得税 2000000 税后利润应为 1900000.00');
+  assert(els.outType.textContent === '小型微利企业', '企业所得税 2000000 企业类型应为小型微利企业');
+  assert(els.outTaxRate.textContent.indexOf('5%') > -1, '企业所得税 2000000 税率文本应包含 5%');
+
+  input.value = '3000000';
+  calculateFn();
+  assert(els.outTax.textContent === '150000.00' && els.outNetProfit.textContent === '2850000.00',
+    '企业所得税 3000000 应纳所得税应为 150000.00、税后利润 2850000.00');
+
+  input.value = '4000000';
+  calculateFn();
+  assert(els.outTax.textContent === '1000000.00' && els.outNetProfit.textContent === '3000000.00',
+    '企业所得税 4000000 应纳所得税应为 1000000.00、税后利润 3000000.00');
+  assert(els.outType.textContent === '一般企业', '企业所得税 4000000 企业类型应为一般企业');
+  assert(els.outTaxRate.textContent === '25%', '企业所得税 4000000 适用税率应为 25%');
+
+  input.value = '0';
+  calculateFn();
+  assert(els.outTax.textContent === '0.00' && els.outNetProfit.textContent === '0.00',
+    '企业所得税 0 应合法且税额与税后利润均为 0.00');
+  assert(els.outTaxRate.textContent === '0%', '企业所得税 0 时适用税率应显示 0%');
+  assert(els.outType.textContent === '无应税所得', '企业所得税 0 时企业类型应显示“无应税所得”');
+  assert(els.tipNote.textContent.indexOf('为 0') > -1
+    && els.tipNote.textContent.indexOf('请输入大于 0') === -1,
+    '企业所得税 0 时提示应说明税额为 0，不得再要求输入大于 0');
+
+  ['', 'abc', '-1'].forEach(function (raw) {
+    input.value = raw;
+    calculateFn();
+    assert(els.outTax.textContent === '--' && els.outNetProfit.textContent === '--',
+      `企业所得税输入 ${JSON.stringify(raw)} 时金额结果应显示 --`);
+    assert(els.outTaxRate.textContent === '--' && els.outType.textContent === '--',
+      `企业所得税输入 ${JSON.stringify(raw)} 时税率与企业类型应显示 --`);
+    assert(els.tipNote.textContent === '请先修正标红输入项，修正后将自动恢复测算。',
+      `企业所得税输入 ${JSON.stringify(raw)} 时应显示阻断提示`);
+    assert(input.value === raw, `企业所得税输入 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+  });
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -1065,6 +1270,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');

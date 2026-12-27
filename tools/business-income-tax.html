@@ -63,6 +63,7 @@
   <meta name="keywords" content="经营所得个税,个体工商户个税,五级超额累进税率,个人独资企业,合伙企业,税负率">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -250,6 +251,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -261,6 +263,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 经营所得五级超额累进税率表 ----------
     var BRACKETS = [
@@ -273,7 +276,7 @@ var _hmt = _hmt || [];
 
     /**
      * 查税率表：返回适用税率与速算扣除数
-     * @param {number} taxable 应纳税所得额（小于 0 按 0 处理）
+     * @param {number} taxable 应纳税所得额（调用前已完成输入校验，taxable 为非负数。）
      */
     function getBracket(taxable) {
       var value = taxable > 0 ? taxable : 0;
@@ -296,8 +299,33 @@ var _hmt = _hmt || [];
 
     // ---------- 3. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var taxable = Math.max(0, FT.toNumber(inputTaxable.value, 0));
+      // 输入校验：必填、有效数字、允许 0；负数单独给出亏损口径提示
+      var check = FV.parseAmount(inputTaxable.value, {
+        label: '全年应纳税所得额',
+        required: true,
+        allowNegative: true
+      });
+      if (check.ok && check.value < 0) {
+        check = {
+          ok: false,
+          value: null,
+          error: '全年应纳税所得额不能为负；若本年为亏损，本页不做亏损弥补结转，请按用于当期计税的应纳税所得额 0 填写。',
+          warning: null,
+          empty: false
+        };
+      }
+      FV.setFieldError(inputTaxable, check.ok ? null : check.error);
+
+      if (!check.ok) {
+        FT.renderNumber(outTax, null, 'money');
+        FT.renderNumber(outTaxBurden, null, 'percent');
+        FT.renderNumber(outNetIncome, null, 'money');
+        outTaxRate.textContent = '--';
+        tipNote.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        return;
+      }
+
+      var taxable = check.value;
 
       var bracket = getBracket(taxable);
       var tax = taxable * bracket.taxRate - bracket.quickDeduction; // 应纳税额
@@ -317,8 +345,8 @@ var _hmt = _hmt || [];
         : '0%';
 
       // ---------- 5. 动态提示 ----------
-      if (taxable <= 0) {
-        tipNote.textContent = '请输入大于 0 的全年应纳税所得额。';
+      if (taxable === 0) {
+        tipNote.textContent = '全年应纳税所得额为 0，当期应缴个人所得税为 0；本结果未考虑减免优惠、专项扣除及已预缴税款，实际以汇算清缴结果为准。';
       } else {
         tipNote.textContent = '结果为按五级超额累进税率测算的年度税额，未考虑减免优惠、专项扣除与已预缴税款，实际以汇算清缴结果为准。';
       }

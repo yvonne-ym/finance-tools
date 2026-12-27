@@ -63,6 +63,7 @@
   <meta name="keywords" content="企业所得税,小微企业所得税,小型微利企业,应纳税所得额,25%税率,税后利润">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -228,6 +229,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -240,6 +242,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 计税参数 ----------
     var SMALL_LIMIT = 3000000; // 小型微利企业判定上限：300 万元
@@ -257,8 +260,33 @@ var _hmt = _hmt || [];
 
     // ---------- 3. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var taxable = Math.max(0, FT.toNumber(inputTaxable.value, 0));
+      // 输入校验：必填、有效数字、允许 0；负数单独给出亏损弥补口径提示
+      var check = FV.parseAmount(inputTaxable.value, {
+        label: '年度应纳税所得额',
+        required: true,
+        allowNegative: true
+      });
+      if (check.ok && check.value < 0) {
+        check = {
+          ok: false,
+          value: null,
+          error: '年度应纳税所得额不能为负；若存在待弥补亏损，请先按税法口径完成亏损弥补后填写计税所得额。',
+          warning: null,
+          empty: false
+        };
+      }
+      FV.setFieldError(inputTaxable, check.ok ? null : check.error);
+
+      if (!check.ok) {
+        FT.renderNumber(outTax, null, 'money');
+        FT.renderNumber(outNetProfit, null, 'money');
+        outTaxRate.textContent = '--';
+        outType.textContent = '--';
+        tipNote.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        return;
+      }
+
+      var taxable = check.value;
 
       var isSmall = taxable > 0 && taxable <= SMALL_LIMIT; // 是否符合小型微利口径
       var tax;        // 应纳所得税额
@@ -280,12 +308,12 @@ var _hmt = _hmt || [];
       // ---------- 4. 渲染结果（金额 2 位小数，负值自动标红）----------
       FT.renderNumber(outTax, tax, 'money');
       FT.renderNumber(outNetProfit, netProfit, 'money');
-      outTaxRate.textContent = taxable > 0 ? rateText : '—';
-      outType.textContent = taxable > 0 ? typeText : '—';
+      outTaxRate.textContent = taxable > 0 ? rateText : '0%';
+      outType.textContent = taxable > 0 ? typeText : '无应税所得';
 
       // ---------- 5. 动态提示（标注政策执行期限）----------
-      if (taxable <= 0) {
-        tipNote.textContent = '请输入大于 0 的年度应纳税所得额。';
+      if (taxable === 0) {
+        tipNote.textContent = '年度应纳税所得额为 0，当期应纳企业所得税为 0；若存在亏损弥补、免税收入或税收优惠，实际以汇算清缴结果为准。';
       } else if (isSmall) {
         tipNote.textContent = '按小型微利企业口径测算，实际税负 5%。小型微利企业所得税优惠政策执行至 2027 年 12 月 31 日，是否符合条件（从业人数、资产总额等）以最新政策为准。';
       } else {
