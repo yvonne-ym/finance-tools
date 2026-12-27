@@ -63,6 +63,7 @@
   <meta name="keywords" content="公积金贷款计算器,住房公积金贷款,等额本息,等额本金,月供计算,贷款总利息">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
   <style>
     /* 单选按钮组：沿用全站输入框的尺寸/圆角/配色（仅本页使用） */
     .form-item .radio-group {
@@ -319,6 +320,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -330,6 +332,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputAmount = document.getElementById('loanAmount'); // 贷款总额（万元）
@@ -364,15 +367,64 @@ var _hmt = _hmt || [];
 
     // ---------- 3. 核心计算 ----------
     function calculate() {
-      var principal = Math.max(0, FT.toNumber(inputAmount.value, 0)) * 10000; // 万元 → 元
-      var years = Math.max(0, FT.toNumber(inputYears.value, 0));
-      var annualRate = Math.max(0, FT.toNumber(inputRate.value, 0));
+      // 输入校验：贷款总额必填且大于 0；年限 1–40 整数；年利率必填、允许 0
+      var amountCheck = FV.parseAmount(inputAmount.value, { label: '贷款总额', required: true, positive: true });
+      var yearsCheck = FV.checkWholeNumber(inputYears.value, {
+        label: '贷款年限',
+        required: true,
+        positive: true,
+        max: 40,
+        decimalError: '贷款年限需为整数年；不足一年的期限请按贷款合同约定填写最接近的整年。',
+        overMaxError: '贷款年限应在 1–40 年之间；如当地公积金政策或贷款合同另有期限规则，以公积金中心和合同为准。'
+      });
+      var rateCheck = FV.parseAmount(inputRate.value, { label: '公积金年利率', required: true });
 
-      var periods = Math.round(years * 12);      // 期数（月）
-      var monthlyRate = annualRate / 100 / 12;   // 月利率
+      // 防误输入阈值：输入框单位为万元，超过 100,000 万元（10 亿）视为疑似多输位数（非公积金贷款额度政策上限）
+      if (amountCheck.ok && amountCheck.value > 100000) {
+        amountCheck = {
+          ok: false,
+          value: null,
+          error: '贷款总额明显超出常见个人住房贷款范围（当前防误输入上限为 100,000 万元，即 10 亿元），请确认单位是否为万元或是否多输入了数字；该上限不是公积金贷款额度政策上限。'
+        };
+      }
+      if (rateCheck.ok && rateCheck.value > 100) {
+        rateCheck = {
+          ok: false,
+          value: null,
+          error: '贷款年利率应在 0–100（%）之间；如输入的是小数形式，请改为百分数，例如 0.031 应填写为 3.1。'
+        };
+      }
+
+      FV.setFieldError(inputAmount, amountCheck.ok ? null : amountCheck.error);
+      FV.setFieldError(inputYears, yearsCheck.ok ? null : yearsCheck.error);
+      FV.setFieldError(inputRate, rateCheck.ok ? null : rateCheck.error);
+
       var method = getRadioValue(radioMethods) || 'ep';
-
       refreshRadioStyles();
+
+      // 任一阻断错误：4 个金额显示 --，标签和递减项仍按当前还款方式显隐
+      if (!amountCheck.ok || !yearsCheck.ok || !rateCheck.ok) {
+        monthlyLabel.textContent = method === 'ei' ? '首月月供' : '每月月供';
+        decreaseItem.hidden = method !== 'ei';
+        FT.renderNumber(outMonthly, null, 'money');
+        FT.renderNumber(outDecrease, null, 'money');
+        FT.renderNumber(outInterest, null, 'money');
+        FT.renderNumber(outTotal, null, 'money');
+        FV.setFieldWarning(inputYears, null);
+        return;
+      }
+
+      var principal = amountCheck.value * 10000; // 万元 → 元
+      var years = yearsCheck.value;
+      var annualRate = rateCheck.value;
+
+      // 年限超过 30 年：不阻断，黄色提示当地公积金中心可能另有上限
+      FV.setFieldWarning(inputYears, years > 30
+        ? '多数城市公积金贷款最长年限不超过 30 年，当前填写超过 30 年；请以当地公积金中心和贷款合同规则为准。'
+        : null);
+
+      var periods = years * 12;                  // 期数（月）
+      var monthlyRate = annualRate / 100 / 12;   // 月利率
 
       var monthly = 0;      // 月供 / 首月月供
       var decrease = 0;     // 每月递减金额

@@ -393,6 +393,61 @@ assert(FV.checkWholeNumber('360', { label: '已还款期数', required: false })
 assert(FV.checkWholeNumber('12.5', { label: '已还款期数', required: false, decimalError: '已还款期数需为整数月。' }).ok === false,
   '小数已还期数应非法');
 
+// ---------- 公积金贷款计算器 ----------
+const fundHtml = fs.readFileSync(path.join(__dirname, '../tools/housing-fund-loan-calculator.html'), 'utf8');
+checkCommonPage('housing-fund-loan-calculator.html', fundHtml);
+assert(fundHtml.includes('FV.setFieldWarning'), '公积金贷款页应调用 FV.setFieldWarning');
+assert(fundHtml.includes('FV.checkWholeNumber(inputYears.value'), '贷款年限应使用 FV.checkWholeNumber 校验');
+[
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputAmount\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputYears\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputRate\.value/
+].forEach(function (re) {
+  assert(!re.test(fundHtml), '公积金贷款页仍存在旧的 FT.toNumber 静默转 0 写法：' + re);
+});
+['outMonthly', 'outDecrease', 'outInterest', 'outTotal'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(fundHtml),
+    `公积金贷款页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+assert(fundHtml.includes('* 10000'), '应保留万元 → 元换算');
+assert(fundHtml.includes('annualRate / 100 / 12'), '应保留月利率公式');
+assert(fundHtml.includes('years * 12'), '应保留期数公式');
+assert(fundHtml.includes('Math.pow(1 + monthlyRate, periods)'), '应保留等额本息 pow 公式');
+assert(fundHtml.includes('monthlyPrincipal * monthlyRate') && fundHtml.includes('principal * monthlyRate * (periods + 1) / 2'),
+  '应保留等额本金递减与总利息公式');
+assert(fundHtml.includes('monthlyLabel.textContent = method === \'ei\' ? \'首月月供\' : \'每月月供\''),
+  '应保留 monthlyLabel 按还款方式切换');
+assert(fundHtml.includes('decreaseItem.hidden = method !== \'ei\''), '应保留 decreaseItem 显隐切换');
+assert(fundHtml.includes('100,000 万元，即 10 亿元'), '缺少 100,000 万元防误输入阈值说明');
+assert(fundHtml.includes('该上限不是公积金贷款额度政策上限'), '缺少防误输入非政策上限说明');
+assert(fundHtml.includes('例如 0.031 应填写为 3.1'), '缺少年利率小数形式提示');
+assert(fundHtml.includes('贷款年限应在 1–40 年之间'), '缺少 1–40 年边界提示');
+assert(fundHtml.includes('多数城市公积金贷款最长年限不超过 30 年'), '缺少超 30 年黄色提示');
+assert(fundHtml.includes('years > 30') && fundHtml.includes('max: 40'),
+  '应保留 30 年 warning 条件与 40 年上限');
+
+// 年限与利率边界
+function checkFundYears(raw) {
+  return FV.checkWholeNumber(raw, {
+    label: '贷款年限', required: true, positive: true, max: 40,
+    decimalError: '贷款年限需为整数年；不足一年的期限请按贷款合同约定填写最接近的整年。',
+    overMaxError: '贷款年限应在 1–40 年之间；如当地公积金政策或贷款合同另有期限规则，以公积金中心和合同为准。'
+  });
+}
+[['30', 30], ['31', 31], ['40', 40]].forEach(function (pair) {
+  const result = checkFundYears(pair[0]);
+  assert(result.ok === true && result.value === pair[1] && result.value <= 40,
+    `公积金年限 ${pair[0]} 年应合法（31/40 由页面给 warning）`);
+});
+assert(checkFundYears('41').ok === false && /1–40/.test(checkFundYears('41').error || ''), '公积金年限 41 年应非法');
+assert(checkFundYears('0').ok === false, '公积金年限 0 应非法');
+assert(checkFundYears('30.5').ok === false && /整数年/.test(checkFundYears('30.5').error || ''), '公积金年限 30.5 应非法');
+['0', '3.1', '100'].forEach(function (raw) {
+  assert(FV.parseAmount(raw, { label: '公积金年利率', required: true }).ok === true, `公积金年利率 ${raw} 应合法`);
+});
+assert(FV.parseAmount('-1', { label: '公积金年利率', required: true }).ok === false, '公积金年利率 -1 应非法');
+assert(fundHtml.includes('rateCheck.value > 100'), '公积金年利率应超过 100 才阻断');
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -416,6 +471,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator 校验、阻断兜底与公式保留检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
