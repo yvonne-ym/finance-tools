@@ -76,6 +76,60 @@
     return { ok: true, value: num, error: null, warning: warning, empty: false };
   }
 
+  /**
+   * 防误输入阈值：取兜底值（默认 1,000,000）与基准值 × 100 的较大者。
+   * @param {number} base 参考值（如当地社平工资）
+   * @param {number} [fallback=1000000]
+   */
+  function suspectLimit(base, fallback) {
+    var floor = fallback != null && isFinite(Number(fallback)) ? Number(fallback) : 1000000;
+    var n = Number(base);
+    return Math.max(floor, isFinite(n) && n > 0 ? n * 100 : floor);
+  }
+
+  /**
+   * 校验整数输入（工龄、月数等）：空值处理同 parseAmount，小数与超过上限均阻断。
+   * @param {string|number} raw
+   * @param {Object} [options]
+   * @param {string} [options.label]
+   * @param {boolean} [options.required=false]
+   * @param {boolean} [options.emptyAsZero=true]
+   * @param {number} [options.max] 超过时使用 overMaxError
+   * @param {string} [options.decimalError] 小数时的错误文案
+   * @param {string} [options.overMaxError] 超过上限时的错误文案
+   */
+  function checkWholeNumber(raw, options) {
+    var opts = options || {};
+    var label = opts.label || '数值';
+    var base = parseAmount(raw, {
+      label: label,
+      required: opts.required === true,
+      emptyAsZero: opts.emptyAsZero !== false
+    });
+    if (!base.ok) return base;
+    if (base.empty) return { ok: true, value: 0, error: null, warning: null, empty: true };
+
+    if (Math.floor(base.value) !== base.value) {
+      return {
+        ok: false,
+        value: null,
+        error: opts.decimalError || (label + '需为整数。'),
+        warning: null,
+        empty: false
+      };
+    }
+    if (opts.max != null && isFinite(Number(opts.max)) && base.value > Number(opts.max)) {
+      return {
+        ok: false,
+        value: null,
+        error: opts.overMaxError || (label + '不能超过 ' + opts.max + '。'),
+        warning: null,
+        empty: false
+      };
+    }
+    return { ok: true, value: base.value, error: null, warning: null, empty: false };
+  }
+
   function errorNodeId(input) {
     var id = input && input.id ? input.id : 'field';
     return id + '-error';
@@ -121,6 +175,32 @@
   }
 
   /**
+   * 设置或清除非阻断字段提示（黄色）：不设置 aria-invalid，不影响计算。
+   * @param {HTMLElement} input
+   * @param {string|null} message
+   */
+  function setFieldWarning(input, message) {
+    if (!input || typeof document === 'undefined') return;
+    var nodeId = (input.id || 'field') + '-warning';
+    var node = document.getElementById(nodeId);
+
+    if (message) {
+      if (!node) {
+        node = document.createElement('div');
+        node.className = 'hint field-warning form-warning';
+        node.id = nodeId;
+        var host = input.closest ? input.closest('.form-item') : null;
+        (host || input.parentNode || document.body).appendChild(node);
+      }
+      node.textContent = message;
+      node.hidden = false;
+    } else if (node) {
+      node.hidden = true;
+      node.textContent = '';
+    }
+  }
+
+  /**
    * 清除容器内所有字段错误（城市/模式切换等场景复用）。
    * @param {HTMLElement} [container] 默认为整个文档
    */
@@ -140,7 +220,10 @@
   return {
     MAX_SAFE: MAX_SAFE,
     parseAmount: parseAmount,
+    checkWholeNumber: checkWholeNumber,
+    suspectLimit: suspectLimit,
     setFieldError: setFieldError,
+    setFieldWarning: setFieldWarning,
     clearFieldErrors: clearFieldErrors
   };
 });

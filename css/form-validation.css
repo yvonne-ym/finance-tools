@@ -20,6 +20,12 @@
   border-radius: 6px;
 }
 
+/* 字段内黄色非阻断提示：沿用 form-warning 黄底，仅收紧边距 */
+.form-item .field-warning {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+}
+
 /* 结果数字位于 .value 内层 span 时，负数仍需覆盖主色/成功色 */
 .result-item .value .is-negative,
 table.data-table td.is-negative {

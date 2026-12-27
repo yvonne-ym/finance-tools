@@ -63,6 +63,7 @@
   <meta name="keywords" content="经济补偿金,N+1,2N赔偿金,代通知金,离职补偿,劳动合同法第47条,三倍社平工资">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
   <style>
     /* 单选 / 复选按钮：沿用全站输入框的尺寸/圆角/配色（仅本页使用） */
     .form-item .radio-group {
@@ -291,7 +292,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="workYears">在本单位工作年限</label>
             <div class="input-wrap">
-              <input type="number" id="workYears" value="3" min="0" max="50" step="1" inputmode="numeric">
+              <input type="number" id="workYears" value="3" min="0" max="60" step="1" inputmode="numeric">
               <span class="unit">年</span>
             </div>
             <div class="hint">填写整数年，剩余月数在下方填写</div>
@@ -477,6 +478,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
   <script src="../js/data/social-standards.js"></script>
   <script src="../js/data/social-standards-store.js"></script>
 
@@ -490,6 +492,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     var SOCIETY_MULTIPLE = 3; // 三倍社平工资封顶
     var MAX_YEARS = 12;       // 封顶后年限上限
@@ -542,16 +545,81 @@ var _hmt = _hmt || [];
 
     // ---------- 3. 核心计算 ----------
     function calculate() {
-      var avgSalary = Math.max(0, FT.toNumber(inputAvgSalary.value, 0));
-      var years = Math.floor(Math.max(0, FT.toNumber(inputWorkYears.value, 0)));
-      var months = Math.floor(FT.toNumber(inputExtraMonths.value, 0));
-      if (months < 0) months = 0;
-      if (months > 11) months = 11;
-      var socialAvg = Math.max(0, FT.toNumber(inputSocialAvg.value, 0));
       var isIllegal = getRadioValue(radioTypes) === '2n';
       var hasNotice = !!inputNoticePay.checked;
 
+      // 阻断分支前也要刷新单选/勾选样式，避免布局跳动
       refreshOptionStyles();
+
+      // 输入校验：平均工资必填（允许 0）；工龄/月数/社平按各自规则校验
+      var avgSalaryCheck = FV.parseAmount(inputAvgSalary.value, { label: '离职前12个月平均工资', required: true });
+      var socialCheck = FV.parseAmount(inputSocialAvg.value, { label: '当地上年度职工月平均工资', required: false });
+
+      // 平均工资防误输入阈值：max(1,000,000, 有效社平工资 × 100)，仅防误输入，不改变 3 倍封顶规则
+      if (avgSalaryCheck.ok) {
+        var salaryLimit = FV.suspectLimit(socialCheck.ok ? socialCheck.value : 0, 1000000);
+        if (avgSalaryCheck.value > salaryLimit) {
+          avgSalaryCheck = {
+            ok: false,
+            value: null,
+            error: '离职前12个月平均工资明显超出合理输入范围（当前防误输入上限约为 '
+              + FT.formatMoney(salaryLimit, 0)
+              + ' 元/月，按当地社平工资的 100 倍与 100 万元兜底取高值），请重新输入。该上限不是社保或经济补偿政策上限。'
+          };
+        }
+      }
+
+      if (socialCheck.ok && socialCheck.value > 1000000) {
+        socialCheck = {
+          ok: false,
+          value: null,
+          error: '当地职工月平均工资明显超出合理输入范围（当前防误输入上限为 1,000,000 元/月），请确认是否误填为年度工资或多输入了数字。'
+        };
+      }
+
+      var workYearsCheck = FV.checkWholeNumber(inputWorkYears.value, {
+        label: '工作年限整年数',
+        required: true,
+        max: 60,
+        decimalError: '工作年限整年数需为整数；不满一年的剩余月数请填写在“不满整年的月数”中。',
+        overMaxError: '工作年限明显超出常见范围（当前防误输入上限为 60 年），请确认是否多输入了数字。'
+      });
+      var extraMonthsCheck = FV.checkWholeNumber(inputExtraMonths.value, {
+        label: '不满整年的月数',
+        required: false,
+        max: 11,
+        decimalError: '剩余月数需为 0–11 之间的整数。',
+        overMaxError: '不满整年的月数应在 0–11 之间；超过 11 个月的部分请折算为整年填写。'
+      });
+
+      FV.setFieldError(inputAvgSalary, avgSalaryCheck.ok ? null : avgSalaryCheck.error);
+      FV.setFieldError(inputWorkYears, workYearsCheck.ok ? null : workYearsCheck.error);
+      FV.setFieldError(inputExtraMonths, extraMonthsCheck.ok ? null : extraMonthsCheck.error);
+      FV.setFieldError(inputSocialAvg, socialCheck.ok ? null : socialCheck.error);
+
+      // 任一阻断错误：所有金额显示 --，不输出基于 0/取整/夹边界的结果
+      if (!avgSalaryCheck.ok || !workYearsCheck.ok || !extraMonthsCheck.ok || !socialCheck.ok) {
+        outMonths.textContent = '--';
+        baseLabel.textContent = '采用的计算基数';
+        FT.renderNumber(outBase, null, 'money');
+        FT.renderNumber(outN, null, 'money');
+        FT.renderNumber(outDouble, null, 'money');
+        FT.renderNumber(outNotice, null, 'money');
+        FT.renderNumber(outTotal, null, 'money');
+        capAlert.hidden = true;
+        capAlert.innerHTML = '';
+        doubleItem.hidden = !isIllegal;
+        noticeItem.hidden = !hasNotice;
+        FV.setFieldWarning(inputAvgSalary, null);
+        FV.setFieldWarning(inputWorkYears, null);
+        FV.setFieldWarning(inputSocialAvg, null);
+        return;
+      }
+
+      var avgSalary = avgSalaryCheck.value;
+      var years = workYearsCheck.value;
+      var months = extraMonthsCheck.value;
+      var socialAvg = socialCheck.value;
 
       // 工龄折算月数
       var converted = convertMonths(years, months);
@@ -569,7 +637,18 @@ var _hmt = _hmt || [];
       var payable = isIllegal ? doubleN : n;
       var total = payable + notice;
 
-      // ---------- 4. 封顶提示 ----------
+      // ---------- 4. 非阻断提示（黄底，不影响计算） ----------
+      FV.setFieldWarning(inputAvgSalary, avgSalary === 0
+        ? '当前平均工资为 0，测算补偿金额为 0；如属于漏填，请补充实际工资。'
+        : null);
+      FV.setFieldWarning(inputSocialAvg, socialAvg <= 0
+        ? '未填写有效的当地社平工资，无法判断是否触发 3 倍封顶；当前结果按未封顶测算，请以当地官方口径核对。'
+        : null);
+      FV.setFieldWarning(inputWorkYears, converted === 0
+        ? '当前工龄折算为 0 个月，补偿金额为 0；如已实际工作，请检查整年和剩余月数是否填写完整。'
+        : null);
+
+      // ---------- 5. 封顶提示 ----------
       if (isCapped) {
         capAlert.hidden = false;
         capAlert.innerHTML = '<strong>工资高于当地社平 3 倍，基数与年限已封顶：</strong>'
@@ -581,7 +660,7 @@ var _hmt = _hmt || [];
         capAlert.innerHTML = '';
       }
 
-      // ---------- 5. 渲染结果 ----------
+      // ---------- 6. 渲染结果 ----------
       outMonths.textContent = payMonths.toFixed(1);
       baseLabel.textContent = isCapped ? '采用的计算基数（已封顶）' : '采用的计算基数';
       FT.renderNumber(outBase, base, 'money');
@@ -763,6 +842,7 @@ var _hmt = _hmt || [];
 
       var item = compMap[cityName];
 
+      // 仅在城市存在有效社平工资时覆盖输入框；无数据、为 0 或 __manual__ 时保留用户当前输入
       if (item && item.avgWageCompMonthly > 0) {
         inputSocialAvg.value = item.avgWageCompMonthly;
       }

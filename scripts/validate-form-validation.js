@@ -162,6 +162,79 @@ assert(/positive:\s*true/.test(laborHtml), '劳务报酬收入应启用 positive
 assert(laborHtml.includes('存在输入错误，修正后将自动恢复测算提示。'),
   '劳务报酬页阻断时应更新 tipNote 提示');
 
+// ---------- 离职经济补偿金计算器 ----------
+assert(typeof FV.setFieldWarning === 'function', '应导出 setFieldWarning');
+assert(typeof FV.checkWholeNumber === 'function', '应导出 checkWholeNumber');
+assert(typeof FV.suspectLimit === 'function', '应导出 suspectLimit');
+
+// 纯校验判断
+const months11 = FV.checkWholeNumber('11', { label: '不满整年的月数', required: false, max: 11 });
+assert(months11.ok === true && months11.value === 11, '剩余月数 11 应合法');
+const months12 = FV.checkWholeNumber('12', {
+  label: '不满整年的月数', required: false, max: 11,
+  overMaxError: '不满整年的月数应在 0–11 之间；超过 11 个月的部分请折算为整年填写。'
+});
+assert(months12.ok === false && /0–11/.test(months12.error || ''), '剩余月数 12 应非法');
+const decimalYears = FV.checkWholeNumber('3.5', { label: '工作年限整年数', required: true, max: 60 });
+assert(decimalYears.ok === false && /整数/.test(decimalYears.error || ''), '工龄小数 3.5 应非法');
+const years61 = FV.checkWholeNumber('61', {
+  label: '工作年限整年数', required: true, max: 60,
+  overMaxError: '工作年限明显超出常见范围（当前防误输入上限为 60 年），请确认是否多输入了数字。'
+});
+assert(years61.ok === false && /60 年/.test(years61.error || ''), '工龄超过 60 年应阻断');
+const years60 = FV.checkWholeNumber('60', { label: '工作年限整年数', required: true, max: 60 });
+assert(years60.ok === true && years60.value === 60, '工龄 60 年应合法');
+const socialEmpty = FV.parseAmount('', { label: '当地上年度职工月平均工资', required: false });
+assert(socialEmpty.ok === true && socialEmpty.value === 0, '社平为空应按 0 且不报错（warning 由页面展示）');
+assert(FV.suspectLimit(12000, 1000000) === 1200000, '防误输入阈值应为 max(1,000,000, 社平 × 100)');
+assert(FV.suspectLimit(0, 1000000) === 1000000, '社平无效时阈值应回退 1,000,000');
+assert(FV.suspectLimit(5000, 1000000) === 1000000, '社平较小时阈值应不低于 1,000,000');
+
+// 页面源码
+const compHtml = fs.readFileSync(path.join(__dirname, '../tools/severance-compensation-calculator.html'), 'utf8');
+checkCommonPage('severance-compensation-calculator.html', compHtml);
+assert(compHtml.includes('FV.setFieldWarning'), '离职补偿页应调用 FV.setFieldWarning');
+['avgSalary', 'workYears', 'extraMonths', 'socialAvg'].forEach(function (id) {
+  assert(new RegExp('id="' + id + '"').test(compHtml), `离职补偿页缺少输入框 #${id}`);
+});
+['outBase', 'outN', 'outDouble', 'outNotice', 'outTotal'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(compHtml),
+    `离职补偿页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+assert(compHtml.includes("outMonths.textContent = '--'"), '离职补偿页阻断时工龄月数应显示 --');
+assert(/capAlert\.hidden = true;[\s\S]{0,80}capAlert\.innerHTML = '';/.test(compHtml),
+  '离职补偿页阻断时应隐藏并清空 capAlert');
+assert(compHtml.includes('SOCIETY_MULTIPLE = 3') && compHtml.includes('MAX_YEARS = 12'),
+  '离职补偿页应保留 3 倍封顶与 12 年上限常量');
+assert(compHtml.includes('function convertMonths('), '离职补偿页应保留 convertMonths');
+assert(compHtml.includes('var doubleN = n * 2;') && compHtml.includes('var total = payable + notice;'),
+  '离职补偿页应保留 2N 与代通知金合计逻辑');
+assert(!/Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputAvgSalary\.value/.test(compHtml),
+  '平均工资不应再用 Math.max(0, FT.toNumber(...)) 静默转 0');
+assert(!/Math\.floor\(\s*Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputWorkYears\.value/.test(compHtml),
+  '工龄不应再用 Math.floor(Math.max(0, FT.toNumber(...))) 静默截断');
+assert(!/if\s*\(\s*months\s*>\s*11\s*\)\s*months\s*=\s*11;/.test(compHtml),
+  '剩余月数不应再静默夹到 11');
+assert(compHtml.includes('工作年限整年数需为整数；不满一年的剩余月数请填写在“不满整年的月数”中。'),
+  '缺少工龄小数阻断文案');
+assert(compHtml.includes('不满整年的月数应在 0–11 之间；超过 11 个月的部分请折算为整年填写。'),
+  '缺少剩余月数超 11 阻断文案');
+assert(compHtml.includes('该上限不是社保或经济补偿政策上限。'), '缺少平均工资防误输入说明');
+assert(compHtml.includes('未填写有效的当地社平工资，无法判断是否触发 3 倍封顶'), '缺少社平为 0 的黄色提示');
+assert(compHtml.includes('当前工龄折算为 0 个月，补偿金额为 0'), '缺少工龄折算 0 的黄色提示');
+assert(compHtml.includes('当前平均工资为 0，测算补偿金额为 0'), '缺少平均工资为 0 的黄色提示');
+assert(compHtml.includes('refreshOptionStyles();'), '阻断分支前应刷新单选/勾选样式');
+
+// 城市切换回归：仅有效城市工资可覆盖 inputSocialAvg，无数据/0/__manual__ 不得清空或改写用户输入
+const socialAvgWrites = compHtml.match(/inputSocialAvg\.value\s*=\s*[^;]+;/g) || [];
+assert(socialAvgWrites.length === 1 && /item\.avgWageCompMonthly/.test(socialAvgWrites[0]),
+  '城市切换只应存在“有效城市工资写入 inputSocialAvg”这一处赋值');
+assert(!/inputSocialAvg\.value\s*=\s*(''|"")/.test(compHtml),
+  '不得在切换到无数据/0/__manual__ 城市时清空 inputSocialAvg');
+assert(/if \(item && item\.avgWageCompMonthly > 0\) \{\s*inputSocialAvg\.value = item\.avgWageCompMonthly;\s*\}/.test(compHtml),
+  '仅在城市存在有效 avgWageCompMonthly 时覆盖 inputSocialAvg');
+assert(compHtml.includes('if (event && event.isTrusted === false)'), '本地记忆恢复分支应保持不变');
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -184,5 +257,6 @@ if (errors.length) {
 console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
+console.log('severance-compensation-calculator 校验、阻断兜底与公式保留检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
