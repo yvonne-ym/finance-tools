@@ -63,6 +63,7 @@
   <meta name="keywords" content="五险一金计算器,社保计算器,公积金计算器,个人缴费比例,社保缴费基数,个税税前扣除">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -238,6 +239,8 @@ var _hmt = _hmt || [];
           </table>
         </div>
 
+        <div class="note" id="calcWarn" hidden></div>
+
         <div class="note">
           五险一金个人缴纳部分可在个人所得税税前全额扣除。本工具仅测算个人缴纳部分，未含单位缴纳部分与补充公积金。
         </div>
@@ -306,6 +309,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -317,6 +321,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputSalary = document.getElementById('salary');                   // 月税前工资
@@ -334,31 +339,90 @@ var _hmt = _hmt || [];
     var outTotal = document.getElementById('outTotal');
     var outDeductible = document.getElementById('outDeductible');
     var tableBody = document.getElementById('detailTableBody');
-
-    // 比例输入限制在 0~100，避免误输入导致异常结果
-    function readRate(el) {
-      var rate = FT.toNumber(el.value, 0);
-      return Math.min(100, Math.max(0, rate));
-    }
-
-    // 基数留空时取月税前工资
-    function readBase(el, salary) {
-      var raw = el.value === null ? '' : String(el.value).trim();
-      if (raw === '') return salary;
-      return Math.max(0, FT.toNumber(raw, 0));
-    }
+    var calcWarn = document.getElementById('calcWarn');
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      var salary = Math.max(0, FT.toNumber(inputSalary.value, 0));
+      // 先校验工资与四项个人比例
+      var salaryCheck = FV.parseAmount(inputSalary.value, {
+        label: '月税前工资',
+        required: true,
+        positive: true
+      });
+      var pensionCheck = FV.parseAmount(inputPensionRate.value, {
+        label: '养老保险个人比例',
+        required: true,
+        min: 0,
+        max: 100
+      });
+      var medicalCheck = FV.parseAmount(inputMedicalRate.value, {
+        label: '医疗保险个人比例',
+        required: true,
+        min: 0,
+        max: 100
+      });
+      var unemploymentCheck = FV.parseAmount(inputUnemploymentRate.value, {
+        label: '失业保险个人比例',
+        required: true,
+        min: 0,
+        max: 100
+      });
+      var fundRateCheck = FV.parseAmount(inputFundRate.value, {
+        label: '住房公积金个人比例',
+        required: true,
+        min: 0,
+        max: 100
+      });
 
-      var socialBase = readBase(inputSocialBase, salary); // 社保基数
-      var fundBase = readBase(inputFundBase, salary);     // 公积金基数
+      // 缴费基数选填：留空回退工资，填写时必须为正数
+      var socialCheck = FV.parseAmount(inputSocialBase.value, {
+        label: '社保缴费基数',
+        required: false,
+        positive: true
+      });
+      var fundBaseCheck = FV.parseAmount(inputFundBase.value, {
+        label: '公积金缴费基数',
+        required: false,
+        positive: true
+      });
 
-      var pensionRate = readRate(inputPensionRate);
-      var medicalRate = readRate(inputMedicalRate);
-      var unemploymentRate = readRate(inputUnemploymentRate);
-      var fundRate = readRate(inputFundRate);
+      FV.setFieldError(inputSalary, salaryCheck.ok ? null : salaryCheck.error);
+      FV.setFieldError(inputPensionRate, pensionCheck.ok ? null : pensionCheck.error);
+      FV.setFieldError(inputMedicalRate, medicalCheck.ok ? null : medicalCheck.error);
+      FV.setFieldError(inputUnemploymentRate, unemploymentCheck.ok ? null : unemploymentCheck.error);
+      FV.setFieldError(inputFundRate, fundRateCheck.ok ? null : fundRateCheck.error);
+      FV.setFieldError(inputSocialBase, socialCheck.ok ? null : socialCheck.error);
+      FV.setFieldError(inputFundBase, fundBaseCheck.ok ? null : fundBaseCheck.error);
+
+      if (!salaryCheck.ok || !pensionCheck.ok || !medicalCheck.ok
+        || !unemploymentCheck.ok || !fundRateCheck.ok
+        || !socialCheck.ok || !fundBaseCheck.ok) {
+        FT.renderNumber(outPension, null, 'money');
+        FT.renderNumber(outMedical, null, 'money');
+        FT.renderNumber(outUnemployment, null, 'money');
+        FT.renderNumber(outFund, null, 'money');
+        FT.renderNumber(outTotal, null, 'money');
+        FT.renderNumber(outDeductible, null, 'money');
+        tableBody.innerHTML = '<tr><td colspan="4">请先修正标红输入项。</td></tr>';
+        FV.setFieldWarning(inputFundRate, null);
+        calcWarn.hidden = true;
+        calcWarn.textContent = '';
+        return;
+      }
+
+      var salary = salaryCheck.value;
+      var socialBase = socialCheck.empty ? salary : socialCheck.value; // 社保基数
+      var fundBase = fundBaseCheck.empty ? salary : fundBaseCheck.value; // 公积金基数
+
+      var pensionRate = pensionCheck.value;
+      var medicalRate = medicalCheck.value;
+      var unemploymentRate = unemploymentCheck.value;
+      var fundRate = fundRateCheck.value;
+
+      // 公积金比例高于 12% 的黄色提示：不阻断计算
+      FV.setFieldWarning(inputFundRate, fundRate > 12
+        ? '当前比例高于常见个人住房公积金区间；若包含补充公积金或当地特殊政策，请以当地规则为准。'
+        : null);
 
       // 各险种个人缴纳金额 = 缴费基数 × 个人比例
       var pension = socialBase * pensionRate / 100;
@@ -367,6 +431,22 @@ var _hmt = _hmt || [];
       var fund = fundBase * fundRate / 100;
       var total = pension + medical + unemployment + fund;
 
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (!isFinite(pension) || !isFinite(medical) || !isFinite(unemployment)
+        || !isFinite(fund) || !isFinite(total)) {
+        FT.renderNumber(outPension, null, 'money');
+        FT.renderNumber(outMedical, null, 'money');
+        FT.renderNumber(outUnemployment, null, 'money');
+        FT.renderNumber(outFund, null, 'money');
+        FT.renderNumber(outTotal, null, 'money');
+        FT.renderNumber(outDeductible, null, 'money');
+        tableBody.innerHTML = '<tr><td colspan="4">当前输入组合产生的结果超出可展示范围，请调小数值后重试。</td></tr>';
+        FV.setFieldWarning(inputFundRate, null);
+        calcWarn.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        calcWarn.hidden = false;
+        return;
+      }
+
       // ---------- 3. 渲染结果卡片（统一 2 位小数） ----------
       FT.renderNumber(outPension, pension, 'money');
       FT.renderNumber(outMedical, medical, 'money');
@@ -374,6 +454,8 @@ var _hmt = _hmt || [];
       FT.renderNumber(outFund, fund, 'money');
       FT.renderNumber(outTotal, total, 'money');
       FT.renderNumber(outDeductible, total, 'money'); // 个税税前可扣除总额 = 五险一金合计
+      calcWarn.hidden = true;
+      calcWarn.textContent = '';
 
       // ---------- 4. 渲染缴费明细表 ----------
       var rows = [

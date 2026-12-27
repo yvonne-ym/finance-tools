@@ -3537,6 +3537,174 @@ assert(pensionRetireHtml.includes('当前输入组合产生的结果超出可展
   }
 })();
 
+// ---------- 五险一金计算器（个人缴纳部分） ----------
+const ssHtml = fs.readFileSync(path.join(__dirname, '../tools/social-security-calculator.html'), 'utf8');
+checkCommonPage('social-security-calculator.html', ssHtml);
+assert(ssHtml.includes('FV.setFieldWarning'), '五险一金页应调用 FV.setFieldWarning');
+[
+  /FT\.toNumber\(inputSalary\.value/,
+  /FT\.toNumber\(el\.value, 0\)/,
+  /FT\.toNumber\(raw, 0\)/,
+  /Math\.min\(\s*100\s*,\s*Math\.max\(\s*0\s*,\s*rate\s*\)\s*\)/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/
+].forEach(function (re) {
+  assert(!re.test(ssHtml), '五险一金页仍存在旧静默写法：' + re);
+});
+assert(ssHtml.includes('socialBase * pensionRate / 100')
+  && ssHtml.includes('socialBase * medicalRate / 100')
+  && ssHtml.includes('socialBase * unemploymentRate / 100')
+  && ssHtml.includes('fundBase * fundRate / 100'), '五险一金页应保留四项 base * rate / 100 计算结构');
+assert(ssHtml.includes('当前比例高于常见个人住房公积金区间；若包含补充公积金或当地特殊政策，请以当地规则为准。'),
+  '五险一金页缺少公积金比例超 12% 黄色提示文案');
+assert(ssHtml.includes('当前输入组合产生的结果超出可展示范围，请调小数值后重试。'),
+  '五险一金页缺少结果超范围提示文案');
+
+(function () {
+  const stub = makeTaxPageStub([
+    'salary', 'pensionRate', 'medicalRate', 'unemploymentRate', 'fundRate',
+    'socialBase', 'fundBase',
+    'outPension', 'outMedical', 'outUnemployment', 'outFund', 'outTotal', 'outDeductible',
+    'detailTableBody', 'calcWarn'
+  ]);
+  const els = stub.els;
+  els.salary.value = '10000';
+  els.pensionRate.value = '8';
+  els.medicalRate.value = '2';
+  els.unemploymentRate.value = '0.5';
+  els.fundRate.value = '12';
+  els.socialBase.value = '';
+  els.fundBase.value = '';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/social-security-calculator.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(ssHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', '五险一金页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+
+    const reset = function () {
+      els.salary.value = '10000';
+      els.pensionRate.value = '8';
+      els.medicalRate.value = '2';
+      els.unemploymentRate.value = '0.5';
+      els.fundRate.value = '12';
+      els.socialBase.value = '';
+      els.fundBase.value = '';
+    };
+    const tableText = function () { return (els.detailTableBody.innerHTML || '').replace(/,/g, ''); };
+    const rowCount = function () { return ((els.detailTableBody.innerHTML || '').match(/<tr>/g) || []).length; };
+
+    // 1. 默认场景
+    assert(els.outPension.textContent === '800.00', '五险一金默认养老应为 800.00');
+    assert(els.outMedical.textContent === '200.00', '五险一金默认医疗应为 200.00');
+    assert(els.outUnemployment.textContent === '50.00', '五险一金默认失业应为 50.00');
+    assert(els.outFund.textContent === '1200.00', '五险一金默认公积金应为 1200.00');
+    assert(els.outTotal.textContent === '2250.00', '五险一金默认合计应为 2250.00');
+    assert(els.outDeductible.textContent === '2250.00', '五险一金默认税前扣除总额应为 2250.00');
+    assert(rowCount() === 4, '五险一金默认明细表应为 4 行');
+    assert((tableText().match(/<td>10000\.00<\/td>/g) || []).length === 4,
+      '五险一金默认明细表基数应均展示 10000.00');
+    assert(els.socialBase.value === '' && els.fundBase.value === '',
+      '默认留空时两个基数输入框应保持空字符串');
+
+    // 2. socialBase=12000，fundBase 留空
+    els.socialBase.value = '12000';
+    calculateFn();
+    assert(els.outPension.textContent === '960.00', 'socialBase=12000 时养老应为 960.00');
+    assert(els.outMedical.textContent === '240.00', 'socialBase=12000 时医疗应为 240.00');
+    assert(els.outUnemployment.textContent === '60.00', 'socialBase=12000 时失业应为 60.00');
+    assert(els.outFund.textContent === '1200.00', 'socialBase=12000 时公积金仍应为 1200.00');
+    assert(els.outTotal.textContent === '2460.00', 'socialBase=12000 时合计应为 2460.00');
+
+    // 3. 四项比例均为 0
+    reset();
+    els.pensionRate.value = '0';
+    els.medicalRate.value = '0';
+    els.unemploymentRate.value = '0';
+    els.fundRate.value = '0';
+    calculateFn();
+    ['outPension', 'outMedical', 'outUnemployment', 'outFund', 'outTotal', 'outDeductible'].forEach(function (id) {
+      assert(els[id].textContent === '0.00', `四项比例为 0 时 ${id} 应为 0.00`);
+    });
+    assert(tableText().indexOf('0.00%') > -1, '四项比例为 0 时明细表比例应显示 0.00%');
+
+    // 4. 非法与合法边界
+    ['', 'abc', '-1', '0'].forEach(function (raw) {
+      reset();
+      els.salary.value = raw;
+      calculateFn();
+      assert(els.outTotal.textContent === '--' && els.outPension.textContent === '--',
+        `月税前工资 ${JSON.stringify(raw)} 时应阻断`);
+      assert((els.detailTableBody.innerHTML || '').indexOf('请先修正标红输入项。') > -1,
+        `月税前工资 ${JSON.stringify(raw)} 时明细表应显示修正提示`);
+      assert(els.salary.value === raw, `月税前工资 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+    });
+    ['pensionRate', 'medicalRate', 'unemploymentRate', 'fundRate'].forEach(function (field) {
+      ['', 'abc', '-1', '101'].forEach(function (raw) {
+        reset();
+        els[field].value = raw;
+        calculateFn();
+        assert(els.outTotal.textContent === '--' && els.outDeductible.textContent === '--',
+          `${field} 为 ${JSON.stringify(raw)} 时应阻断`);
+        assert(els[field].value === raw, `${field} 为 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+      });
+      ['0', '100'].forEach(function (raw) {
+        reset();
+        els[field].value = raw;
+        calculateFn();
+        assert(els.outTotal.textContent !== '--', `${field} 为 ${raw} 应合法`);
+      });
+    });
+    ['socialBase', 'fundBase'].forEach(function (field) {
+      ['abc', '-1', '0'].forEach(function (raw) {
+        reset();
+        els[field].value = raw;
+        calculateFn();
+        assert(els.outTotal.textContent === '--', `${field} 为 ${JSON.stringify(raw)} 时应阻断`);
+        assert(els[field].value === raw, `${field} 为 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+      });
+      ['', '5000'].forEach(function (raw) {
+        reset();
+        els[field].value = raw;
+        calculateFn();
+        assert(els.outTotal.textContent !== '--', `${field} 为 ${JSON.stringify(raw)} 应合法`);
+        assert(els[field].value === raw, `${field} 为 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+      });
+    });
+
+    // 5. salary 非法且基数留空：仅 salary 报错
+    reset();
+    els.salary.value = 'abc';
+    calculateFn();
+    const salaryErr = stub.documentStub.getElementById('salary-error');
+    assert(salaryErr && salaryErr.textContent.length > 0, 'salary 非法时应显示字段错误');
+    const socialErr = stub.documentStub.getElementById('socialBase-error');
+    const fundErr = stub.documentStub.getElementById('fundBase-error');
+    assert((!socialErr || socialErr.textContent === '') && (!fundErr || fundErr.textContent === ''),
+      'salary 非法且基数留空时不应把空基数标为错误');
+
+    // 6. 公积金比例 12.1% 黄色警告
+    reset();
+    els.fundRate.value = '12.1';
+    calculateFn();
+    assert(els.outTotal.textContent !== '--', '公积金比例 12.1% 不应阻断计算');
+    const fundWarn = stub.documentStub.getElementById('fundRate-warning');
+    assert(fundWarn && fundWarn.hidden === false
+      && fundWarn.textContent.indexOf('当前比例高于常见个人住房公积金区间') > -1,
+      '公积金比例 12.1% 应出现黄色警告节点');
+    els.fundRate.value = '12';
+    calculateFn();
+    assert(!fundWarn || fundWarn.hidden === true, '公积金比例恢复 12% 后应清除黄色警告');
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -3560,6 +3728,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money / equity-dilution-calculator / convertible-bond-value / convertible-bond-yield / convertible-bond-call-calculator / pension-retirement-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money / equity-dilution-calculator / convertible-bond-value / convertible-bond-yield / convertible-bond-call-calculator / pension-retirement-calculator / social-security-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
