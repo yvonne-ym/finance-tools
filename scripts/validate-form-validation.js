@@ -276,6 +276,72 @@ assert(FV.suspectLimit(150000, 10000000) === 15000000, '年工资 150000 时阈�
 assert(FV.suspectLimit(0, 10000000) === 10000000, '年工资为 0 时阈值应为 10,000,000');
 assert(FV.suspectLimit(1000000, 10000000) === 100000000, '年工资 1000000 时阈值应为 100,000,000');
 
+// ---------- 商业贷款月供计算器 ----------
+// checkWholeNumber positive 选项
+const wholeZeroPos = FV.checkWholeNumber('0', { label: '贷款年限', required: true, positive: true, max: 40 });
+assert(wholeZeroPos.ok === false && /需大于 0/.test(wholeZeroPos.error || ''),
+  'checkWholeNumber positive=true 时 0 应失败并提示需大于 0');
+const wholeNegPos = FV.checkWholeNumber('-1', { label: '贷款年限', required: true, positive: true, max: 40 });
+assert(wholeNegPos.ok === false && /需大于 0/.test(wholeNegPos.error || ''),
+  'checkWholeNumber positive=true 时负数应失败并提示需大于 0');
+const wholePositive = FV.checkWholeNumber('30', { label: '贷款年限', required: true, positive: true, max: 40 });
+assert(wholePositive.ok === true && wholePositive.value === 30, 'checkWholeNumber 正整数 30 应通过');
+assert(FV.checkWholeNumber('0', { label: '工龄', required: true, max: 60 }).ok === true,
+  'checkWholeNumber 不传 positive 时 0 仍应合法');
+
+// 边界值
+assert(FV.parseAmount('1000000000', { label: '贷款总金额', required: true, positive: true }).ok === true,
+  '10 亿元应解析合法（是否拦截由页面阈值判断）');
+['0', '4.2', '100'].forEach(function (raw) {
+  assert(FV.parseAmount(raw, { label: '贷款年利率', required: true }).ok === true, `年利率 ${raw} 应合法`);
+});
+assert(FV.parseAmount('-1', { label: '贷款年利率', required: true }).ok === false, '年利率 -1 应非法');
+function checkLoanYears(raw) {
+  return FV.checkWholeNumber(raw, {
+    label: '贷款年限', required: true, positive: true, max: 40,
+    decimalError: '贷款年限需为整数年；不足一年的期限请按贷款合同约定折算或填写最接近的整年。',
+    overMaxError: '贷款年限应在 1–40 年之间；如为特殊贷款期限，请以贷款合同和银行规则为准。'
+  });
+}
+[['1', 1], ['30', 30], ['40', 40]].forEach(function (pair) {
+  const result = checkLoanYears(pair[0]);
+  assert(result.ok === true && result.value === pair[1], `贷款年限 ${pair[0]} 年应合法`);
+});
+assert(checkLoanYears('0').ok === false && /需大于 0/.test(checkLoanYears('0').error || ''), '贷款年限 0 应非法');
+assert(checkLoanYears('30.5').ok === false && /整数年/.test(checkLoanYears('30.5').error || ''), '贷款年限 30.5 应非法');
+assert(checkLoanYears('41').ok === false && /1–40/.test(checkLoanYears('41').error || ''), '贷款年限 41 应非法');
+assert(checkLoanYears('').ok === false && /不能为空/.test(checkLoanYears('').error || ''), '贷款年限为空应阻断');
+
+const loanHtml = fs.readFileSync(path.join(__dirname, '../tools/loan-calculator.html'), 'utf8');
+checkCommonPage('loan-calculator.html', loanHtml);
+assert(loanHtml.includes('FV.checkWholeNumber(inputYears.value'), '贷款年限应使用 FV.checkWholeNumber 校验');
+assert(!/Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputAmount\.value/.test(loanHtml),
+  '贷款金额不应再用 Math.max(0, FT.toNumber(...)) 静默转 0');
+assert(!/Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputRate\.value/.test(loanHtml),
+  '年利率不应再用 Math.max(0, FT.toNumber(...)) 静默转 0');
+assert(!/Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputYears\.value/.test(loanHtml),
+  '贷款年限不应再用 Math.max(0, FT.toNumber(...)) 静默转 0');
+['outEbxMonthly', 'outEbxTotal', 'outEbxInterest', 'outEbjFirst', 'outEbjDecrease',
+  'outEbjTotal', 'outEbjInterest', 'outInterestDiff'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(loanHtml),
+    `贷款计算器 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+assert(loanHtml.includes("outRecommend.textContent = '请修正标红输入'"), '贷款计算器阻断时应更新推荐文案');
+assert(loanHtml.includes('存在输入错误，修正标红字段后将自动恢复测算结果。'), '贷款计算器阻断时应更新 tipNote');
+assert(loanHtml.includes('该上限不是贷款政策上限'), '缺少贷款金额防误输入说明');
+assert(loanHtml.includes('例如 0.042 应填写为 4.2'), '缺少年利率小数形式提示');
+assert(loanHtml.includes('贷款年限需为整数年'), '缺少贷款年限小数提示');
+assert(loanHtml.includes('贷款年限应在 1–40 年之间'), '缺少贷款年限超上限提示');
+assert(loanHtml.includes('amountCheck.value > 1000000000'), '贷款金额阈值应为严格大于 10 亿元');
+assert(loanHtml.includes('rateCheck.value > 100'), '年利率应超过 100 才阻断');
+assert(loanHtml.includes('annualRate / 100 / 12'), '应保留月利率公式');
+assert(loanHtml.includes('years * 12'), '应保留期数公式');
+assert(loanHtml.includes('Math.pow(1 + monthlyRate, periods)'), '应保留等额本息 pow 公式');
+assert(loanHtml.includes('monthlyPrincipal') && loanHtml.includes('ebjDecrease') && loanHtml.includes('ebjInterest'),
+  '应保留等额本金 monthlyPrincipal / ebjDecrease / ebjInterest 公式');
+assert(loanHtml.includes('outInterestDiff') && loanHtml.includes('recommendText'),
+  '应保留利息差额与推荐逻辑');
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -299,5 +365,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
+console.log('loan-calculator 校验、阻断兜底与公式保留检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');

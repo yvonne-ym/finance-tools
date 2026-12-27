@@ -93,6 +93,7 @@
    * @param {Object} [options]
    * @param {string} [options.label]
    * @param {boolean} [options.required=false]
+   * @param {boolean} [options.positive=false] 是否要求大于 0
    * @param {boolean} [options.emptyAsZero=true]
    * @param {number} [options.max] 超过时使用 overMaxError
    * @param {string} [options.decimalError] 小数时的错误文案
@@ -104,6 +105,7 @@
     var base = parseAmount(raw, {
       label: label,
       required: opts.required === true,
+      positive: opts.positive === true,
       emptyAsZero: opts.emptyAsZero !== false
     });
     if (!base.ok) return base;
