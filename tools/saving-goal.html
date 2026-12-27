@@ -63,6 +63,7 @@
   <meta name="keywords" content="储蓄规划,目标储蓄计算器,每月存多少,年金终值,教育金,养老金测算">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -129,7 +130,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="years">计划存多少年</label>
             <div class="input-wrap">
-              <input type="number" id="years" value="10" min="0" max="60" step="1" inputmode="numeric">
+              <input type="number" id="years" value="10" min="1" max="60" step="1" inputmode="numeric">
               <span class="unit">年</span>
             </div>
             <div class="hint">储蓄计划的持续时间</div>
@@ -139,7 +140,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="annualRate">预期年化收益率</label>
             <div class="input-wrap">
-              <input type="number" id="annualRate" value="3" min="0" max="100" step="0.1" inputmode="decimal">
+              <input type="number" id="annualRate" value="3" min="-99.99" max="100" step="any" inputmode="decimal">
               <span class="unit">%</span>
             </div>
             <div class="hint">储蓄/理财的预期年化收益，如 3 表示 3%</div>
@@ -243,6 +244,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -254,6 +256,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputGoal = document.getElementById('goalAmount');   // 目标总金额
@@ -266,18 +269,54 @@ var _hmt = _hmt || [];
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var goal = Math.max(0, FT.toNumber(inputGoal.value, 0));
-      var years = Math.max(0, FT.toNumber(inputYears.value, 0));
-      var annualRate = Math.max(0, FT.toNumber(inputRate.value, 0));
+      // 输入校验：目标金额必填正数；年限 1–60 整数；收益率 -99.99–100
+      var goalCheck = FV.parseAmount(inputGoal.value, {
+        label: '目标总金额',
+        required: true,
+        positive: true
+      });
+      var yearsCheck = FV.checkWholeNumber(inputYears.value, {
+        label: '计划储蓄年限',
+        required: true,
+        positive: true,
+        max: 60,
+        decimalError: '储蓄年限需为整数年；不足一年的计划请按实际月数另行测算。',
+        overMaxError: '储蓄年限应在 1–60 年之间；如为超长期规划，请确认输入是否正确。'
+      });
+      var rateCheck = FV.parseAmount(inputRate.value, {
+        label: '预期年化收益率',
+        required: true,
+        allowNegative: true,
+        min: -99.99,
+        max: 100
+      });
 
-      var periods = Math.round(years * 12);       // 期数（月）
+      FV.setFieldError(inputGoal, goalCheck.ok ? null : goalCheck.error);
+      FV.setFieldError(inputYears, yearsCheck.ok ? null : yearsCheck.error);
+      FV.setFieldError(inputRate, rateCheck.ok ? null : rateCheck.error);
+
+      // 任一输入非法：金额结果统一显示 --，并清除收益率黄色警告
+      if (!goalCheck.ok || !yearsCheck.ok || !rateCheck.ok) {
+        FT.renderNumber(outMonthlySave, null, 'money');
+        FT.renderNumber(outTotalInvest, null, 'money');
+        tipNote.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        FV.setFieldWarning(inputRate, null);
+        return;
+      }
+
+      var goal = goalCheck.value;
+      var years = yearsCheck.value;
+      var annualRate = rateCheck.value;
+
+      FV.setFieldWarning(inputRate, annualRate > 20
+        ? '当前年化收益率高于常见保守假设区间（0–20%）；测算结果仅为理论假设，不代表收益承诺。'
+        : null);
+
+      var periods = years * 12;                   // 期数（月）
       var monthlyRate = annualRate / 100 / 12;    // 月利率
 
-      var monthlySave; // 每月需存入金额
-      if (periods <= 0) {
-        monthlySave = 0; // 年限为 0，无法分摊，显示 0
-      } else if (monthlyRate === 0) {
+      var monthlySave; // 每月需存入金额（保留未四舍五入值用于累计投入）
+      if (monthlyRate === 0) {
         monthlySave = goal / periods; // 收益率为 0：等额分摊
       } else {
         monthlySave = goal * monthlyRate / (Math.pow(1 + monthlyRate, periods) - 1);
@@ -285,15 +324,25 @@ var _hmt = _hmt || [];
 
       var totalInvest = monthlySave * periods; // 累计总投入
 
-      // ---------- 3. 渲染结果 ----------
-      outMonthlySave.textContent = FT.formatMoney(monthlySave);
-      outTotalInvest.textContent = FT.formatMoney(totalInvest);
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (!isFinite(monthlySave) || !isFinite(totalInvest) || !isFinite(goal - totalInvest)) {
+        FT.renderNumber(outMonthlySave, null, 'money');
+        FT.renderNumber(outTotalInvest, null, 'money');
+        tipNote.textContent = '当前输入组合产生的结果超出可展示范围，请调小目标金额、年限或收益率后重试。';
+        return;
+      }
 
-      // ---------- 4. 动态提示：区分「年限为 0」「收益部分」两种场景 ----------
-      if (periods <= 0) {
-        tipNote.textContent = '请填写大于 0 的储蓄年限，以便计算每月需存入金额。';
+      // ---------- 3. 渲染结果 ----------
+      FT.renderNumber(outMonthlySave, monthlySave, 'money');
+      FT.renderNumber(outTotalInvest, totalInvest, 'money');
+
+      // ---------- 4. 动态提示：区分负收益与正常收益 ----------
+      var profit = goal - totalInvest; // 收益部分 = 目标金额 - 累计投入
+      if (annualRate < 0 && profit < 0) {
+        tipNote.textContent = '累计总投入 ' + FT.formatMoney(totalInvest)
+          + ' 元；在当前负收益假设下，投资收益约为 ' + FT.formatMoney(profit)
+          + ' 元，因此需投入的本金高于目标金额。';
       } else {
-        var profit = goal - totalInvest; // 收益部分 = 目标金额 - 累计投入
         tipNote.textContent = '累计总投入 ' + FT.formatMoney(totalInvest)
           + ' 元，其中收益部分约 ' + FT.formatMoney(profit)
           + ' 元（目标金额 − 累计总投入）。';

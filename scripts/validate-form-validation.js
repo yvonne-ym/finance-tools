@@ -1476,6 +1476,145 @@ assert(/FT\.renderNumber\(outProfitRate, null, 'percent'\)/.test(compoundHtml),
   }
 })();
 
+// ---------- 目标储蓄规划器 ----------
+const savingHtml = fs.readFileSync(path.join(__dirname, '../tools/saving-goal.html'), 'utf8');
+checkCommonPage('saving-goal.html', savingHtml);
+assert(savingHtml.includes('FV.setFieldWarning'), '目标储蓄页应调用 FV.setFieldWarning');
+[
+  /FT\.toNumber\(inputGoal\.value/,
+  /FT\.toNumber\(inputYears\.value/,
+  /FT\.toNumber\(inputRate\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/,
+  /Math\.round\(\s*years\s*\*\s*12\s*\)/
+].forEach(function (re) {
+  assert(!re.test(savingHtml), '目标储蓄页仍存在旧静默写法：' + re);
+});
+assert(savingHtml.includes('goal * monthlyRate / (Math.pow(1 + monthlyRate, periods) - 1)')
+  && savingHtml.includes('if (monthlyRate === 0)'), '目标储蓄页应保留逆年金公式与零利率退化分支');
+assert(savingHtml.includes('min: -99.99') && savingHtml.includes('max: 100'),
+  '目标储蓄页收益率应限定在 -99.99 至 100');
+assert(savingHtml.includes('当前年化收益率高于常见保守假设区间（0–20%）；测算结果仅为理论假设，不代表收益承诺。'),
+  '目标储蓄页缺少收益率超 20 黄色提示文案');
+assert(savingHtml.includes('在当前负收益假设下，投资收益约为')
+  && savingHtml.includes('因此需投入的本金高于目标金额。'), '目标储蓄页缺少负收益提示文案');
+assert(savingHtml.includes('当前输入组合产生的结果超出可展示范围，请调小目标金额、年限或收益率后重试。'),
+  '目标储蓄页缺少结果超范围提示文案');
+['outMonthlySave', 'outTotalInvest'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(savingHtml),
+    `目标储蓄页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+
+(function () {
+  const stub = makeTaxPageStub(['goalAmount', 'years', 'annualRate', 'outMonthlySave', 'outTotalInvest', 'tipNote']);
+  const inputGoal = stub.els.goalAmount;
+  const inputYears = stub.els.years;
+  const inputRate = stub.els.annualRate;
+  inputGoal.value = '1000000';
+  inputYears.value = '10';
+  inputRate.value = '3';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/saving-goal.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(savingHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', '目标储蓄页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+    const els = stub.els;
+
+    // 1. 默认 1000000、10 年、3%
+    assert(els.outMonthlySave.textContent === '7156.07', '目标储蓄默认每月需存应为 7156.07');
+    assert(els.outTotalInvest.textContent === '858728.94', '目标储蓄默认累计总投入应为 858728.94');
+    assert(els.tipNote.textContent.indexOf('141,271.06') > -1, '目标储蓄默认收益部分应约为 141,271.06');
+
+    // 2. 1000000、10 年、0%
+    inputRate.value = '0';
+    calculateFn();
+    assert(els.outMonthlySave.textContent === '8333.33', '目标储蓄 0% 每月需存应为 8333.33');
+    assert(els.outTotalInvest.textContent === '1000000.00', '目标储蓄 0% 累计总投入应为 1000000.00');
+
+    // 3. 100000、2 年、-5%
+    inputGoal.value = '100000';
+    inputYears.value = '2';
+    inputRate.value = '-5';
+    calculateFn();
+    assert(els.outMonthlySave.textContent === '4369.79', '目标储蓄 -5% 每月需存应为 4369.79');
+    assert(els.outTotalInvest.textContent === '104875.02', '目标储蓄 -5% 累计总投入应为 104875.02');
+    assert(els.tipNote.textContent.indexOf('-4,875.02') > -1
+      && els.tipNote.textContent.indexOf('负收益') > -1,
+      '目标储蓄负收益场景应提示收益为负、本金高于目标');
+
+    // 4. 目标金额非法
+    inputRate.value = '3';
+    inputYears.value = '10';
+    ['', 'abc', '-1', '0'].forEach(function (raw) {
+      inputGoal.value = raw;
+      calculateFn();
+      assert(els.outMonthlySave.textContent === '--' && els.outTotalInvest.textContent === '--',
+        `目标金额 ${JSON.stringify(raw)} 时金额结果应显示 --`);
+      assert(inputGoal.value === raw, `目标金额 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+
+    // 5. 年限非法与合法边界
+    inputGoal.value = '1000000';
+    ['', '0', '1.5', '61'].forEach(function (raw) {
+      inputYears.value = raw;
+      calculateFn();
+      assert(els.outMonthlySave.textContent === '--' && els.outTotalInvest.textContent === '--',
+        `储蓄年限 ${JSON.stringify(raw)} 时金额结果应显示 --`);
+      assert(inputYears.value === raw, `储蓄年限 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+    ['1', '10', '60'].forEach(function (raw) {
+      inputYears.value = raw;
+      calculateFn();
+      assert(els.outMonthlySave.textContent !== '--' && els.outTotalInvest.textContent !== '--',
+        `储蓄年限 ${raw} 应合法`);
+    });
+
+    // 6. 收益率非法与合法边界
+    inputYears.value = '10';
+    ['', 'abc', '-100', '101'].forEach(function (raw) {
+      inputRate.value = raw;
+      calculateFn();
+      assert(els.outMonthlySave.textContent === '--' && els.outTotalInvest.textContent === '--',
+        `预期年化收益率 ${JSON.stringify(raw)} 时金额结果应显示 --`);
+      assert(inputRate.value === raw, `预期年化收益率 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+    inputYears.value = '1';
+    ['-5', '0', '100'].forEach(function (raw) {
+      inputRate.value = raw;
+      calculateFn();
+      assert(els.outMonthlySave.textContent !== '--' && els.outTotalInvest.textContent !== '--',
+        `预期年化收益率 ${raw} 应合法`);
+    });
+
+    // 7. 收益率 21%：黄色警告但不阻断；恢复或阻断后清除
+    inputYears.value = '10';
+    inputRate.value = '21';
+    calculateFn();
+    assert(els.outMonthlySave.textContent !== '--' && els.outTotalInvest.textContent !== '--',
+      '收益率 21% 不应阻断计算');
+    const warnNode = stub.documentStub.getElementById('annualRate-warning');
+    assert(warnNode && warnNode.hidden === false
+      && warnNode.textContent.indexOf('当前年化收益率高于常见保守假设区间（0–20%）') > -1,
+      '收益率 21% 应出现黄色警告节点');
+    inputRate.value = '6';
+    calculateFn();
+    assert(!warnNode || warnNode.hidden === true, '收益率恢复 6% 后应清除黄色警告');
+    inputRate.value = '21';
+    calculateFn();
+    inputGoal.value = '';
+    calculateFn();
+    assert(!warnNode || warnNode.hidden === true, '输入阻断后应清除收益率黄色警告');
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -1499,6 +1638,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
