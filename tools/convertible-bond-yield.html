@@ -63,6 +63,7 @@
   <meta name="keywords" content="可转债,到期收益率,YTM,到期赎回价,票面利率,保本收益,可转债计算器">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -328,6 +329,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -340,6 +342,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     var FACE_VALUE = 100; // 可转债面值：100 元/张
 
@@ -366,10 +369,53 @@ var _hmt = _hmt || [];
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var bondPrice = Math.max(0, FT.toNumber(inputBondPrice.value, 0));
-      var remainYears = Math.max(0, FT.toNumber(inputRemainYears.value, 0));
-      var redeemPrice = Math.max(0, FT.toNumber(inputRedeemPrice.value, 0));
+      // 输入校验：当前价格/剩余年限/赎回价必填正数；各年票面利率可选、0–20
+      var bondCheck = FV.parseAmount(inputBondPrice.value, {
+        label: '可转债当前价格',
+        required: true,
+        positive: true
+      });
+      var yearsCheck = FV.parseAmount(inputRemainYears.value, {
+        label: '剩余年限',
+        required: true,
+        positive: true,
+        max: 6
+      });
+      var redeemCheck = FV.parseAmount(inputRedeemPrice.value, {
+        label: '到期赎回价',
+        required: true,
+        positive: true
+      });
+      var rateChecks = rateInputs.map(function (el, index) {
+        return FV.parseAmount(el.value, {
+          label: '第 ' + (index + 1) + ' 年票面利率',
+          required: false,
+          min: 0,
+          max: 20
+        });
+      });
+
+      FV.setFieldError(inputBondPrice, bondCheck.ok ? null : bondCheck.error);
+      FV.setFieldError(inputRemainYears, yearsCheck.ok ? null : yearsCheck.error);
+      FV.setFieldError(inputRedeemPrice, redeemCheck.ok ? null : redeemCheck.error);
+      rateChecks.forEach(function (check, index) {
+        FV.setFieldError(rateInputs[index], check.ok ? null : check.error);
+      });
+
+      var allRatesOk = rateChecks.every(function (check) { return check.ok; });
+      if (!bondCheck.ok || !yearsCheck.ok || !redeemCheck.ok || !allRatesOk) {
+        FT.renderNumber(outTotalInterest, null, 'money');
+        FT.renderNumber(outTotalAmount, null, 'money');
+        FT.renderNumber(outYtm, null, 'percent');
+        tableBody.innerHTML = '<tr><td colspan="4">请先修正标红输入项。</td></tr>';
+        tipNote.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        return;
+      }
+
+      var bondPrice = bondCheck.value;
+      var remainYears = yearsCheck.value;
+      var redeemPrice = redeemCheck.value;
+      var rates = rateChecks.map(function (check) { return check.value; });
 
       // 逐年累计票面利息：remain 为剩余时长，每年最多计 1 年
       var remain = remainYears;
@@ -377,7 +423,7 @@ var _hmt = _hmt || [];
       var rows = [];         // 明细数据
 
       for (var i = 0; i < rateInputs.length && remain > 0; i++) {
-        var rate = Math.max(0, FT.toNumber(rateInputs[i].value, 0)); // 该年票面利率(%)
+        var rate = rates[i];                                         // 该年票面利率(%)
         var span = Math.min(1, remain);                              // 该年计息时长（≤1 年）
         var interest = FACE_VALUE * (rate / 100) * span;             // 当年利息
         totalInterest += interest;
@@ -387,10 +433,17 @@ var _hmt = _hmt || [];
 
       var totalAmount = redeemPrice + totalInterest; // 到期本息合计
 
-      // 到期年化收益率：现价或年限为 0 时无法计算，用 null 表示（显示 "--"）
-      var ytm = null;
-      if (bondPrice > 0 && remainYears > 0 && totalAmount > 0) {
-        ytm = (Math.pow(totalAmount / bondPrice, 1 / remainYears) - 1) * 100;
+      // 到期年化收益率
+      var ytm = (Math.pow(totalAmount / bondPrice, 1 / remainYears) - 1) * 100;
+
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (!isFinite(totalInterest) || !isFinite(totalAmount) || !isFinite(ytm)) {
+        FT.renderNumber(outTotalInterest, null, 'money');
+        FT.renderNumber(outTotalAmount, null, 'money');
+        FT.renderNumber(outYtm, null, 'percent');
+        tableBody.innerHTML = '<tr><td colspan="4">当前输入组合产生的结果超出可展示范围，请调小数值后重试。</td></tr>';
+        tipNote.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        return;
       }
 
       // ---------- 3. 渲染结果（负值自动标红）----------
@@ -400,32 +453,24 @@ var _hmt = _hmt || [];
 
       // ---------- 4. 渲染各年度利息明细 ----------
       var html = '';
-      if (rows.length === 0) {
-        html = '<tr><td colspan="4">请填写大于 0 的剩余年限</td></tr>';
-      } else {
-        rows.forEach(function (r) {
-          html += '<tr>'
-            + '<td>第 ' + r.year + ' 年</td>'
-            + '<td>' + FT.formatPercent(r.rate) + '%</td>'
-            + '<td>' + r.span.toFixed(2) + '</td>'
-            + '<td>' + FT.formatMoney(r.interest) + '</td>'
-            + '</tr>';
-        });
-        html += '<tr><td><strong>合计</strong></td><td>—</td><td>—</td><td><strong>'
-          + FT.formatMoney(totalInterest) + '</strong></td></tr>';
-      }
+      rows.forEach(function (r) {
+        html += '<tr>'
+          + '<td>第 ' + r.year + ' 年</td>'
+          + '<td>' + FT.formatPercent(r.rate) + '%</td>'
+          + '<td>' + r.span.toFixed(2) + '</td>'
+          + '<td>' + FT.formatMoney(r.interest) + '</td>'
+          + '</tr>';
+      });
+      html += '<tr><td><strong>合计</strong></td><td>—</td><td>—</td><td><strong>'
+        + FT.formatMoney(totalInterest) + '</strong></td></tr>';
       tableBody.innerHTML = html;
 
       // ---------- 5. 动态提示 ----------
-      if (bondPrice <= 0 || remainYears <= 0) {
-        tipNote.textContent = '请填写大于 0 的可转债当前价格与剩余年限，以便计算到期年化收益率。';
-      } else {
-        var gain = totalAmount - bondPrice; // 持有到期毛收益
-        tipNote.textContent = '按当前价格持有到期，本息合计 ' + FT.formatMoney(totalAmount)
-          + ' 元，较买入价 ' + FT.formatMoney(bondPrice) + ' 元'
-          + (gain >= 0 ? ' 多收 ' : ' 少收 ') + FT.formatMoney(Math.abs(gain))
-          + ' 元，对应年化 ' + FT.formatPercent(ytm) + '%（税前，未考虑利息税与违约风险）。';
-      }
+      var gain = totalAmount - bondPrice; // 持有到期毛收益
+      tipNote.textContent = '按当前价格持有到期，本息合计 ' + FT.formatMoney(totalAmount)
+        + ' 元，较买入价 ' + FT.formatMoney(bondPrice) + ' 元'
+        + (gain >= 0 ? ' 多收 ' : ' 少收 ') + FT.formatMoney(Math.abs(gain))
+        + ' 元，对应年化 ' + FT.formatPercent(ytm) + '%（税前，未考虑利息税与违约风险）。';
     }
 
     // ---------- 6. 绑定实时计算：输入即算，无需点按钮 ----------

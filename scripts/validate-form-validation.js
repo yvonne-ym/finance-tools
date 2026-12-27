@@ -3039,6 +3039,162 @@ assert(cbValueHtml.includes('当前输入组合产生的结果超出可展示范
   }
 })();
 
+// ---------- 可转债到期保本收益计算器 ----------
+const cbYieldHtml = fs.readFileSync(path.join(__dirname, '../tools/convertible-bond-yield.html'), 'utf8');
+checkCommonPage('convertible-bond-yield.html', cbYieldHtml);
+[
+  /FT\.toNumber\(inputBondPrice\.value/,
+  /FT\.toNumber\(inputRemainYears\.value/,
+  /FT\.toNumber\(inputRedeemPrice\.value/,
+  /FT\.toNumber\(rateInputs\[i\]\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/
+].forEach(function (re) {
+  assert(!re.test(cbYieldHtml), '可转债到期收益页仍存在旧静默写法：' + re);
+});
+assert(cbYieldHtml.includes('Math.min(1, remain)')
+  && cbYieldHtml.includes('FACE_VALUE * (rate / 100) * span')
+  && cbYieldHtml.includes('Math.pow(totalAmount / bondPrice, 1 / remainYears)'),
+  '可转债到期收益页应保留计息时长、当年利息与年化收益率公式');
+assert(/FT\.renderNumber\(outYtm, null, 'percent'\)/.test(cbYieldHtml),
+  '可转债到期收益页阻断时 outYtm 应 renderNumber(null, percent)');
+['outTotalInterest', 'outTotalAmount'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(cbYieldHtml),
+    `可转债到期收益页阻断时 ${id} 应 renderNumber(null, money)`);
+});
+assert(cbYieldHtml.includes('当前输入组合产生的结果超出可展示范围，请调小数值后重试。'),
+  '可转债到期收益页缺少结果超范围提示文案');
+
+(function () {
+  const ids = ['bondPrice', 'remainYears', 'redeemPrice'];
+  for (let i = 1; i <= 6; i++) ids.push('rate' + i);
+  ids.push('outTotalInterest', 'outTotalAmount', 'outYtm', 'interestTableBody', 'tipNote');
+  const stub = makeTaxPageStub(ids);
+  const els = stub.els;
+  els.bondPrice.value = '105';
+  els.remainYears.value = '3';
+  els.redeemPrice.value = '110';
+  els.rate1.value = '0.2';
+  els.rate2.value = '0.4';
+  els.rate3.value = '0.8';
+  els.rate4.value = '1.5';
+  els.rate5.value = '2.0';
+  els.rate6.value = '2.5';
+  const rateInputs = [];
+  for (let i = 1; i <= 6; i++) rateInputs.push(els['rate' + i]);
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/convertible-bond-yield.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(cbYieldHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', '可转债到期收益页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+
+    const reset = function () {
+      els.bondPrice.value = '105';
+      els.remainYears.value = '3';
+      els.redeemPrice.value = '110';
+      els.rate1.value = '0.2';
+      els.rate2.value = '0.4';
+      els.rate3.value = '0.8';
+      els.rate4.value = '1.5';
+      els.rate5.value = '2.0';
+      els.rate6.value = '2.5';
+    };
+    const rowCount = function () { return ((els.interestTableBody.innerHTML || '').match(/<tr>/g) || []).length; };
+    const yearRowCount = function () { return ((els.interestTableBody.innerHTML || '').match(/<td>第 \d+ 年<\/td>/g) || []).length; };
+
+    // 1. 默认场景
+    assert(els.outTotalInterest.textContent === '1.40', '可转债到期默认总利息应为 1.40');
+    assert(els.outTotalAmount.textContent === '111.40', '可转债到期默认本息合计应为 111.40');
+    assert(els.outYtm.textContent === '1.99', '可转债到期默认年化收益率应为 1.99');
+    assert(yearRowCount() === 3 && rowCount() === 4, '可转债到期默认明细应为 3 个年度行 + 1 个合计行');
+
+    // 2. 剩余 3.5 年
+    reset();
+    els.remainYears.value = '3.5';
+    els.rate4.value = '1.5';
+    calculateFn();
+    const halfTable = els.interestTableBody.innerHTML || '';
+    assert(halfTable.indexOf('<td>0.50</td>') > -1 && halfTable.indexOf('0.75') > -1,
+      '剩余 3.5 年时第 4 年应计息 0.50 年、利息 0.75');
+    assert(els.outTotalInterest.textContent === '2.15', '剩余 3.5 年时总利息应为 2.15');
+    assert(els.outTotalAmount.textContent === '112.15', '剩余 3.5 年时本息合计应为 112.15');
+    assert(els.outYtm.textContent === '1.90', '剩余 3.5 年时年化收益率应为 1.90');
+    assert(yearRowCount() === 4 && rowCount() === 5, '剩余 3.5 年时明细应为 4 个年度行 + 1 个合计行');
+
+    // 3. 负收益
+    reset();
+    els.bondPrice.value = '120';
+    els.redeemPrice.value = '108';
+    els.rate1.value = '0';
+    els.rate2.value = '0';
+    els.rate3.value = '0';
+    calculateFn();
+    assert(els.outTotalInterest.textContent === '0.00', '负收益场景总利息应为 0.00');
+    assert(els.outTotalAmount.textContent === '108.00', '负收益场景本息合计应为 108.00');
+    assert(els.outYtm.textContent === '-3.45', '负收益场景年化收益率应为 -3.45（保留负号，不显示 --）');
+
+    // 4. 非法与合法边界
+    ['', 'abc', '-1', '0'].forEach(function (raw) {
+      reset();
+      els.bondPrice.value = raw;
+      calculateFn();
+      assert(els.outTotalInterest.textContent === '--' && els.outTotalAmount.textContent === '--'
+        && els.outYtm.textContent === '--', `当前价格 ${JSON.stringify(raw)} 时三个结果应显示 --`);
+      assert((els.interestTableBody.innerHTML || '').indexOf('请先修正标红输入项。') > -1,
+        `当前价格 ${JSON.stringify(raw)} 时明细表应显示修正提示`);
+      assert(els.bondPrice.value === raw, `当前价格 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+    });
+    ['', 'abc', '-1', '0'].forEach(function (raw) {
+      reset();
+      els.redeemPrice.value = raw;
+      calculateFn();
+      assert(els.outYtm.textContent === '--', `到期赎回价 ${JSON.stringify(raw)} 时应阻断`);
+      assert(els.redeemPrice.value === raw, `到期赎回价 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+    });
+    ['', 'abc', '-1', '0', '6.1', '7'].forEach(function (raw) {
+      reset();
+      els.remainYears.value = raw;
+      calculateFn();
+      assert(els.outYtm.textContent === '--' && els.outTotalInterest.textContent === '--',
+        `剩余年限 ${JSON.stringify(raw)} 时结果应显示 --`);
+      assert(els.remainYears.value === raw, `剩余年限 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+    });
+    ['3.5', '6'].forEach(function (raw) {
+      reset();
+      els.remainYears.value = raw;
+      calculateFn();
+      assert(els.outYtm.textContent !== '--', `剩余年限 ${raw} 应合法`);
+    });
+    ['abc', '-1', '20.1'].forEach(function (raw) {
+      reset();
+      els.rate5.value = raw;
+      calculateFn();
+      assert(els.outTotalInterest.textContent === '--' && els.outYtm.textContent === '--',
+        `第 5 年票面利率 ${JSON.stringify(raw)} 时（即使未使用）也应阻断`);
+      assert(els.rate5.value === raw, `第 5 年票面利率 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+      const rateErr = stub.documentStub.getElementById('rate5-error');
+      assert(rateErr && rateErr.textContent.length > 0,
+        `第 5 年票面利率 ${JSON.stringify(raw)} 时应显示字段错误`);
+    });
+    [['0'], ['20'], ['']].forEach(function (pair) {
+      const raw = pair[0];
+      reset();
+      els.rate5.value = raw;
+      calculateFn();
+      assert(els.outYtm.textContent !== '--', `第 5 年票面利率 ${JSON.stringify(raw)} 应合法`);
+      if (raw === '') assert(els.rate5.value === '', '票面利率留空时输入框应保持空字符串');
+    });
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -3062,6 +3218,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money / equity-dilution-calculator / convertible-bond-value 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money / equity-dilution-calculator / convertible-bond-value / convertible-bond-yield 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
