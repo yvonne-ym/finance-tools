@@ -63,6 +63,7 @@
   <meta name="keywords" content="投资回收期,静态回收期,回本周期,累计净现金流,项目测算,投资决策">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -127,7 +128,7 @@ var _hmt = _hmt || [];
         </div>
 
         <!-- 第 1~10 年净现金流：未填写按 0 计算 -->
-        <h2 class="panel-title" style="margin-top:24px;">各年净现金流（未填写按 0 计算）</h2>
+        <h2 class="panel-title" style="margin-top:24px;">各年净现金流（留空按 0，负数表示追加投入或净流出）</h2>
         <div class="form-grid">
           <div class="form-item">
             <label for="cf1">第 1 年</label>
@@ -330,6 +331,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -342,6 +344,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputInvest = document.getElementById('invest'); // 初始投资金额
@@ -359,21 +362,48 @@ var _hmt = _hmt || [];
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/非数字按 0 处理，不报错
-      var invest = Math.max(0, FT.toNumber(inputInvest.value, 0));
-
-      // 读取各年净现金流：留空 → 0；允许负数（表示当年净流出）
-      var cashflows = cfInputs.map(function (el) {
-        return FT.toNumber(el.value, 0);
+      // 输入校验：初始投资必填正数；各年净现金流可选、允许负数
+      var investCheck = FV.parseAmount(inputInvest.value, {
+        label: '初始投资金额',
+        required: true,
+        positive: true
       });
+      var cfChecks = cfInputs.map(function (el, index) {
+        return FV.parseAmount(el.value, {
+          label: '第 ' + (index + 1) + ' 年净现金流',
+          required: false,
+          allowNegative: true
+        });
+      });
+
+      FV.setFieldError(inputInvest, investCheck.ok ? null : investCheck.error);
+      cfChecks.forEach(function (check, index) {
+        FV.setFieldError(cfInputs[index], check.ok ? null : check.error);
+      });
+
+      var allCashflowsOk = cfChecks.every(function (check) { return check.ok; });
+      if (!investCheck.ok || !allCashflowsOk) {
+        FT.renderNumber(outPayback, null, 'money');
+        FT.renderNumber(outFinalCumulative, null, 'money');
+        tableBody.innerHTML = '<tr><td colspan="3">请先修正标红输入项。</td></tr>';
+        tipNote.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        return;
+      }
+
+      var invest = investCheck.value;
+
+      // 读取各年净现金流：留空 → 0；负数保留为净流出
+      var cashflows = cfChecks.map(function (check) { return check.value; });
 
       // 逐年累计：cumulative[0] 为第 0 期（-初始投资）
       var cumulative = [-invest];
       var payback = null; // 静态投资回收期（年），10 年内未回本则为 null
+      var nonFinite = !isFinite(invest);
 
       for (var n = 1; n <= cashflows.length; n++) {
         var prev = cumulative[n - 1];             // 上年累计净现金流
         var current = prev + cashflows[n - 1];    // 当年累计净现金流
+        if (!isFinite(current)) nonFinite = true;
         cumulative.push(current);
 
         // 首次由负转正：回收期 = 为负的最后年份数 + 上年缺口 ÷ 当年现金流
@@ -384,6 +414,15 @@ var _hmt = _hmt || [];
       }
 
       var finalCumulative = cumulative[cumulative.length - 1]; // 期末累计净现金流
+
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (nonFinite || !isFinite(finalCumulative) || (payback !== null && !isFinite(payback))) {
+        FT.renderNumber(outPayback, null, 'money');
+        FT.renderNumber(outFinalCumulative, null, 'money');
+        tableBody.innerHTML = '<tr><td colspan="3">当前输入组合产生的结果超出可展示范围，请调小数值后重试。</td></tr>';
+        tipNote.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        return;
+      }
 
       // ---------- 3. 渲染结果（回收期 2 位小数，期末累计为负自动标红）----------
       FT.renderNumber(outPayback, payback, 'money');
@@ -408,10 +447,8 @@ var _hmt = _hmt || [];
       tableBody.innerHTML = html;
 
       // ---------- 5. 动态提示 ----------
-      if (invest <= 0) {
-        tipNote.textContent = '请输入大于 0 的初始投资金额。';
-      } else if (payback === null) {
-        tipNote.textContent = '在已填写的 10 年内累计净现金流未转正，即无法在测算期内收回投资，请检查现金流安排。';
+      if (payback === null) {
+        tipNote.textContent = '累计净现金流在当前 10 年测算期内未转正，即无法在测算期内收回投资，请检查现金流安排。';
       } else {
         tipNote.textContent = '预计第 ' + FT.formatMoney(payback)
           + ' 年收回全部投资，期末累计净现金流 ' + FT.formatMoney(finalCumulative)

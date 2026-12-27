@@ -2455,6 +2455,152 @@ assert(/FT\.renderNumber\(outPayback, null, 'money'\)/.test(irrHtml),
   }
 })();
 
+// ---------- 静态投资回收期测算器 ----------
+const paybackHtml = fs.readFileSync(path.join(__dirname, '../tools/payback-period-calculator.html'), 'utf8');
+checkCommonPage('payback-period-calculator.html', paybackHtml);
+[
+  /FT\.toNumber\(inputInvest\.value/,
+  /FT\.toNumber\(el\.value, 0\)/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/
+].forEach(function (re) {
+  assert(!re.test(paybackHtml), '回收期页仍存在旧静默写法：' + re);
+});
+assert(paybackHtml.includes('var cumulative = [-invest]')
+  && paybackHtml.includes('prev < 0 && current >= 0')
+  && paybackHtml.includes('Math.abs(prev) / cf'), '回收期页应保留累计、首次转正判断与回收期公式');
+['outPayback', 'outFinalCumulative'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(paybackHtml),
+    `回收期页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+
+(function () {
+  const ids = ['invest'];
+  for (let i = 1; i <= 10; i++) ids.push('cf' + i);
+  ids.push('outPayback', 'outFinalCumulative', 'cashflowTableBody', 'tipNote');
+  const stub = makeTaxPageStub(ids);
+  const inputInvest = stub.els.invest;
+  const cfInputs = [];
+  for (let i = 1; i <= 10; i++) cfInputs.push(stub.els['cf' + i]);
+  inputInvest.value = '100000';
+  cfInputs[0].value = '30000';
+  cfInputs[1].value = '30000';
+  cfInputs[2].value = '25000';
+  cfInputs[3].value = '25000';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/payback-period-calculator.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(paybackHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', '回收期页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+    const els = stub.els;
+    const resetCfs = function () {
+      cfInputs.forEach(function (el) { el.value = ''; });
+    };
+
+    // 1. 默认场景
+    assert(els.outPayback.textContent === '3.60', '回收期默认场景回收期应为 3.60');
+    assert(els.outFinalCumulative.textContent === '10000.00', '回收期默认场景期末累计净现金流应为 10000.00');
+    const defaultTable = els.cashflowTableBody.innerHTML || '';
+    const defaultText = defaultTable.replace(/,/g, '');
+    assert((defaultTable.match(/<tr>/g) || []).length === 11, '回收期默认明细表应包含第 0 年与第 1–10 年共 11 行');
+    assert(defaultText.indexOf('第 0 年（初始投入）') > -1, '回收期默认明细表应包含第 0 年');
+    assert(defaultText.indexOf('第 3 年') > -1 && defaultText.indexOf('-15000.00') > -1,
+      '回收期默认第 3 年累计应为 -15000.00');
+    assert(defaultText.indexOf('第 4 年') > -1 && defaultText.indexOf('10000.00') > -1,
+      '回收期默认第 4 年累计应为 10000.00');
+
+    // 2. 累计恰好为 0 算回本
+    inputInvest.value = '100000';
+    resetCfs();
+    cfInputs[0].value = '50000';
+    cfInputs[1].value = '50000';
+    calculateFn();
+    assert(els.outPayback.textContent === '2.00', '累计恰好为 0 时回收期应为 2.00');
+    assert(els.outFinalCumulative.textContent === '0.00', '累计恰好为 0 时期末累计应为 0.00');
+
+    // 3. 负现金流与回本后波动
+    inputInvest.value = '100';
+    resetCfs();
+    cfInputs[0].value = '150';
+    cfInputs[1].value = '-200';
+    cfInputs[2].value = '200';
+    calculateFn();
+    assert(els.outPayback.textContent === '0.67', '首次回本仍应为第 1 年，回收期 0.67');
+    assert(els.outFinalCumulative.textContent === '50.00', '负现金流波动后期末累计应为 50.00');
+    const negText = (els.cashflowTableBody.innerHTML || '').replace(/,/g, '');
+    assert(negText.indexOf('is-negative') > -1 && negText.indexOf('-200.00') > -1
+      && negText.indexOf('-150.00') > -1, '负当年现金流与负累计应显示负数样式');
+
+    // 4. 10 年内未回本
+    inputInvest.value = '100000';
+    resetCfs();
+    for (let i = 0; i < 9; i++) cfInputs[i].value = '10000';
+    calculateFn();
+    assert(els.outPayback.textContent === '--', '10 年内未回本时回收期应显示 --');
+    assert(els.outFinalCumulative.textContent === '-10000.00', '10 年内未回本时期末累计应为 -10000.00');
+    assert(((els.cashflowTableBody.innerHTML || '').match(/<tr>/g) || []).length === 11,
+      '10 年内未回本时明细表仍应包含 11 行');
+    assert(els.tipNote.textContent.indexOf('10 年测算期内未转正') > -1,
+      '10 年内未回本时 tipNote 应包含“10 年测算期内未转正”');
+    ['invest', 'cf1', 'cf10'].forEach(function (id) {
+      const errNode = stub.documentStub.getElementById(id + '-error');
+      assert(!errNode || errNode.textContent === '', `10 年内未回本时 ${id} 不应显示字段错误`);
+    });
+
+    // 5. 非法与合法输入
+    const baseline = function () {
+      inputInvest.value = '100000';
+      resetCfs();
+      cfInputs[0].value = '30000';
+      cfInputs[1].value = '30000';
+      cfInputs[2].value = '25000';
+      cfInputs[3].value = '25000';
+    };
+    ['', 'abc', '-1', '0'].forEach(function (raw) {
+      baseline();
+      inputInvest.value = raw;
+      calculateFn();
+      assert(els.outPayback.textContent === '--' && els.outFinalCumulative.textContent === '--',
+        `初始投资 ${JSON.stringify(raw)} 时两个结果应显示 --`);
+      assert((els.cashflowTableBody.innerHTML || '').indexOf('请先修正标红输入项。') > -1,
+        `初始投资 ${JSON.stringify(raw)} 时明细表应显示修正提示`);
+      assert(els.tipNote.textContent === '请先修正标红输入项，修正后将自动恢复测算。',
+        `初始投资 ${JSON.stringify(raw)} 时应显示阻断提示`);
+      assert(inputInvest.value === raw, `初始投资 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+
+    baseline();
+    cfInputs[3].value = 'abc';
+    calculateFn();
+    assert(els.outPayback.textContent === '--' && els.outFinalCumulative.textContent === '--',
+      '年度现金流为 abc 时应阻断并显示 --');
+    const cf4Error = stub.documentStub.getElementById('cf4-error');
+    assert(cf4Error && cf4Error.textContent.indexOf('第 4 年净现金流') > -1,
+      '第 4 年现金流为 abc 时应在该年字段显示错误');
+    assert(cfInputs[3].value === 'abc', '第 4 年现金流为 abc 时输入框原值不应被改写');
+
+    inputInvest.value = '100';
+    resetCfs();
+    cfInputs[0].value = '150';
+    cfInputs[1].value = '-200';
+    cfInputs[2].value = '0';
+    calculateFn();
+    assert(els.outPayback.textContent !== '--'
+      && (els.cashflowTableBody.innerHTML || '').indexOf('请先修正标红输入项。') === -1,
+      '现金流留空、0 与负数应合法');
+    assert(cfInputs[3].value === '', '现金流留空时输入框应保持空字符串');
+    assert(cfInputs[1].value === '-200', '负现金流输入框原值不应被改写');
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -2478,6 +2624,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
