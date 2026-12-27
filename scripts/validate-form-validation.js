@@ -1615,6 +1615,139 @@ assert(savingHtml.includes('当前输入组合产生的结果超出可展示范�
   }
 })();
 
+// ---------- 一次性理财到期收益计算器 ----------
+const oneTimeHtml = fs.readFileSync(path.join(__dirname, '../tools/one-time-finance.html'), 'utf8');
+checkCommonPage('one-time-finance.html', oneTimeHtml);
+assert(oneTimeHtml.includes('FV.setFieldWarning'), '一次性理财页应调用 FV.setFieldWarning');
+[
+  /FT\.toNumber\(inputPrincipal\.value/,
+  /FT\.toNumber\(inputRate\.value/,
+  /FT\.toNumber\(inputDays\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/
+].forEach(function (re) {
+  assert(!re.test(oneTimeHtml), '一次性理财页仍存在旧静默写法：' + re);
+});
+assert(oneTimeHtml.includes('principal * (1 + rate * days / 365)') && oneTimeHtml.includes('var profit = total - principal;'),
+  '一次性理财页应保留 365 天单利公式');
+assert(oneTimeHtml.includes('min: -99.99') && oneTimeHtml.includes('max: 100'),
+  '一次性理财页收益率应限定在 -99.99 至 100');
+assert(oneTimeHtml.includes('当前年化收益率高于常见稳健收益假设区间（0–20%）；测算结果仅为理论值，不代表收益承诺。'),
+  '一次性理财页缺少收益率超 20 黄色提示文案');
+['outTotal', 'outProfit'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(oneTimeHtml),
+    `一次性理财页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+
+(function () {
+  const stub = makeTaxPageStub(['principal', 'annualRate', 'days', 'outTotal', 'outProfit', 'calcWarn']);
+  const inputPrincipal = stub.els.principal;
+  const inputRate = stub.els.annualRate;
+  const inputDays = stub.els.days;
+  inputPrincipal.value = '100000';
+  inputRate.value = '3.5';
+  inputDays.value = '180';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/one-time-finance.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(oneTimeHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', '一次性理财页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+    const els = stub.els;
+
+    // 1. 默认 100000、3.5%、180 天
+    assert(els.outTotal.textContent === '101726.03', '一次性理财默认本息总额应为 101726.03');
+    assert(els.outProfit.textContent === '1726.03', '一次性理财默认总收益应为 1726.03');
+
+    // 2. 0%
+    inputRate.value = '0';
+    calculateFn();
+    assert(els.outTotal.textContent === '100000.00' && els.outProfit.textContent === '0.00',
+      '一次性理财 0% 本息总额应为 100000.00、总收益 0.00');
+
+    // 3. -3.5%
+    inputRate.value = '-3.5';
+    calculateFn();
+    assert(els.outTotal.textContent === '98273.97' && els.outProfit.textContent === '-1726.03',
+      '一次性理财 -3.5% 本息总额应为 98273.97、总收益 -1726.03');
+
+    // 4. 365 天
+    inputRate.value = '3.5';
+    inputDays.value = '365';
+    calculateFn();
+    assert(els.outTotal.textContent === '103500.00' && els.outProfit.textContent === '3500.00',
+      '一次性理财 365 天本息总额应为 103500.00、总收益 3500.00');
+
+    // 5. 本金非法
+    inputDays.value = '180';
+    ['', 'abc', '-1', '0'].forEach(function (raw) {
+      inputPrincipal.value = raw;
+      calculateFn();
+      assert(els.outTotal.textContent === '--' && els.outProfit.textContent === '--',
+        `本金 ${JSON.stringify(raw)} 时两个金额结果应显示 --`);
+      assert(inputPrincipal.value === raw, `本金 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+
+    // 6. 收益率非法与合法边界
+    inputPrincipal.value = '100000';
+    ['', 'abc', '-100', '101'].forEach(function (raw) {
+      inputRate.value = raw;
+      calculateFn();
+      assert(els.outTotal.textContent === '--' && els.outProfit.textContent === '--',
+        `年化收益率 ${JSON.stringify(raw)} 时两个金额结果应显示 --`);
+      assert(inputRate.value === raw, `年化收益率 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+    ['-3.5', '0', '3.5', '100'].forEach(function (raw) {
+      inputRate.value = raw;
+      calculateFn();
+      assert(els.outTotal.textContent !== '--' && els.outProfit.textContent !== '--',
+        `年化收益率 ${raw} 应合法`);
+    });
+
+    // 7. 天数非法与合法边界
+    inputRate.value = '3.5';
+    ['', 'abc', '-1', '0', '10.5'].forEach(function (raw) {
+      inputDays.value = raw;
+      calculateFn();
+      assert(els.outTotal.textContent === '--' && els.outProfit.textContent === '--',
+        `持有天数 ${JSON.stringify(raw)} 时两个金额结果应显示 --`);
+      assert(inputDays.value === raw, `持有天数 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+    ['1', '180', '365'].forEach(function (raw) {
+      inputDays.value = raw;
+      calculateFn();
+      assert(els.outTotal.textContent !== '--' && els.outProfit.textContent !== '--',
+        `持有天数 ${raw} 应合法`);
+    });
+
+    // 8. 收益率 21%：黄色警告但不阻断；恢复或阻断后清除
+    inputDays.value = '180';
+    inputRate.value = '21';
+    calculateFn();
+    assert(els.outTotal.textContent !== '--' && els.outProfit.textContent !== '--',
+      '收益率 21% 不应阻断计算');
+    const warnNode = stub.documentStub.getElementById('annualRate-warning');
+    assert(warnNode && warnNode.hidden === false
+      && warnNode.textContent.indexOf('当前年化收益率高于常见稳健收益假设区间（0–20%）') > -1,
+      '收益率 21% 应出现黄色警告节点');
+    inputRate.value = '3.5';
+    calculateFn();
+    assert(!warnNode || warnNode.hidden === true, '收益率恢复合法区间后应清除黄色警告');
+    inputRate.value = '21';
+    calculateFn();
+    inputPrincipal.value = '';
+    calculateFn();
+    assert(!warnNode || warnNode.hidden === true, '其他字段阻断后应清除收益率黄色警告');
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -1638,6 +1771,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
