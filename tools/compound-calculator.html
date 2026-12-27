@@ -63,6 +63,7 @@
   <meta name="keywords" content="复利计算器,定投计算器,基金定投,年化收益率,期末总资产">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -129,7 +130,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="annualRate">年化收益率</label>
             <div class="input-wrap">
-              <input type="number" id="annualRate" value="6" min="0" max="100" step="0.1" inputmode="decimal">
+              <input type="number" id="annualRate" value="6" min="-99.99" max="100" step="any" inputmode="decimal">
               <span class="unit">%</span>
             </div>
             <div class="hint">预期年化收益率，如 6 表示 6%</div>
@@ -139,7 +140,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="years">投资年限</label>
             <div class="input-wrap">
-              <input type="number" id="years" value="20" min="0" max="100" step="1" inputmode="numeric">
+              <input type="number" id="years" value="20" min="1" max="60" step="1" inputmode="numeric">
               <span class="unit">年</span>
             </div>
             <div class="hint">定投持续的年数</div>
@@ -177,6 +178,7 @@ var _hmt = _hmt || [];
         <div class="note">
           收益占比 = 总收益 ÷ 总投入金额 × 100%（即总收益率）。结果为按固定收益率折算的理论值，未考虑手续费、税费与收益波动。
         </div>
+        <div class="note" id="calcWarn" hidden></div>
       </section>
 
     <!-- ========== 广告位（预留，空内容不占空间） ========== -->
@@ -251,6 +253,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -262,6 +265,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputMonthly = document.getElementById('monthlyAmount'); // 每月投入金额
@@ -272,15 +276,57 @@ var _hmt = _hmt || [];
     var outProfit = document.getElementById('outProfit');           // 总收益
     var outFinalAmount = document.getElementById('outFinalAmount'); // 期末总资产
     var outProfitRate = document.getElementById('outProfitRate');   // 收益占比(%)
+    var calcWarn = document.getElementById('calcWarn');             // 结果超范围提示
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      // 读取输入（非数字按 0 处理，避免页面出现 NaN）
-      var monthly = Math.max(0, FT.toNumber(inputMonthly.value, 0)); // 每月投入
-      var annualRate = Math.max(0, FT.toNumber(inputRate.value, 0)); // 年化收益率(%)
-      var years = Math.max(0, FT.toNumber(inputYears.value, 0));     // 投资年限
+      // 输入校验：每月投入必填正数；收益率 -99.99–100；年限 1–60 整数
+      var monthlyCheck = FV.parseAmount(inputMonthly.value, {
+        label: '每月投入金额',
+        required: true,
+        positive: true
+      });
+      var rateCheck = FV.parseAmount(inputRate.value, {
+        label: '年化收益率',
+        required: true,
+        allowNegative: true,
+        min: -99.99,
+        max: 100
+      });
+      var yearsCheck = FV.checkWholeNumber(inputYears.value, {
+        label: '投资年限',
+        required: true,
+        positive: true,
+        max: 60,
+        decimalError: '投资年限需为整数年；不足一年的定投计划请按实际月数另行测算。',
+        overMaxError: '投资年限应在 1–60 年之间；如为超长期规划，请确认输入是否正确。'
+      });
 
-      var periods = Math.round(years * 12);          // 期数（月）
+      FV.setFieldError(inputMonthly, monthlyCheck.ok ? null : monthlyCheck.error);
+      FV.setFieldError(inputRate, rateCheck.ok ? null : rateCheck.error);
+      FV.setFieldError(inputYears, yearsCheck.ok ? null : yearsCheck.error);
+
+      // 任一输入非法：四个结果统一显示 --，清除收益率黄色警告
+      if (!monthlyCheck.ok || !rateCheck.ok || !yearsCheck.ok) {
+        FT.renderNumber(outTotalInvest, null, 'money');
+        FT.renderNumber(outProfit, null, 'money');
+        FT.renderNumber(outFinalAmount, null, 'money');
+        FT.renderNumber(outProfitRate, null, 'percent');
+        FV.setFieldWarning(inputRate, null);
+        calcWarn.hidden = true;
+        calcWarn.textContent = '';
+        return;
+      }
+
+      var monthly = monthlyCheck.value;
+      var annualRate = rateCheck.value;
+      var years = yearsCheck.value;
+
+      FV.setFieldWarning(inputRate, annualRate > 20
+        ? '当前年化收益率高于常见保守假设区间（0–20%）；测算结果仅为理论假设，不代表收益承诺。'
+        : null);
+
+      var periods = years * 12;                      // 期数（月）
       var monthlyRate = annualRate / 100 / 12;       // 月利率
 
       // 期末本息：年金终值公式；月利率为 0 时退化为「每月投入 × 期数」
@@ -295,11 +341,25 @@ var _hmt = _hmt || [];
       var profit = finalAmount - totalInvest;             // 总收益
       var profitRate = totalInvest > 0 ? (profit / totalInvest) * 100 : 0; // 收益占比(%)
 
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (!isFinite(finalAmount) || !isFinite(totalInvest) || !isFinite(profit) || !isFinite(profitRate)) {
+        FT.renderNumber(outTotalInvest, null, 'money');
+        FT.renderNumber(outProfit, null, 'money');
+        FT.renderNumber(outFinalAmount, null, 'money');
+        FT.renderNumber(outProfitRate, null, 'percent');
+        calcWarn.hidden = false;
+        calcWarn.textContent = '当前输入组合产生的结果超出可展示范围，请调小金额、年限或收益率后重试。';
+        return;
+      }
+
+      calcWarn.hidden = true;
+      calcWarn.textContent = '';
+
       // ---------- 3. 渲染结果 ----------
-      outTotalInvest.textContent = FT.formatMoney(totalInvest);
-      outProfit.textContent = FT.formatMoney(profit);
-      outFinalAmount.textContent = FT.formatMoney(finalAmount);
-      outProfitRate.textContent = FT.formatPercent(profitRate);
+      FT.renderNumber(outTotalInvest, totalInvest, 'money');
+      FT.renderNumber(outProfit, profit, 'money');
+      FT.renderNumber(outFinalAmount, finalAmount, 'money');
+      FT.renderNumber(outProfitRate, profitRate, 'percent');
     }
 
     // ---------- 4. 绑定实时计算：输入即算，无需点按钮 ----------

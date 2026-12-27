@@ -1330,6 +1330,152 @@ assert(vatHtml.includes('请先修正标红输入项，修正后将自动恢复�
   assert(els.outExclusive.textContent === '98522.17', '征收率 1.5 应允许小数并正常计算');
 })();
 
+// ---------- 复利定投计算器 ----------
+const compoundHtml = fs.readFileSync(path.join(__dirname, '../tools/compound-calculator.html'), 'utf8');
+checkCommonPage('compound-calculator.html', compoundHtml);
+assert(compoundHtml.includes('FV.setFieldWarning'), '复利定投页应调用 FV.setFieldWarning');
+[
+  /FT\.toNumber\(inputMonthly\.value/,
+  /FT\.toNumber\(inputRate\.value/,
+  /FT\.toNumber\(inputYears\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/,
+  /Math\.round\(\s*years\s*\*\s*12\s*\)/
+].forEach(function (re) {
+  assert(!re.test(compoundHtml), '复利定投页仍存在旧静默写法：' + re);
+});
+assert(compoundHtml.includes('Math.pow(1 + monthlyRate, periods) - 1') && compoundHtml.includes('if (monthlyRate === 0)'),
+  '复利定投页应保留年金终值公式与零利率退化分支');
+assert(compoundHtml.includes('min: -99.99') && compoundHtml.includes('max: 100'),
+  '复利定投页收益率应限定在 -99.99 至 100');
+assert(compoundHtml.includes('当前年化收益率高于常见保守假设区间（0–20%）；测算结果仅为理论假设，不代表收益承诺。'),
+  '复利定投页缺少收益率超 20 的黄色提示文案');
+assert(compoundHtml.includes('当前输入组合产生的结果超出可展示范围，请调小金额、年限或收益率后重试。'),
+  '复利定投页缺少结果超范围提示文案');
+['outTotalInvest', 'outProfit', 'outFinalAmount'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(compoundHtml),
+    `复利定投页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+assert(/FT\.renderNumber\(outProfitRate, null, 'percent'\)/.test(compoundHtml),
+  '复利定投页阻断时 outProfitRate 应 renderNumber(null, percent)');
+
+(function () {
+  const stub = makeTaxPageStub([
+    'monthlyAmount', 'annualRate', 'years',
+    'outTotalInvest', 'outProfit', 'outFinalAmount', 'outProfitRate', 'calcWarn'
+  ]);
+  const inputMonthly = stub.els.monthlyAmount;
+  const inputRate = stub.els.annualRate;
+  const inputYears = stub.els.years;
+  inputMonthly.value = '1000';
+  inputRate.value = '6';
+  inputYears.value = '20';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/compound-calculator.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(compoundHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', '复利定投页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+    const els = stub.els;
+
+    // 1. 默认 1000、6%、20 年
+    assert(els.outTotalInvest.textContent === '240000.00', '复利定投默认总投入应为 240000.00');
+    assert(els.outFinalAmount.textContent === '462040.90', '复利定投默认期末总资产应为 462040.90');
+    assert(els.outProfit.textContent === '222040.90', '复利定投默认总收益应为 222040.90');
+    assert(els.outProfitRate.textContent === '92.52', '复利定投默认收益占比应为 92.52');
+
+    // 2. 1000、0%、1 年
+    inputRate.value = '0';
+    inputYears.value = '1';
+    calculateFn();
+    assert(els.outTotalInvest.textContent === '12000.00' && els.outFinalAmount.textContent === '12000.00',
+      '复利定投 0%、1 年总投入与期末资产均应为 12000.00');
+    assert(els.outProfit.textContent === '0.00' && els.outProfitRate.textContent === '0.00',
+      '复利定投 0%、1 年总收益与收益占比均应为 0.00');
+
+    // 3. 1000、-5%、2 年（负收益真实参与年金终值计算）
+    inputRate.value = '-5';
+    inputYears.value = '2';
+    calculateFn();
+    assert(els.outTotalInvest.textContent === '24000.00', '复利定投 -5%、2 年总投入应为 24000.00');
+    assert(els.outFinalAmount.textContent === '22884.38', '复利定投 -5%、2 年期末资产应为 22884.38');
+    assert(els.outProfit.textContent === '-1115.62', '复利定投 -5%、2 年总收益应为 -1115.62');
+    assert(els.outProfitRate.textContent === '-4.65', '复利定投 -5%、2 年收益占比应为 -4.65');
+
+    // 4. 每月投入非法
+    inputRate.value = '6';
+    inputYears.value = '20';
+    ['', 'abc', '-1', '0'].forEach(function (raw) {
+      inputMonthly.value = raw;
+      calculateFn();
+      assert(els.outTotalInvest.textContent === '--' && els.outProfit.textContent === '--'
+        && els.outFinalAmount.textContent === '--' && els.outProfitRate.textContent === '--',
+        `每月投入 ${JSON.stringify(raw)} 时四个结果应显示 --`);
+      assert(inputMonthly.value === raw, `每月投入 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+
+    // 5. 收益率非法与合法边界
+    inputMonthly.value = '1000';
+    ['', 'abc', '-100', '101'].forEach(function (raw) {
+      inputRate.value = raw;
+      calculateFn();
+      assert(els.outTotalInvest.textContent === '--' && els.outProfit.textContent === '--'
+        && els.outFinalAmount.textContent === '--' && els.outProfitRate.textContent === '--',
+        `年化收益率 ${JSON.stringify(raw)} 时四个结果应显示 --`);
+      assert(inputRate.value === raw, `年化收益率 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+    ['-5', '0', '100'].forEach(function (raw) {
+      inputRate.value = raw;
+      calculateFn();
+      assert(els.outTotalInvest.textContent !== '--' && els.outFinalAmount.textContent !== '--',
+        `年化收益率 ${raw} 应合法`);
+    });
+
+    // 6. 投资年限非法与合法边界
+    inputRate.value = '6';
+    ['', '0', '1.5', '61'].forEach(function (raw) {
+      inputYears.value = raw;
+      calculateFn();
+      assert(els.outTotalInvest.textContent === '--' && els.outProfit.textContent === '--'
+        && els.outFinalAmount.textContent === '--' && els.outProfitRate.textContent === '--',
+        `投资年限 ${JSON.stringify(raw)} 时四个结果应显示 --`);
+      assert(inputYears.value === raw, `投资年限 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+    ['1', '20', '60'].forEach(function (raw) {
+      inputYears.value = raw;
+      calculateFn();
+      assert(els.outTotalInvest.textContent !== '--' && els.outFinalAmount.textContent !== '--',
+        `投资年限 ${raw} 应合法`);
+    });
+
+    // 7. 收益率 21%：黄色警告但不阻断
+    inputYears.value = '20';
+    inputRate.value = '21';
+    calculateFn();
+    assert(els.outTotalInvest.textContent !== '--' && els.outFinalAmount.textContent !== '--',
+      '收益率 21% 不应阻断计算');
+    const warnNode = stub.documentStub.getElementById('annualRate-warning');
+    assert(warnNode && warnNode.hidden === false
+      && warnNode.textContent.indexOf('当前年化收益率高于常见保守假设区间（0–20%）') > -1,
+      '收益率 21% 应出现黄色警告节点');
+    inputRate.value = '6';
+    calculateFn();
+    assert(!warnNode || warnNode.hidden === true, '收益率回到正常区间后应清除黄色警告');
+    inputRate.value = '21';
+    calculateFn();
+    inputMonthly.value = '';
+    calculateFn();
+    assert(!warnNode || warnNode.hidden === true, '阻断时应清除收益率黄色警告');
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -1353,6 +1499,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
