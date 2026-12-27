@@ -2601,6 +2601,211 @@ assert(paybackHtml.includes('var cumulative = [-invest]')
   }
 })();
 
+// ---------- 货币时间价值计算器 ----------
+const tvmHtml = fs.readFileSync(path.join(__dirname, '../tools/time-value-money.html'), 'utf8');
+checkCommonPage('time-value-money.html', tvmHtml);
+assert(tvmHtml.includes('FV.setFieldWarning'), '货币时间价值页应调用 FV.setFieldWarning');
+[
+  /FT\.toNumber\(inputPrincipal\.value/,
+  /FT\.toNumber\(inputFutureValue\.value/,
+  /FT\.toNumber\(inputFvRate\.value/,
+  /FT\.toNumber\(inputPvRate\.value/,
+  /FT\.toNumber\(inputFvYears\.value/,
+  /FT\.toNumber\(inputPvYears\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/,
+  /Math\.min\(\s*50\s*,\s*Math\.round/
+].forEach(function (re) {
+  assert(!re.test(tvmHtml), '货币时间价值页仍存在旧静默写法：' + re);
+});
+assert(tvmHtml.includes('base * Math.pow(1 + rate, years)')
+  && tvmHtml.includes('base / Math.pow(1 + rate, years)'), '货币时间价值页应保留终值与现值公式');
+assert(tvmHtml.includes('当前利率高于常见保守假设区间；测算结果仅为理论复利结果，不代表收益承诺。'),
+  '货币时间价值页缺少利率超 20% 黄色提示文案');
+assert(tvmHtml.includes('折现差额（未来金额−现值）'), 'PV 模式第二结果标题应改为中性折现差额表述');
+
+(function () {
+  const ids = [
+    'mode', 'fvInputs', 'pvInputs',
+    'principal', 'fvRate', 'fvYears', 'futureValue', 'pvRate', 'pvYears',
+    'labelMain', 'labelSecond', 'labelBase', 'labelRatio',
+    'outMain', 'outSecond', 'outBase', 'outRatio',
+    'detailHead', 'detailBody', 'tipNote'
+  ];
+  const stub = makeTaxPageStub(ids);
+  const els = stub.els;
+  els.mode.value = 'fv';
+  els.principal.value = '100000';
+  els.fvRate.value = '5';
+  els.fvYears.value = '10';
+  els.futureValue.value = '200000';
+  els.pvRate.value = '5';
+  els.pvYears.value = '10';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/time-value-money.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(tvmHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', '货币时间价值页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+
+    const resetFv = function () {
+      els.principal.value = '100000';
+      els.fvRate.value = '5';
+      els.fvYears.value = '10';
+    };
+    const resetPv = function () {
+      els.futureValue.value = '200000';
+      els.pvRate.value = '5';
+      els.pvYears.value = '10';
+    };
+    const countTh = function (html) { return (html.match(/<th>/g) || []).length; };
+    const countTr = function (html) { return (html.match(/<tr>/g) || []).length; };
+
+    // 1. FV 默认场景
+    assert(els.outMain.textContent === '162889.46', 'FV 默认终值应为 162889.46');
+    assert(els.outSecond.textContent === '62889.46', 'FV 默认累计利息应为 62889.46');
+    assert(els.outBase.textContent === '100000.00', 'FV 默认投入本金应为 100000.00');
+    assert(els.outRatio.textContent === '62.89', 'FV 默认累计收益率应为 62.89');
+    assert(countTr(els.detailBody.innerHTML || '') === 10, 'FV 默认明细表应包含 10 行');
+    assert(countTh(els.detailHead.innerHTML || '') === 4, 'FV 默认明细表头应为 4 列');
+
+    // 2. PV 模式
+    els.mode.value = 'pv';
+    calculateFn();
+    assert(els.outMain.textContent === '122782.65', 'PV 模式现值应为 122782.65');
+    assert(els.outSecond.textContent === '77217.35', 'PV 模式折现差额应为 77217.35');
+    assert(els.outBase.textContent === '200000.00', 'PV 模式基准金额应为 200000.00');
+    assert(els.outRatio.textContent === '61.39', 'PV 模式现值占比应为 61.39');
+    assert(countTr(els.detailBody.innerHTML || '') === 10, 'PV 明细表应包含 10 行');
+    assert(countTh(els.detailHead.innerHTML || '') === 3, 'PV 明细表头应为 3 列');
+
+    // 3. FV 负利率
+    els.mode.value = 'fv';
+    resetFv();
+    els.fvRate.value = '-5';
+    calculateFn();
+    assert(els.outMain.textContent === '59873.69', 'FV 负利率终值应为 59873.69');
+    assert(els.outSecond.textContent === '-40126.31', 'FV 负利率累计利息应为 -40126.31');
+    assert(els.outRatio.textContent === '-40.13', 'FV 负利率累计收益率应为 -40.13');
+    assert((els.detailBody.innerHTML || '').indexOf('is-negative') > -1, 'FV 负利率明细应出现负数样式');
+
+    // 4. PV 负利率
+    els.mode.value = 'pv';
+    resetPv();
+    els.pvRate.value = '-5';
+    calculateFn();
+    assert(els.outMain.textContent === '334036.51', 'PV 负利率现值应为 334036.51');
+    assert(els.outSecond.textContent === '-134036.51', 'PV 负利率折现差额应为 -134036.51');
+    assert(els.outRatio.textContent === '167.02', 'PV 负利率现值占比应为 167.02');
+
+    // 5. FV 字段校验
+    els.mode.value = 'fv';
+    const fvInvalid = [
+      { input: els.principal, name: '初始本金', values: ['', 'abc', '-1', '0'] },
+      { input: els.fvRate, name: '年化利率', values: ['', 'abc', '-100', '101'] },
+      { input: els.fvYears, name: '投资年限', values: ['', 'abc', '-1', '0', '1.5', '51'] }
+    ];
+    fvInvalid.forEach(function (item) {
+      item.values.forEach(function (raw) {
+        resetFv();
+        item.input.value = raw;
+        calculateFn();
+        assert(els.outMain.textContent === '--' && els.outSecond.textContent === '--'
+          && els.outBase.textContent === '--' && els.outRatio.textContent === '--',
+          `FV ${item.name} 为 ${JSON.stringify(raw)} 时四个结果应显示 --`);
+        assert(/colspan="4">请先修正标红输入项。/.test(els.detailBody.innerHTML || ''),
+          `FV ${item.name} 为 ${JSON.stringify(raw)} 时明细表应显示 4 列修正提示`);
+        assert(els.tipNote.textContent === '请先修正标红输入项，修正后将自动恢复测算。',
+          `FV ${item.name} 为 ${JSON.stringify(raw)} 时应显示阻断提示`);
+        assert(item.input.value === raw, `FV ${item.name} 为 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+      });
+    });
+    ['-99.99', '0', '100'].forEach(function (raw) {
+      resetFv();
+      els.fvRate.value = raw;
+      calculateFn();
+      assert(els.outMain.textContent !== '--', `FV 利率 ${raw} 应合法`);
+    });
+    ['1', '10', '50'].forEach(function (raw) {
+      resetFv();
+      els.fvYears.value = raw;
+      calculateFn();
+      assert(els.outMain.textContent !== '--', `FV 年限 ${raw} 应合法`);
+    });
+
+    // 6. PV 字段校验与 21% 黄色警告
+    els.mode.value = 'pv';
+    const pvInvalid = [
+      { input: els.futureValue, name: '未来目标金额', values: ['', 'abc', '-1', '0'] },
+      { input: els.pvRate, name: '年化折现率', values: ['', 'abc', '-100', '101'] },
+      { input: els.pvYears, name: '折现年限', values: ['', 'abc', '-1', '0', '1.5', '51'] }
+    ];
+    pvInvalid.forEach(function (item) {
+      item.values.forEach(function (raw) {
+        resetPv();
+        item.input.value = raw;
+        calculateFn();
+        assert(els.outMain.textContent === '--' && els.outSecond.textContent === '--'
+          && els.outBase.textContent === '--' && els.outRatio.textContent === '--',
+          `PV ${item.name} 为 ${JSON.stringify(raw)} 时四个结果应显示 --`);
+        assert(/colspan="3">请先修正标红输入项。/.test(els.detailBody.innerHTML || ''),
+          `PV ${item.name} 为 ${JSON.stringify(raw)} 时明细表应显示 3 列修正提示`);
+        assert(item.input.value === raw, `PV ${item.name} 为 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+      });
+    });
+    ['-99.99', '0', '100'].forEach(function (raw) {
+      resetPv();
+      els.pvRate.value = raw;
+      calculateFn();
+      assert(els.outMain.textContent !== '--', `PV 折现率 ${raw} 应合法`);
+    });
+    ['1', '10', '50'].forEach(function (raw) {
+      resetPv();
+      els.pvYears.value = raw;
+      calculateFn();
+      assert(els.outMain.textContent !== '--', `PV 年限 ${raw} 应合法`);
+    });
+    resetPv();
+    els.pvRate.value = '21';
+    calculateFn();
+    assert(els.outMain.textContent !== '--', 'PV 折现率 21% 不应阻断计算');
+    const pvWarn = stub.documentStub.getElementById('pvRate-warning');
+    assert(pvWarn && pvWarn.hidden === false
+      && pvWarn.textContent.indexOf('当前利率高于常见保守假设区间') > -1,
+      'PV 折现率 21% 应出现黄色警告节点');
+    els.pvRate.value = '20';
+    calculateFn();
+    assert(!pvWarn || pvWarn.hidden === true, 'PV 折现率恢复到 20% 后应清除黄色警告');
+
+    // 7. 模式隔离
+    els.mode.value = 'fv';
+    resetFv();
+    els.futureValue.value = 'abc';
+    calculateFn();
+    assert(els.outMain.textContent === '162889.46', 'FV 模式不应被隐藏的 futureValue 非法值阻断');
+    let fvErr = stub.documentStub.getElementById('futureValue-error');
+    assert(!fvErr || fvErr.textContent === '', 'FV 模式下隐藏字段不应保留错误');
+
+    els.mode.value = 'pv';
+    calculateFn();
+    assert(els.outMain.textContent === '--', '切换到 PV 后 futureValue 非法应阻断并显示 --');
+    fvErr = stub.documentStub.getElementById('futureValue-error');
+    assert(fvErr && fvErr.textContent.length > 0, '切换到 PV 后 futureValue 应显示字段错误');
+
+    els.mode.value = 'fv';
+    calculateFn();
+    assert(els.outMain.textContent === '162889.46', '再切回 FV 后结果应恢复正常');
+    assert(!fvErr || fvErr.textContent === '', '再切回 FV 后 PV 字段错误节点应清除');
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -2624,6 +2829,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');

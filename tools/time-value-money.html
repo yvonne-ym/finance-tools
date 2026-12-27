@@ -63,6 +63,7 @@
   <meta name="keywords" content="货币时间价值,复利终值,复利现值,FV,PV,折现率,现值换算,年金">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -142,7 +143,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="fvRate">年化利率</label>
             <div class="input-wrap">
-              <input type="number" id="fvRate" value="5" min="0" max="100" step="0.1" inputmode="decimal">
+              <input type="number" id="fvRate" value="5" min="-99.99" max="100" step="any" inputmode="decimal">
               <span class="unit">%</span>
             </div>
             <div class="hint">预期年化利率，如 5 表示 5%</div>
@@ -150,7 +151,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="fvYears">投资年限</label>
             <div class="input-wrap">
-              <input type="number" id="fvYears" value="10" min="0" max="50" step="1" inputmode="numeric">
+              <input type="number" id="fvYears" value="10" min="1" max="50" step="1" inputmode="numeric">
               <span class="unit">年</span>
             </div>
             <div class="hint">资金持有的年数</div>
@@ -170,7 +171,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="pvRate">年化折现率</label>
             <div class="input-wrap">
-              <input type="number" id="pvRate" value="5" min="0" max="100" step="0.1" inputmode="decimal">
+              <input type="number" id="pvRate" value="5" min="-99.99" max="100" step="any" inputmode="decimal">
               <span class="unit">%</span>
             </div>
             <div class="hint">折现用的年化收益率，如 5 表示 5%</div>
@@ -178,7 +179,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="pvYears">年限</label>
             <div class="input-wrap">
-              <input type="number" id="pvYears" value="10" min="0" max="50" step="1" inputmode="numeric">
+              <input type="number" id="pvYears" value="10" min="1" max="50" step="1" inputmode="numeric">
               <span class="unit">年</span>
             </div>
             <div class="hint">距离收到该金额的年数</div>
@@ -317,6 +318,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -328,6 +330,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var selectMode = document.getElementById('mode');       // 计算模式：fv / pv
@@ -363,60 +366,145 @@ var _hmt = _hmt || [];
       pvInputs.hidden = (mode !== 'pv');
     }
 
-    // ---------- 3. 核心计算 ----------
-    function calculate() {
-      var mode = selectMode.value; // 当前模式
-
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var years = Math.max(0, FT.toNumber(mode === 'fv' ? inputFvYears.value : inputPvYears.value, 0));
-      var ratePercent = Math.max(0, FT.toNumber(mode === 'fv' ? inputFvRate.value : inputPvRate.value, 0));
-      var rate = ratePercent / 100; // 年利率/折现率（小数）
-
-      var main;       // 主结果：终值(FV) 或 现值(PV)
-      var second;     // 次结果：累计利息 或 折现扣减额
-      var base;       // 基准金额：本金 或 未来金额
-      var ratio;      // 比率：累计收益率 或 现值占未来金额比例
-
+    // 更新标题与表头（随模式变化）
+    function updateLabels(mode) {
       if (mode === 'fv') {
-        // 算终值：FV = 本金 × (1 + 年利率) ^ 年限
-        base = Math.max(0, FT.toNumber(inputPrincipal.value, 0));
-        main = base * Math.pow(1 + rate, years);
-        second = main - base;                                 // 累计利息收益
-        ratio = base > 0 ? second / base * 100 : 0;           // 累计收益率(%)
-
-        // 标题随模式变化
         labelMain.textContent = '复利终值（本息合计）';
         labelSecond.textContent = '累计利息收益';
         labelBase.textContent = '投入本金';
         labelRatio.textContent = '累计收益率';
+        detailHead.innerHTML = '<th>年份</th><th>期初余额(元)</th><th>当年利息(元)</th><th>期末余额(元)</th>';
       } else {
-        // 算现值：PV = 未来金额 ÷ (1 + 折现率) ^ 年限
-        base = Math.max(0, FT.toNumber(inputFutureValue.value, 0));
-        main = base / Math.pow(1 + rate, years);
-        second = base - main;                                 // 折现扣减额
-        ratio = base > 0 ? main / base * 100 : 0;             // 现值占未来金额比例(%)
-
         labelMain.textContent = '复利现值';
-        labelSecond.textContent = '折现扣减额';
+        labelSecond.textContent = '折现差额（未来金额−现值）';
         labelBase.textContent = '未来目标金额';
         labelRatio.textContent = '现值占未来金额比例';
+        detailHead.innerHTML = '<th>年份</th><th>折现系数</th><th>该年金额现值(元)</th>';
+      }
+    }
+
+    // 清除指定模式三个字段的错误与利率黄色警告
+    function clearModeFeedback(mode) {
+      if (mode === 'fv') {
+        FV.setFieldError(inputPrincipal, null);
+        FV.setFieldError(inputFvRate, null);
+        FV.setFieldError(inputFvYears, null);
+        FV.setFieldWarning(inputFvRate, null);
+      } else {
+        FV.setFieldError(inputFutureValue, null);
+        FV.setFieldError(inputPvRate, null);
+        FV.setFieldError(inputPvYears, null);
+        FV.setFieldWarning(inputPvRate, null);
+      }
+    }
+
+    // 结果与明细表的阻断渲染
+    function renderBlocked(mode, message) {
+      FT.renderNumber(outMain, null, 'money');
+      FT.renderNumber(outSecond, null, 'money');
+      FT.renderNumber(outBase, null, 'money');
+      FT.renderNumber(outRatio, null, 'percent');
+      detailBody.innerHTML = '<tr><td colspan="' + (mode === 'fv' ? '4' : '3') + '">' + message + '</td></tr>';
+    }
+
+    // ---------- 3. 核心计算 ----------
+    function calculate() {
+      syncMode();
+      var mode = selectMode.value === 'pv' ? 'pv' : 'fv'; // 当前模式
+      var isFv = mode === 'fv';
+
+      // 清除隐藏模式的字段错误与利率警告，避免阻断当前模式
+      clearModeFeedback(isFv ? 'pv' : 'fv');
+      updateLabels(mode);
+
+      var baseInput = isFv ? inputPrincipal : inputFutureValue;
+      var rateInput = isFv ? inputFvRate : inputPvRate;
+      var yearsInput = isFv ? inputFvYears : inputPvYears;
+
+      // 只校验当前模式可见的三个字段
+      var baseCheck = FV.parseAmount(baseInput.value, {
+        label: isFv ? '初始本金' : '未来目标金额',
+        required: true,
+        positive: true
+      });
+      var rateCheck = FV.parseAmount(rateInput.value, {
+        label: isFv ? '年化利率' : '年化折现率',
+        required: true,
+        allowNegative: true,
+        min: -99.99,
+        max: 100
+      });
+      var yearsCheck = FV.checkWholeNumber(yearsInput.value, {
+        label: isFv ? '投资年限' : '折现年限',
+        required: true,
+        positive: true,
+        max: 50,
+        decimalError: '年限需为整数年。',
+        overMaxError: '年限应在 1–50 年之间；更长周期请分段测算或使用更长期模型。'
+      });
+
+      FV.setFieldError(baseInput, baseCheck.ok ? null : baseCheck.error);
+      FV.setFieldError(rateInput, rateCheck.ok ? null : rateCheck.error);
+      FV.setFieldError(yearsInput, yearsCheck.ok ? null : yearsCheck.error);
+
+      if (!baseCheck.ok || !rateCheck.ok || !yearsCheck.ok) {
+        FV.setFieldWarning(rateInput, null);
+        renderBlocked(mode, '请先修正标红输入项。');
+        tipNote.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        return;
       }
 
-      // ---------- 4. 渲染结果（金额 2 位小数，负值自动标红）----------
+      var base = baseCheck.value;
+      var ratePercent = rateCheck.value;
+      var years = yearsCheck.value;
+      var rate = ratePercent / 100; // 年利率/折现率（小数）
+
+      FV.setFieldWarning(rateInput, ratePercent > 20
+        ? '当前利率高于常见保守假设区间；测算结果仅为理论复利结果，不代表收益承诺。'
+        : null);
+
+      var main;       // 主结果：终值(FV) 或 现值(PV)
+      var second;     // 次结果：累计利息 或 折现差额
+      var ratio;      // 比率：累计收益率 或 现值占未来金额比例
+
+      if (isFv) {
+        // 算终值：FV = 本金 × (1 + 年利率) ^ 年限
+        main = base * Math.pow(1 + rate, years);
+        second = main - base;                                 // 累计利息收益
+        ratio = second / base * 100;                          // 累计收益率(%)
+      } else {
+        // 算现值：PV = 未来金额 ÷ (1 + 折现率) ^ 年限
+        main = base / Math.pow(1 + rate, years);
+        second = base - main;                                 // 折现差额（未来金额−现值）
+        ratio = main / base * 100;                            // 现值占未来金额比例(%)
+      }
+
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (!isFinite(main) || !isFinite(second) || !isFinite(ratio)) {
+        FV.setFieldWarning(rateInput, null);
+        renderBlocked(mode, '当前输入组合产生的结果超出可展示范围，请调小数值后重试。');
+        tipNote.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        return;
+      }
+
+      // ---------- 4. 构建并渲染逐年明细 ----------
+      var detailHtml = buildDetail(mode, base, rate, years);
+      if (detailHtml === null) {
+        FV.setFieldWarning(rateInput, null);
+        renderBlocked(mode, '当前输入组合产生的结果超出可展示范围，请调小数值后重试。');
+        tipNote.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        return;
+      }
+      detailBody.innerHTML = detailHtml;
+
+      // ---------- 5. 渲染结果（金额 2 位小数，负值自动标红）----------
       FT.renderNumber(outMain, main, 'money');
       FT.renderNumber(outSecond, second, 'money');
       FT.renderNumber(outBase, base, 'money');
       FT.renderNumber(outRatio, ratio, 'percent');
 
-      // ---------- 5. 渲染逐年明细 ----------
-      renderDetail(mode, base, rate, years);
-
       // ---------- 6. 动态提示 ----------
-      if (base <= 0) {
-        tipNote.textContent = mode === 'fv'
-          ? '请输入大于 0 的初始本金。'
-          : '请输入大于 0 的未来目标金额。';
-      } else if (mode === 'fv') {
+      if (isFv) {
         tipNote.textContent = '本金 ' + FT.formatMoney(base) + ' 元按年化 '
           + FT.formatPercent(ratePercent) + '% 计息 ' + years + ' 年后终值 '
           + FT.formatMoney(main) + ' 元。未考虑税费、手续费与收益波动。';
@@ -428,33 +516,35 @@ var _hmt = _hmt || [];
     }
 
     /**
-     * 渲染逐年明细表
+     * 构建逐年明细表（表头已在 updateLabels 中设置）
      * fv 模式：年份 | 期初余额 | 当年利息 | 期末余额
-     * pv 模式：年份 | 折现系数 | 该年收到金额的现值
+     * pv 模式：年份 | 折现系数 | 该年金额现值
+     * @returns {string|null} 非有限数时返回 null
      */
-    function renderDetail(mode, base, rate, years) {
-      var totalYears = Math.min(50, Math.round(years)); // 最多展示 50 行
+    function buildDetail(mode, base, rate, years) {
       var html = '';
+      var nonFinite = false;
+      var negClass = function (value) { return value < 0 ? ' class="is-negative"' : ''; };
 
       if (mode === 'fv') {
-        detailHead.innerHTML = '<th>年份</th><th>期初余额(元)</th><th>当年利息(元)</th><th>期末余额(元)</th>';
         var balance = base;
-        for (var t = 1; t <= totalYears; t++) {
+        for (var t = 1; t <= years; t++) {
           var interest = balance * rate;   // 当年利息
           var ending = balance + interest; // 期末余额
+          if (!isFinite(interest) || !isFinite(ending)) nonFinite = true;
           html += '<tr>'
             + '<td>第 ' + t + ' 年</td>'
             + '<td>' + FT.formatMoney(balance) + '</td>'
-            + '<td>' + FT.formatMoney(interest) + '</td>'
-            + '<td>' + FT.formatMoney(ending) + '</td>'
+            + '<td' + negClass(interest) + '>' + FT.formatMoney(interest) + '</td>'
+            + '<td' + negClass(ending) + '>' + FT.formatMoney(ending) + '</td>'
             + '</tr>';
           balance = ending;
         }
       } else {
-        detailHead.innerHTML = '<th>年份</th><th>折现系数</th><th>该年收到金额的现值(元)</th>';
-        for (var n = 1; n <= totalYears; n++) {
+        for (var n = 1; n <= years; n++) {
           var factor = Math.pow(1 + rate, n); // 折现系数
-          var pv = base / factor;             // 该年收到金额的现值
+          var pv = base / factor;             // 该年金额的现值
+          if (!isFinite(factor) || !isFinite(pv)) nonFinite = true;
           html += '<tr>'
             + '<td>第 ' + n + ' 年</td>'
             + '<td>' + factor.toFixed(4) + '</td>'
@@ -463,8 +553,7 @@ var _hmt = _hmt || [];
         }
       }
 
-      // 年限为 0 时给出占位提示
-      detailBody.innerHTML = html || '<tr><td colspan="4">请填写大于 0 的年限</td></tr>';
+      return nonFinite ? null : html;
     }
 
     // ---------- 7. 绑定事件：模式切换 + 输入即算 ----------
