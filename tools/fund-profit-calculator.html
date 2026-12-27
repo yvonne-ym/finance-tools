@@ -63,6 +63,7 @@
   <meta name="keywords" content="基金盈亏计算器,持仓收益,基金收益率,单位净值,持有份额,浮动盈亏">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -261,6 +262,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -272,6 +274,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputCostNav = document.getElementById('costNav');       // 持仓成本净值
@@ -287,17 +290,62 @@ var _hmt = _hmt || [];
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var costNav = Math.max(0, FT.toNumber(inputCostNav.value, 0));
-      var currentNav = Math.max(0, FT.toNumber(inputCurrentNav.value, 0));
-      var shares = Math.max(0, FT.toNumber(inputShares.value, 0));
-      var fee = Math.max(0, FT.toNumber(inputFee.value, 0));
+      // 输入校验：净值与份额必填正数；手续费可选（空值按 0）
+      var costNavCheck = FV.parseAmount(inputCostNav.value, {
+        label: '持仓成本净值',
+        required: true,
+        positive: true
+      });
+      var currentNavCheck = FV.parseAmount(inputCurrentNav.value, {
+        label: '当前单位净值',
+        required: true,
+        positive: true
+      });
+      var sharesCheck = FV.parseAmount(inputShares.value, {
+        label: '持有份额',
+        required: true,
+        positive: true
+      });
+      var feeCheck = FV.parseAmount(inputFee.value, {
+        label: '买入手续费',
+        required: false
+      });
+
+      FV.setFieldError(inputCostNav, costNavCheck.ok ? null : costNavCheck.error);
+      FV.setFieldError(inputCurrentNav, currentNavCheck.ok ? null : currentNavCheck.error);
+      FV.setFieldError(inputShares, sharesCheck.ok ? null : sharesCheck.error);
+      FV.setFieldError(inputFee, feeCheck.ok ? null : feeCheck.error);
+
+      // 任一输入非法：四个结果统一显示 --，不改写输入框原值
+      if (!costNavCheck.ok || !currentNavCheck.ok || !sharesCheck.ok || !feeCheck.ok) {
+        FT.renderNumber(outCost, null, 'money');
+        FT.renderNumber(outMarketValue, null, 'money');
+        FT.renderNumber(outProfit, null, 'money');
+        FT.renderNumber(outProfitRate, null, 'percent');
+        tipNote.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        return;
+      }
+
+      var costNav = costNavCheck.value;
+      var currentNav = currentNavCheck.value;
+      var shares = sharesCheck.value;
+      var fee = feeCheck.value;
 
       var cost = costNav * shares;            // 持仓总成本（不含手续费）
       var marketValue = currentNav * shares;  // 当前市值
       var profit = (currentNav - costNav) * shares - fee; // 浮动盈亏（扣除手续费）
       // 盈亏比例：成本为 0 时无法计算，记 0
       var profitRate = cost > 0 ? profit / cost * 100 : 0;
+
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (!isFinite(cost) || !isFinite(marketValue) || !isFinite(profit) || !isFinite(profitRate)) {
+        FT.renderNumber(outCost, null, 'money');
+        FT.renderNumber(outMarketValue, null, 'money');
+        FT.renderNumber(outProfit, null, 'money');
+        FT.renderNumber(outProfitRate, null, 'percent');
+        tipNote.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        return;
+      }
 
       // ---------- 3. 渲染结果（盈亏为负自动标红）----------
       FT.renderNumber(outCost, cost, 'money');
@@ -306,10 +354,11 @@ var _hmt = _hmt || [];
       FT.renderNumber(outProfitRate, profitRate, 'percent');
 
       // ---------- 4. 动态提示 ----------
-      if (cost <= 0) {
-        tipNote.textContent = '请填写大于 0 的持仓成本净值与持有份额，以便计算盈亏比例。';
-      } else if (profit < 0) {
+      if (profit < 0) {
         tipNote.textContent = '当前为浮亏状态，亏损 ' + FT.formatMoney(Math.abs(profit))
+          + ' 元。结果未含赎回费、管理费与分红再投影响。';
+      } else if (profit === 0) {
+        tipNote.textContent = '当前浮动盈亏为 ' + FT.formatMoney(profit)
           + ' 元。结果未含赎回费、管理费与分红再投影响。';
       } else {
         tipNote.textContent = '当前为浮盈状态，盈利 ' + FT.formatMoney(profit)

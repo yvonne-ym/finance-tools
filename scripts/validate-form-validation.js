@@ -1748,6 +1748,132 @@ assert(oneTimeHtml.includes('当前年化收益率高于常见稳健收益假设
   }
 })();
 
+// ---------- 基金持仓盈亏计算器 ----------
+const fundProfitHtml = fs.readFileSync(path.join(__dirname, '../tools/fund-profit-calculator.html'), 'utf8');
+checkCommonPage('fund-profit-calculator.html', fundProfitHtml);
+[
+  /FT\.toNumber\(inputCostNav\.value/,
+  /FT\.toNumber\(inputCurrentNav\.value/,
+  /FT\.toNumber\(inputShares\.value/,
+  /FT\.toNumber\(inputFee\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/
+].forEach(function (re) {
+  assert(!re.test(fundProfitHtml), '基金盈亏页仍存在旧静默写法：' + re);
+});
+assert(fundProfitHtml.includes('(currentNav - costNav) * shares - fee')
+  && fundProfitHtml.includes('profit / cost * 100'), '基金盈亏页应保留浮动盈亏与盈亏比例公式');
+assert(fundProfitHtml.includes('当前浮动盈亏为 ') && fundProfitHtml.includes('结果未含赎回费、管理费与分红再投影响。'),
+  '基金盈亏页应保留零盈亏专用提示');
+['outCost', 'outMarketValue', 'outProfit'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(fundProfitHtml),
+    `基金盈亏页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+assert(/FT\.renderNumber\(outProfitRate, null, 'percent'\)/.test(fundProfitHtml),
+  '基金盈亏页阻断时 outProfitRate 应 renderNumber(null, percent)');
+
+(function () {
+  const stub = makeTaxPageStub([
+    'costNav', 'currentNav', 'shares', 'fee',
+    'outCost', 'outMarketValue', 'outProfit', 'outProfitRate', 'tipNote'
+  ]);
+  const inputCostNav = stub.els.costNav;
+  const inputCurrentNav = stub.els.currentNav;
+  const inputShares = stub.els.shares;
+  const inputFee = stub.els.fee;
+  inputCostNav.value = '1.5000';
+  inputCurrentNav.value = '1.8000';
+  inputShares.value = '10000';
+  inputFee.value = '0';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/fund-profit-calculator.html' }
+  };
+  runBizScript(fundProfitHtml, sandbox);
+  const calculateFn = stub.getCalculate();
+  assert(typeof calculateFn === 'function', '基金盈亏页业务脚本应绑定实时计算');
+  if (!calculateFn) return;
+  const els = stub.els;
+
+  // 1. 默认
+  assert(els.outCost.textContent === '15000.00', '基金盈亏默认持仓总成本应为 15000.00');
+  assert(els.outMarketValue.textContent === '18000.00', '基金盈亏默认当前市值应为 18000.00');
+  assert(els.outProfit.textContent === '3000.00', '基金盈亏默认浮动盈亏应为 3000.00');
+  assert(els.outProfitRate.textContent === '20.00', '基金盈亏默认盈亏比例应为 20.00');
+
+  // 2. 浮亏
+  inputCurrentNav.value = '1.2';
+  calculateFn();
+  assert(els.outMarketValue.textContent === '12000.00', '基金盈亏浮亏场景当前市值应为 12000.00');
+  assert(els.outProfit.textContent === '-3000.00', '基金盈亏浮亏场景浮动盈亏应为 -3000.00');
+  assert(els.outProfitRate.textContent === '-20.00', '基金盈亏浮亏场景盈亏比例应为 -20.00');
+  assert(els.tipNote.textContent.indexOf('浮亏') > -1, '基金盈亏浮亏场景 tipNote 应包含“浮亏”');
+
+  // 3. 手续费 15
+  inputCurrentNav.value = '1.8';
+  inputFee.value = '15';
+  calculateFn();
+  assert(els.outProfit.textContent === '2985.00', '基金盈亏手续费 15 时浮动盈亏应为 2985.00');
+  assert(els.outProfitRate.textContent === '19.90', '基金盈亏手续费 15 时盈亏比例应为 19.90');
+
+  // 4. 手续费留空按 0，且不填回输入框
+  inputFee.value = '';
+  calculateFn();
+  assert(els.outProfit.textContent === '3000.00' && els.outProfitRate.textContent === '20.00',
+    '手续费留空应按 0 计算，结果与手续费 0 相同');
+  assert(inputFee.value === '', '手续费留空时输入框应保持为空字符串');
+
+  // 5. 浮动盈亏为 0
+  inputCostNav.value = '1.5';
+  inputCurrentNav.value = '1.5';
+  inputShares.value = '10000';
+  inputFee.value = '0';
+  calculateFn();
+  assert(els.outProfit.textContent === '0.00', '基金盈亏零盈亏场景浮动盈亏应为 0.00');
+  assert(els.tipNote.textContent.indexOf('浮盈状态') === -1
+    && els.tipNote.textContent.indexOf('浮动盈亏为 0.00') > -1,
+    '基金盈亏零盈亏场景不应显示“浮盈状态”，应提示浮动盈亏为 0.00');
+
+  // 6. 三个必填字段非法
+  const requiredCases = [
+    { input: inputCostNav, name: '持仓成本净值', setup: function () { inputCostNav.value = '1.5'; inputCurrentNav.value = '1.8'; inputShares.value = '10000'; inputFee.value = '0'; } },
+    { input: inputCurrentNav, name: '当前单位净值', setup: function () { inputCostNav.value = '1.5'; inputCurrentNav.value = '1.8'; inputShares.value = '10000'; inputFee.value = '0'; } },
+    { input: inputShares, name: '持有份额', setup: function () { inputCostNav.value = '1.5'; inputCurrentNav.value = '1.8'; inputShares.value = '10000'; inputFee.value = '0'; } }
+  ];
+  requiredCases.forEach(function (item) {
+    ['', 'abc', '-1', '0'].forEach(function (raw) {
+      item.setup();
+      item.input.value = raw;
+      calculateFn();
+      assert(els.outCost.textContent === '--' && els.outMarketValue.textContent === '--'
+        && els.outProfit.textContent === '--' && els.outProfitRate.textContent === '--',
+        `${item.name} 为 ${JSON.stringify(raw)} 时四个结果应显示 --`);
+      assert(els.tipNote.textContent === '请先修正标红输入项，修正后将自动恢复测算。',
+        `${item.name} 为 ${JSON.stringify(raw)} 时应显示阻断提示`);
+      assert(item.input.value === raw, `${item.name} 为 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+  });
+
+  // 7. 手续费非法/合法
+  inputCostNav.value = '1.5';
+  inputCurrentNav.value = '1.8';
+  inputShares.value = '10000';
+  ['abc', '-1'].forEach(function (raw) {
+    inputFee.value = raw;
+    calculateFn();
+    assert(els.outCost.textContent === '--' && els.outMarketValue.textContent === '--'
+      && els.outProfit.textContent === '--' && els.outProfitRate.textContent === '--',
+      `买入手续费 ${JSON.stringify(raw)} 时四个结果应显示 --`);
+    assert(inputFee.value === raw, `买入手续费 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+  });
+  ['0', ''].forEach(function (raw) {
+    inputFee.value = raw;
+    calculateFn();
+    assert(els.outCost.textContent !== '--' && els.outProfit.textContent !== '--',
+      `买入手续费 ${JSON.stringify(raw)} 应合法`);
+  });
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -1771,6 +1897,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
