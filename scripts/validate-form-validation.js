@@ -235,6 +235,47 @@ assert(/if \(item && item\.avgWageCompMonthly > 0\) \{\s*inputSocialAvg\.value =
   '仅在城市存在有效 avgWageCompMonthly 时覆盖 inputSocialAvg');
 assert(compHtml.includes('if (event && event.isTrusted === false)'), '本地记忆恢复分支应保持不变');
 
+// ---------- 离职补偿金个税计算器 ----------
+const payTaxHtml = fs.readFileSync(path.join(__dirname, '../tools/severance-pay-tax-calculator.html'), 'utf8');
+checkCommonPage('severance-pay-tax-calculator.html', payTaxHtml);
+assert(payTaxHtml.includes('FV.setFieldWarning'), '离职补偿金个税页应调用 FV.setFieldWarning');
+['compensation', 'averageWage'].forEach(function (id) {
+  assert(new RegExp('id="' + id + '"').test(payTaxHtml), `离职补偿金个税页缺少输入框 #${id}`);
+});
+['outExemption', 'outTaxable', 'outTax', 'outNet'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(payTaxHtml),
+    `离职补偿金个税页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+assert(!/Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputCompensation\.value/.test(payTaxHtml),
+  '补偿金不应再用 Math.max(0, FT.toNumber(...)) 静默转 0');
+assert(!/Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputAverageWage\.value/.test(payTaxHtml),
+  '年平均工资不应再用 Math.max(0, FT.toNumber(...)) 静默转 0');
+
+assert(payTaxHtml.includes('该上限不是个税免税政策上限'), '缺少补偿金防误输入说明');
+assert(payTaxHtml.includes('请确认是否误填为月工资'), '缺少年平均工资误填月工资提示');
+assert(payTaxHtml.includes('免税额度将按 0 计算，可能高估个税'), '缺少年工资为 0 的黄色提示');
+assert(payTaxHtml.includes('当前补偿金总额为 0'), '缺少补偿金为 0 的黄色提示');
+
+// 计税口径保留
+assert(payTaxHtml.includes('TAX_FREE_MULTIPLE = 3'), '应保留 TAX_FREE_MULTIPLE = 3');
+assert(payTaxHtml.includes('averageWage * TAX_FREE_MULTIPLE'), '应保留免税额度公式');
+assert(payTaxHtml.includes('Math.min(compensation, taxFreeAmount)'), '应保留免税收入额公式');
+assert(payTaxHtml.includes('Math.max(0, compensation - taxFreeAmount)'), '应保留应纳税所得额公式');
+assert(payTaxHtml.includes('ANNUAL_BRACKETS') && payTaxHtml.includes('quickDeduction'), '应保留年度税率表与速算扣除数');
+assert(payTaxHtml.includes('compensation - tax'), '应保留税后到手公式');
+
+// 城市联动回归
+assert(/inputAverageWage\.value\s*=\s*wage;/.test(payTaxHtml), '有效城市工资覆盖分支应保留');
+assert(!/inputAverageWage\.value\s*=\s*(''|"")/.test(payTaxHtml), '不得在无数据城市或手动填写时清空 averageWage');
+assert(payTaxHtml.includes('if (event && event.isTrusted === false)'), '城市切换应保留本地恢复分支');
+assert(/function resolveYearlyWage\(item\)[\s\S]{0,300}avgWageCompYearly[\s\S]{0,200}avgWageCompMonthly[\s\S]{0,120}Math\.round\(Number\(item\.avgWageCompMonthly\) \* 12\)/.test(payTaxHtml),
+  'resolveYearlyWage 应保留年度优先、月度 ×12 折算逻辑');
+
+// 防误输入阈值
+assert(FV.suspectLimit(150000, 10000000) === 15000000, '年工资 150000 时阈值应为 15,000,000');
+assert(FV.suspectLimit(0, 10000000) === 10000000, '年工资为 0 时阈值应为 10,000,000');
+assert(FV.suspectLimit(1000000, 10000000) === 100000000, '年工资 1000000 时阈值应为 100,000,000');
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -257,6 +298,6 @@ if (errors.length) {
 console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
-console.log('severance-compensation-calculator 校验、阻断兜底与公式保留检查通过');
+console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');

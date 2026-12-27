@@ -71,6 +71,7 @@
   <meta name="keywords" content="离职补偿金个税,经济补偿金个税,解除劳动合同补偿,三倍社平工资免税,补偿金税后金额">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -256,6 +257,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
   <script src="../js/data/social-standards.js"></script>
   <script src="../js/data/social-standards-store.js"></script>
   <script src="../js/source-panel.js"></script>
@@ -270,6 +272,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     var TAX_FREE_MULTIPLE = 3; // 免税倍数
 
@@ -303,8 +306,57 @@ var _hmt = _hmt || [];
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      var compensation = Math.max(0, FT.toNumber(inputCompensation.value, 0));
-      var averageWage = Math.max(0, FT.toNumber(inputAverageWage.value, 0));
+      // 输入校验：补偿金必填（允许 0）；年平均工资可选（空按 0），非法输入阻断
+      var compCheck = FV.parseAmount(inputCompensation.value, { label: '一次性补偿金总额', required: true });
+      var wageCheck = FV.parseAmount(inputAverageWage.value, { label: '当地上年度职工年平均工资', required: false });
+
+      // 年平均工资误填月工资 / 误输入拦截：超过 1,000 万元/年视为异常
+      if (wageCheck.ok && wageCheck.value > 10000000) {
+        wageCheck = {
+          ok: false,
+          value: null,
+          error: '当地上年度职工年平均工资明显超出合理输入范围（当前防误输入上限为 10,000,000 元/年），请确认是否误填为月工资或多输入了数字。'
+        };
+      }
+
+      // 补偿金防误输入阈值：max(1,000 万, 有效年平均工资 × 100)，仅防误输入，不改变 3 倍免税规则
+      if (compCheck.ok) {
+        var compLimit = FV.suspectLimit(wageCheck.ok ? wageCheck.value : 0, 10000000);
+        if (compCheck.value > compLimit) {
+          compCheck = {
+            ok: false,
+            value: null,
+            error: '一次性补偿金总额明显超出合理输入范围（当前防误输入上限约为 '
+              + FT.formatMoney(compLimit, 0)
+              + ' 元，按当地上年度职工年平均工资的 100 倍与 1,000 万元兜底取高值），请重新输入。该上限不是个税免税政策上限。'
+          };
+        }
+      }
+
+      FV.setFieldError(inputCompensation, compCheck.ok ? null : compCheck.error);
+      FV.setFieldError(inputAverageWage, wageCheck.ok ? null : wageCheck.error);
+
+      // 任一阻断错误：结果统一显示 --，并清除黄色警告，避免错误与警告并存
+      if (!compCheck.ok || !wageCheck.ok) {
+        FT.renderNumber(outExemption, null, 'money');
+        FT.renderNumber(outTaxable, null, 'money');
+        FT.renderNumber(outTax, null, 'money');
+        FT.renderNumber(outNet, null, 'money');
+        FV.setFieldWarning(inputCompensation, null);
+        FV.setFieldWarning(inputAverageWage, null);
+        return;
+      }
+
+      var compensation = compCheck.value;
+      var averageWage = wageCheck.value;
+
+      // 非阻断黄色提示：补偿金为 0 / 未填有效年平均工资（影响免税额度）
+      FV.setFieldWarning(inputCompensation, compensation === 0
+        ? '当前补偿金总额为 0，税额和到手金额均为 0；如属于漏填，请补充实际补偿金。'
+        : null);
+      FV.setFieldWarning(inputAverageWage, averageWage <= 0
+        ? '未填写有效的上年度职工年平均工资，免税额度将按 0 计算，可能高估个税；实际免税基数以当地税务机关或自然人电子税务局扣缴端为准。'
+        : null);
 
       // 免税额度 = 当地上年度职工年平均工资 × 3
       var taxFreeAmount = averageWage * TAX_FREE_MULTIPLE;
