@@ -18,6 +18,7 @@
    * @param {number} [options.min=0] 允许的最小值
    * @param {number} [options.max=Number.MAX_SAFE_INTEGER] 允许的最大值
    * @param {boolean} [options.integer=false] 是否要求整数（小数仅 warning，不阻断）
+   * @param {boolean} [options.positive=false] 是否要求大于 0（用于 0 元没有测算意义的收入字段）
    * @param {boolean} [options.emptyAsZero=true] 可选字段为空时是否按 0 处理
    * @returns {{ok:boolean, value:number|null, error:string|null, warning:string|null, empty:boolean}}
    */
@@ -25,6 +26,7 @@
     var opts = options || {};
     var label = opts.label || '金额';
     var required = opts.required === true;
+    var positive = opts.positive === true;
     var min = opts.min != null && opts.min !== '' ? Number(opts.min) : 0;
     var max = opts.max != null && opts.max !== '' ? Number(opts.max) : MAX_SAFE;
     var emptyAsZero = opts.emptyAsZero !== false;
@@ -48,7 +50,16 @@
       return { ok: false, value: null, error: label + '数值过大，请确认输入是否正确。', warning: null, empty: false };
     }
     if (num < 0) {
-      return { ok: false, value: null, error: label + '不能为负数。', warning: null, empty: false };
+      return {
+        ok: false,
+        value: null,
+        error: label + (positive ? '不能为负数，需大于 0。' : '不能为负数。'),
+        warning: null,
+        empty: false
+      };
+    }
+    if (positive && num <= 0) {
+      return { ok: false, value: null, error: label + '需大于 0。', warning: null, empty: false };
     }
     if (isFinite(min) && num < min) {
       return { ok: false, value: null, error: label + '不能小于 ' + min + '。', warning: null, empty: false };

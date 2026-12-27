@@ -63,6 +63,7 @@
   <meta name="keywords" content="劳务报酬个税,劳务费计算器,预扣预缴,三级超额累进,兼职收入,自由职业,税后到手">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -252,6 +253,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -298,10 +300,25 @@ var _hmt = _hmt || [];
     var outNetIncome = document.getElementById('outNetIncome'); // 税后实际到手金额
     var tipNote = document.getElementById('tipNote');           // 动态提示
 
+    var FV = window.FinanceFormValidation;
+
     // ---------- 3. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var income = Math.max(0, FT.toNumber(inputIncome.value, 0));
+      // 输入校验：单次劳务报酬收入必填且必须大于 0（0 元没有预扣测算意义）
+      var incomeCheck = FV.parseAmount(inputIncome.value, {
+        label: '单次劳务报酬税前收入', required: true, positive: true
+      });
+      FV.setFieldError(inputIncome, incomeCheck.ok ? null : incomeCheck.error);
+
+      if (!incomeCheck.ok) {
+        FT.renderNumber(outTaxable, null, 'money');
+        FT.renderNumber(outTax, null, 'money');
+        FT.renderNumber(outNetIncome, null, 'money');
+        tipNote.textContent = '存在输入错误，修正后将自动恢复测算提示。';
+        return;
+      }
+
+      var income = incomeCheck.value;
 
       // 应纳税所得额：≤4000 扣 800，>4000 扣 20%
       var taxable = income <= FEE_LIMIT ? income - FEE_DEDUCTION : income * (1 - FEE_RATE);

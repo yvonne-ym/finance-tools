@@ -63,6 +63,7 @@
   <meta name="keywords" content="年终奖个税,单独计税,合并计税,年终奖税率表,个税对比,全年一次性奖金">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -319,6 +320,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -414,13 +416,40 @@ var _hmt = _hmt || [];
     var outTaxableCom = document.getElementById('outTaxableCom');     // 合并：全年应纳税所得额（含年终奖）
     var tipNote = document.getElementById('tipNote');                 // 动态提示
 
+    var FV = window.FinanceFormValidation;
+
     // ---------- 3. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var salary = Math.max(0, FT.toNumber(inputSalary.value, 0));
-      var insurance = Math.max(0, FT.toNumber(inputInsurance.value, 0));
-      var deduction = Math.max(0, FT.toNumber(inputDeduction.value, 0));
-      var bonus = Math.max(0, FT.toNumber(inputBonus.value, 0));
+      // 输入校验：月工资、年终奖必填（允许 0）；五险一金、专项附加扣除可选（空按 0）
+      var salaryCheck = FV.parseAmount(inputSalary.value, { label: '月工资税前金额', required: true });
+      var insuranceCheck = FV.parseAmount(inputInsurance.value, { label: '每月五险一金', required: false });
+      var deductionCheck = FV.parseAmount(inputDeduction.value, { label: '每月专项附加扣除', required: false });
+      var bonusCheck = FV.parseAmount(inputBonus.value, { label: '年终奖金额', required: true });
+
+      FV.setFieldError(inputSalary, salaryCheck.ok ? null : salaryCheck.error);
+      FV.setFieldError(inputInsurance, insuranceCheck.ok ? null : insuranceCheck.error);
+      FV.setFieldError(inputDeduction, deductionCheck.ok ? null : deductionCheck.error);
+      FV.setFieldError(inputBonus, bonusCheck.ok ? null : bonusCheck.error);
+
+      if (!salaryCheck.ok || !insuranceCheck.ok || !deductionCheck.ok || !bonusCheck.ok) {
+        FT.renderNumber(outSeparateTax, null, 'money');
+        FT.renderNumber(outCombinedTax, null, 'money');
+        FT.renderNumber(outDiff, null, 'money');
+        FT.renderNumber(outSalaryTaxSep, null, 'money');
+        FT.renderNumber(outSalaryTaxCom, null, 'money');
+        FT.renderNumber(outBonusTaxSep, null, 'money');
+        FT.renderNumber(outBonusTaxCom, null, 'money');
+        FT.renderNumber(outTaxableSep, null, 'money');
+        FT.renderNumber(outTaxableCom, null, 'money');
+        outRecommend.textContent = '请修正标红输入';
+        tipNote.textContent = '存在输入错误，修正标红字段后将自动恢复测算结果。';
+        return;
+      }
+
+      var salary = salaryCheck.value;
+      var insurance = insuranceCheck.value;
+      var deduction = deductionCheck.value;
+      var bonus = bonusCheck.value;
 
       // 工资部分全年应纳税所得额：收入 - 五险一金 - 专项附加 - 5000×12
       var salaryTaxable = salary * 12 - insurance * 12 - deduction * 12 - BASIC_DEDUCTION * 12;
@@ -449,17 +478,17 @@ var _hmt = _hmt || [];
       }
 
       // ---------- 4. 渲染结果（金额统一 2 位小数）----------
-      outSeparateTax.textContent = FT.formatMoney(totalSeparate);
-      outCombinedTax.textContent = FT.formatMoney(totalCombined);
-      outDiff.textContent = FT.formatMoney(diff);
+      FT.renderNumber(outSeparateTax, totalSeparate, 'money');
+      FT.renderNumber(outCombinedTax, totalCombined, 'money');
+      FT.renderNumber(outDiff, diff, 'money');
       outRecommend.textContent = recommendText;
 
-      outSalaryTaxSep.textContent = FT.formatMoney(salaryTax);
-      outSalaryTaxCom.textContent = FT.formatMoney(salaryTax);
-      outBonusTaxSep.textContent = FT.formatMoney(bonusTaxSeparate);
-      outBonusTaxCom.textContent = FT.formatMoney(bonusTaxCombined);
-      outTaxableSep.textContent = FT.formatMoney(salaryTaxable);
-      outTaxableCom.textContent = FT.formatMoney(combinedTaxable > 0 ? combinedTaxable : 0);
+      FT.renderNumber(outSalaryTaxSep, salaryTax, 'money');
+      FT.renderNumber(outSalaryTaxCom, salaryTax, 'money');
+      FT.renderNumber(outBonusTaxSep, bonusTaxSeparate, 'money');
+      FT.renderNumber(outBonusTaxCom, bonusTaxCombined, 'money');
+      FT.renderNumber(outTaxableSep, salaryTaxable, 'money');
+      FT.renderNumber(outTaxableCom, combinedTaxable > 0 ? combinedTaxable : 0, 'money');
 
       // ---------- 5. 动态提示 ----------
       if (salary <= 0 && bonus <= 0) {

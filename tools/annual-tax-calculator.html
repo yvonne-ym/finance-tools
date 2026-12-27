@@ -63,6 +63,7 @@
   <meta name="keywords" content="个税年度汇算,综合所得,应补税额,应退税额,年终奖计税,劳务报酬,年度个税">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
   <style>
     /* 单选按钮组：沿用全站输入框的尺寸/圆角/配色（仅本页使用） */
     .form-item .radio-group {
@@ -390,6 +391,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -470,18 +472,46 @@ var _hmt = _hmt || [];
       });
     }
 
+    var FV = window.FinanceFormValidation;
+
     // ---------- 3. 核心计算 ----------
     function calculate() {
-      var salary = Math.max(0, FT.toNumber(inputSalary.value, 0));
-      var bonus = Math.max(0, FT.toNumber(inputBonus.value, 0));
-      var labor = Math.max(0, FT.toNumber(inputLabor.value, 0));
-      var insurance = Math.max(0, FT.toNumber(inputInsurance.value, 0));
-      var deduction = Math.max(0, FT.toNumber(inputDeduction.value, 0));
-      var prepaid = Math.max(0, FT.toNumber(inputPrepaid.value, 0));
+      // 输入校验：全年工资薪金必填（允许 0），其余金额可选（空按 0），非法输入阻断
+      var salaryCheck = FV.parseAmount(inputSalary.value, { label: '全年工资薪金收入', required: true });
+      var bonusCheck = FV.parseAmount(inputBonus.value, { label: '全年一次性年终奖', required: false });
+      var laborCheck = FV.parseAmount(inputLabor.value, { label: '全年劳务报酬收入', required: false });
+      var insuranceCheck = FV.parseAmount(inputInsurance.value, { label: '全年五险一金个人缴纳合计', required: false });
+      var deductionCheck = FV.parseAmount(inputDeduction.value, { label: '全年专项附加扣除合计', required: false });
+      var prepaidCheck = FV.parseAmount(inputPrepaid.value, { label: '全年已预缴个税总额', required: false });
+
+      FV.setFieldError(inputSalary, salaryCheck.ok ? null : salaryCheck.error);
+      FV.setFieldError(inputBonus, bonusCheck.ok ? null : bonusCheck.error);
+      FV.setFieldError(inputLabor, laborCheck.ok ? null : laborCheck.error);
+      FV.setFieldError(inputInsurance, insuranceCheck.ok ? null : insuranceCheck.error);
+      FV.setFieldError(inputDeduction, deductionCheck.ok ? null : deductionCheck.error);
+      FV.setFieldError(inputPrepaid, prepaidCheck.ok ? null : prepaidCheck.error);
 
       var method = getRadioValue(radioBonusMethods) || 'separate';
       var isMerge = method === 'merge';
       refreshRadioStyles();
+
+      if (!salaryCheck.ok || !bonusCheck.ok || !laborCheck.ok || !insuranceCheck.ok
+        || !deductionCheck.ok || !prepaidCheck.ok) {
+        FT.renderNumber(outTaxable, null, 'money');
+        FT.renderNumber(outTotalTax, null, 'money');
+        FT.renderNumber(outPrepaid, null, 'money');
+        FT.renderNumber(outSettlement, null, 'money');
+        settlementLabel.textContent = '年度汇算';
+        tableBody.innerHTML = '<tr><td colspan="2">请先修正标红的输入项，修正后将自动恢复明细计算。</td></tr>';
+        return;
+      }
+
+      var salary = salaryCheck.value;
+      var bonus = bonusCheck.value;
+      var labor = laborCheck.value;
+      var insurance = insuranceCheck.value;
+      var deduction = deductionCheck.value;
+      var prepaid = prepaidCheck.value;
 
       // 劳务报酬收入额：收入 × (1 − 20%)
       var laborIncome = labor * 0.8;
