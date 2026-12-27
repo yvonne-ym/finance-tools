@@ -15,10 +15,11 @@
    * @param {Object} [options]
    * @param {string} [options.label] 字段中文名
    * @param {boolean} [options.required=false] 是否必填
-   * @param {number} [options.min=0] 允许的最小值
+   * @param {number|null} [options.min] 允许的最小值；默认 0，allowNegative=true 且未传 min 时允许负数；显式传入时以显式值为准
    * @param {number} [options.max=Number.MAX_SAFE_INTEGER] 允许的最大值
    * @param {boolean} [options.integer=false] 是否要求整数（小数仅 warning，不阻断）
    * @param {boolean} [options.positive=false] 是否要求大于 0（用于 0 元没有测算意义的收入字段）
+   * @param {boolean} [options.allowNegative=false] 是否允许负数（如 LPR 基点加点）；默认 false 保持原有行为
    * @param {boolean} [options.emptyAsZero=true] 可选字段为空时是否按 0 处理
    * @returns {{ok:boolean, value:number|null, error:string|null, warning:string|null, empty:boolean}}
    */
@@ -27,7 +28,9 @@
     var label = opts.label || '金额';
     var required = opts.required === true;
     var positive = opts.positive === true;
-    var min = opts.min != null && opts.min !== '' ? Number(opts.min) : 0;
+    var allowNegative = opts.allowNegative === true;
+    var hasExplicitMin = opts.min != null && opts.min !== '';
+    var min = hasExplicitMin ? Number(opts.min) : (allowNegative ? -MAX_SAFE : 0);
     var max = opts.max != null && opts.max !== '' ? Number(opts.max) : MAX_SAFE;
     var emptyAsZero = opts.emptyAsZero !== false;
     var text = raw == null ? '' : String(raw).trim();
@@ -46,10 +49,10 @@
     if (isNaN(num)) {
       return { ok: false, value: null, error: '请输入有效的' + label + '，只能填写数字。', warning: null, empty: false };
     }
-    if (!isFinite(num) || num > MAX_SAFE) {
+    if (!isFinite(num) || Math.abs(num) > MAX_SAFE) {
       return { ok: false, value: null, error: label + '数值过大，请确认输入是否正确。', warning: null, empty: false };
     }
-    if (num < 0) {
+    if (num < 0 && !allowNegative) {
       return {
         ok: false,
         value: null,

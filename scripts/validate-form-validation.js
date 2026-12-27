@@ -448,6 +448,64 @@ assert(checkFundYears('30.5').ok === false && /整数年/.test(checkFundYears('3
 assert(FV.parseAmount('-1', { label: '公积金年利率', required: true }).ok === false, '公积金年利率 -1 应非法');
 assert(fundHtml.includes('rateCheck.value > 100'), '公积金年利率应超过 100 才阻断');
 
+// ---------- LPR 利率换算计算器 + allowNegative ----------
+assert(FV.parseAmount('-20', { label: '基点加点', required: false, allowNegative: true }).ok === true
+  && FV.parseAmount('-20', { label: '基点加点', required: false, allowNegative: true }).value === -20,
+  'allowNegative=true 时 -20 应合法且 value=-20');
+assert(FV.parseAmount('-20', { label: '基点加点', required: false }).ok === false,
+  '不传 allowNegative 时 -20 仍应非法');
+assert(FV.parseAmount('', { label: '基点加点', required: false, allowNegative: true }).ok === true,
+  'allowNegative=true 时空值仍按 0 处理');
+assert(FV.parseAmount('abc', { label: '基点加点', allowNegative: true }).ok === false
+  && /只能填写数字/.test(FV.parseAmount('abc', { label: '基点加点', allowNegative: true }).error || ''),
+  'allowNegative=true 时非数字仍错误');
+assert(FV.parseAmount('Infinity', { label: '基点加点', allowNegative: true }).ok === false,
+  'allowNegative=true 时 Infinity 仍错误');
+assert(FV.parseAmount(String(Number.MAX_SAFE_INTEGER + 10), { label: '基点加点', allowNegative: true }).ok === false,
+  'allowNegative=true 时超安全整数仍错误');
+assert(FV.parseAmount('-200', { label: '基点加点', allowNegative: true, min: -100 }).ok === false,
+  '显式 min: -100 时 -200 应被拦截');
+
+const lprHtml = fs.readFileSync(path.join(__dirname, '../tools/lpr-calculator.html'), 'utf8');
+checkCommonPage('lpr-calculator.html', lprHtml);
+assert(lprHtml.includes('FV.checkWholeNumber(inputYears.value'), 'LPR 页贷款年限应使用 FV.checkWholeNumber 校验');
+assert(lprHtml.includes('allowNegative: true'), 'LPR 页 BP 应启用 allowNegative: true');
+assert(lprHtml.includes('FV.setFieldWarning'), 'LPR 页应调用 FV.setFieldWarning');
+assert(/id="lprRate"[^>]*max="100"/.test(lprHtml), 'LPR 输入框 max 应调整为 100');
+assert(!/id="bpValue"[^>]*min="-500"/.test(lprHtml), 'BP 输入框不应再以 min=-500 作为硬边界');
+[
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputAmount\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputYears\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputLpr\.value/,
+  /FT\.toNumber\(inputBp\.value,\s*0\)/,
+  /Math\.max\(\s*0\s*,\s*lpr\s*\+\s*bp\s*\/\s*100\s*\)/
+].forEach(function (re) {
+  assert(!re.test(lprHtml), 'LPR 页仍存在旧静默写法：' + re);
+});
+assert(lprHtml.includes('FT.renderNumber(outRate, null, \'percent\')'), 'outRate 阻断时应 renderNumber(null, percent)');
+assert(lprHtml.includes('FT.renderNumber(outMonthlyRate, null)'), 'outMonthlyRate 阻断时应 renderNumber(null)');
+['outMonthly', 'outInterest', 'outTotal'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(lprHtml),
+    `LPR 页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+assert(lprHtml.includes('bp / 100') && lprHtml.includes('annualRate / 100 / 12') && lprHtml.includes('years * 12'),
+  'LPR 页应保留 bp/100、月利率与期数公式');
+assert(lprHtml.includes('Math.pow(1 + monthlyRate, periods)'), 'LPR 页应保留等额本息 pow 公式');
+assert(lprHtml.includes('monthlyPrincipal') && lprHtml.includes('principal * monthlyRate * (periods + 1) / 2'),
+  'LPR 页应保留等额本金公式');
+assert(lprHtml.includes('FT.formatMoney(annualRate / 12, 4)'), '应保留月利率 4 位小数展示');
+assert(lprHtml.includes('100,000 万元，即 10 亿元'), 'LPR 页缺少 100,000 万元阈值说明');
+assert(lprHtml.includes('0.0395 应填写为 3.95'), 'LPR 页缺少小数形式示例');
+assert(lprHtml.includes('应输入 50BP，而不是 0.5BP'), 'LPR 页缺少 50BP 单位提示');
+assert(lprHtml.includes('实际执行年利率为负数'), 'LPR 页缺少负执行利率提示');
+assert(lprHtml.includes('LPR 与加点合计后的执行年利率超过 100%'), 'LPR 页缺少执行利率超 100% 提示');
+assert(lprHtml.includes('当前 LPR 数值明显高于常见报价区间'), 'LPR 页缺少 LPR 高于 20 的黄色提示');
+assert(lprHtml.includes('当前加点幅度超过 500BP'), 'LPR 页缺少 BP 超过 500 的黄色提示');
+assert(lprHtml.includes('if (lprCheck.ok && lprCheck.value > 100)')
+  && !lprHtml.includes('if (lprCheck.ok && lprCheck.value > 20)'),
+  'LPR 硬阻断应仅针对 >100，而非 >20');
+assert(lprHtml.includes('FV.setFieldWarning(inputLpr, lpr > 20'), 'LPR >20 应为黄色 warning 条件');
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -471,6 +529,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');

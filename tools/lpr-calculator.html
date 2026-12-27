@@ -63,6 +63,7 @@
   <meta name="keywords" content="LPR计算器,房贷利率换算,LPR加点,基点BP,房贷月供,实际执行利率">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
   <style>
     /* 单选按钮组：沿用全站输入框的尺寸/圆角/配色（仅本页使用） */
     .form-item .radio-group {
@@ -191,7 +192,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="lprRate">5年期以上LPR利率</label>
             <div class="input-wrap">
-              <input type="number" id="lprRate" value="3.95" min="0" max="20" step="0.01" inputmode="decimal">
+              <input type="number" id="lprRate" value="3.95" min="0" max="100" step="0.01" inputmode="decimal">
               <span class="unit">%</span>
             </div>
             <div class="hint">以最新一期 LPR 报价为准</div>
@@ -201,7 +202,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="bpValue">基点加点</label>
             <div class="input-wrap">
-              <input type="number" id="bpValue" value="0" min="-500" max="500" step="1" inputmode="decimal">
+              <input type="number" id="bpValue" value="0" step="any" inputmode="decimal">
               <span class="unit">BP</span>
             </div>
             <div class="hint">1BP = 0.01%，加点可为负数（利率折扣）</div>
@@ -333,6 +334,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -344,6 +346,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputAmount = document.getElementById('loanAmount'); // 贷款总额（万元）
@@ -377,18 +380,91 @@ var _hmt = _hmt || [];
 
     // ---------- 3. 核心计算 ----------
     function calculate() {
-      var principal = Math.max(0, FT.toNumber(inputAmount.value, 0)) * 10000; // 万元 → 元
-      var years = Math.max(0, FT.toNumber(inputYears.value, 0));
-      var lpr = Math.max(0, FT.toNumber(inputLpr.value, 0));
-      var bp = FT.toNumber(inputBp.value, 0); // 允许负加点
+      // 输入校验：贷款总额必填且大于 0；年限 1–40 整数；LPR 必填（允许 0）；BP 可选、允许负数
+      var amountCheck = FV.parseAmount(inputAmount.value, { label: '贷款总额', required: true, positive: true });
+      var yearsCheck = FV.checkWholeNumber(inputYears.value, {
+        label: '贷款年限',
+        required: true,
+        positive: true,
+        max: 40,
+        decimalError: '贷款年限需为整数年；不足一年的期限请按贷款合同约定填写最接近的整年。',
+        overMaxError: '贷款年限应在 1–40 年之间；如贷款合同或银行规则另有期限规定，请以贷款合同和银行规则为准。'
+      });
+      var lprCheck = FV.parseAmount(inputLpr.value, { label: '5年期以上LPR', required: true });
+      var bpCheck = FV.parseAmount(inputBp.value, { label: '基点加点', required: false, allowNegative: true });
+
+      // 防误输入阈值：输入框单位为万元，超过 100,000 万元（10 亿）视为疑似多输位数（非贷款政策上限）
+      if (amountCheck.ok && amountCheck.value > 100000) {
+        amountCheck = {
+          ok: false,
+          value: null,
+          error: '贷款总额明显超出常见个人住房贷款范围（当前防误输入上限为 100,000 万元，即 10 亿元），请确认单位是否为万元或是否多输入了数字；该上限不是贷款政策上限。'
+        };
+      }
+      if (lprCheck.ok && lprCheck.value > 100) {
+        lprCheck = {
+          ok: false,
+          value: null,
+          error: '5年期以上LPR应在 0–100（%）之间；如输入的是小数形式，请改为百分数，例如 0.0395 应填写为 3.95。'
+        };
+      }
+
+      // 派生执行利率校验：LPR + BP/100 必须落在 0–100% 之间
+      var rateError = null;
+      if (lprCheck.ok && bpCheck.ok) {
+        var derivedRate = lprCheck.value + bpCheck.value / 100;
+        if (derivedRate < 0) {
+          rateError = '按当前 LPR 与加点计算，实际执行年利率为负数（当前为 ' + derivedRate.toFixed(2)
+            + '%），不符合本计算器适用的常规房贷测算口径；请核对 LPR、加点正负号以及 BP 单位。';
+        } else if (derivedRate > 100) {
+          rateError = 'LPR 与加点合计后的执行年利率超过 100%，请核对 LPR 和 BP 输入是否正确。';
+        }
+      }
+
+      FV.setFieldError(inputAmount, amountCheck.ok ? null : amountCheck.error);
+      FV.setFieldError(inputYears, yearsCheck.ok ? null : yearsCheck.error);
+      FV.setFieldError(inputLpr, lprCheck.ok ? null : lprCheck.error);
+      FV.setFieldError(inputBp, bpCheck.ok ? rateError : bpCheck.error);
+
+      var method = getRadioValue(radioMethods) || 'ep';
+      refreshRadioStyles();
+
+      // 任一阻断错误：5 个结果统一显示 --，并清除黄色提示
+      if (!amountCheck.ok || !yearsCheck.ok || !lprCheck.ok || !bpCheck.ok || rateError) {
+        monthlyLabel.textContent = method === 'ei' ? '首月月供' : '每月月供';
+        FT.renderNumber(outRate, null, 'percent');
+        FT.renderNumber(outMonthlyRate, null);
+        FT.renderNumber(outMonthly, null, 'money');
+        FT.renderNumber(outInterest, null, 'money');
+        FT.renderNumber(outTotal, null, 'money');
+        FV.setFieldWarning(inputLpr, null);
+        FV.setFieldWarning(inputBp, null);
+        return;
+      }
+
+      var principal = amountCheck.value * 10000; // 万元 → 元
+      var years = yearsCheck.value;
+      var lpr = lprCheck.value;
+      var bp = bpCheck.value; // 允许负加点
 
       // 实际执行年利率 = LPR + 基点 ÷ 100
-      var annualRate = Math.max(0, lpr + bp / 100);
-      var monthlyRate = annualRate / 100 / 12;
-      var periods = Math.round(years * 12);
-      var method = getRadioValue(radioMethods) || 'ep';
+      var annualRate = lpr + bp / 100;
 
-      refreshRadioStyles();
+      // 非阻断黄色提示：LPR 明显偏高 / BP 幅度异常或不足 1BP
+      FV.setFieldWarning(inputLpr, lpr > 20
+        ? '当前 LPR 数值明显高于常见报价区间，请确认是否误将小数形式填成百分数，或是否多输入了数字；该提示不替代官方 LPR 报价。'
+        : null);
+      var bpAbs = Math.abs(bp);
+      if (bpAbs > 500) {
+        FV.setFieldWarning(inputBp, '当前加点幅度超过 500BP（即 5 个百分点），请确认单位是否为 BP、是否误填为百分数；实际合同加点以贷款合同为准。');
+      } else if (bp !== 0 && bpAbs < 1) {
+        FV.setFieldWarning(inputBp, '当前按不足 1BP 计算；如果你想填写的是 0.5 个百分点，应输入 50BP，而不是 0.5BP。');
+      } else {
+        FV.setFieldWarning(inputBp, null);
+      }
+
+      var monthlyRate = annualRate / 100 / 12;
+      var periods = years * 12;
 
       var monthly = 0;
       var interest = 0;
