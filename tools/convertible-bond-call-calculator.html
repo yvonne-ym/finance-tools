@@ -63,6 +63,7 @@
   <meta name="keywords" content="可转债强赎,强制赎回,强赎触发价,转股价,130%条款,可转债风险">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -165,6 +166,9 @@ var _hmt = _hmt || [];
           </div>
         </div>
 
+        <!-- 动态提示（默认隐藏） -->
+        <div class="note" id="calcWarn" hidden></div>
+
         <div class="note">
           风险提示：强赎触发通常要求连续若干交易日满足条件，具体以公司公告为准。触发后公司有权按面值加应计利息赎回未转股可转债，高价买入者可能面临较大损失。
         </div>
@@ -257,6 +261,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -268,6 +273,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputConversionPrice = document.getElementById('conversionPrice'); // 转股价
@@ -276,23 +282,80 @@ var _hmt = _hmt || [];
 
     var outTriggerPrice = document.getElementById('outTriggerPrice'); // 强赎触发价
     var outGap = document.getElementById('outGap');                   // 距强赎价涨幅
+    var calcWarn = document.getElementById('calcWarn');               // 动态提示
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      var conversionPrice = Math.max(0, FT.toNumber(inputConversionPrice.value, 0));
-      var triggerRatio = Math.max(0, FT.toNumber(inputTriggerRatio.value, 0));
-      var currentPrice = Math.max(0, FT.toNumber(inputCurrentPrice.value, 0));
+      // 输入校验：转股价必填正数；触发比例 100–300；现价选填、填写时为正数
+      var conversionCheck = FV.parseAmount(inputConversionPrice.value, {
+        label: '可转债转股价',
+        required: true,
+        positive: true
+      });
+      var ratioCheck = FV.parseAmount(inputTriggerRatio.value, {
+        label: '强赎触发比例',
+        required: true,
+        min: 100,
+        max: 300
+      });
+      var currentCheck = FV.parseAmount(inputCurrentPrice.value, {
+        label: '当前正股价格',
+        required: false,
+        positive: true
+      });
+
+      FV.setFieldError(inputConversionPrice, conversionCheck.ok ? null : conversionCheck.error);
+      FV.setFieldError(inputTriggerRatio, ratioCheck.ok ? null : ratioCheck.error);
+      FV.setFieldError(inputCurrentPrice, currentCheck.ok ? null : currentCheck.error);
+
+      if (!conversionCheck.ok || !ratioCheck.ok || !currentCheck.ok) {
+        FT.renderNumber(outTriggerPrice, null, 'money');
+        FT.renderNumber(outGap, null, 'percent');
+        calcWarn.hidden = true;
+        calcWarn.textContent = '';
+        return;
+      }
+
+      var conversionPrice = conversionCheck.value;
+      var triggerRatio = ratioCheck.value;
 
       // 强赎触发价 = 转股价 × 触发比例
       var triggerPrice = conversionPrice * triggerRatio / 100;
-      // 距强赎价涨幅：正数表示还需上涨，负数表示已高于触发价
-      var gap = (currentPrice > 0 && triggerPrice > 0)
-        ? (triggerPrice - currentPrice) / currentPrice * 100
-        : null;
 
-      // ---------- 3. 渲染结果（统一 2 位小数） ----------
+      if (!isFinite(triggerPrice)) {
+        FT.renderNumber(outTriggerPrice, null, 'money');
+        FT.renderNumber(outGap, null, 'percent');
+        calcWarn.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        calcWarn.hidden = false;
+        return;
+      }
+
+      // 当前股价留空：仅展示触发价，不计算涨幅
+      if (currentCheck.empty) {
+        FT.renderNumber(outTriggerPrice, triggerPrice, 'money');
+        FT.renderNumber(outGap, null, 'percent');
+        calcWarn.textContent = '未填写当前正股价格，仅计算强赎触发价；填写现价后可测算距离触发价的涨跌幅。';
+        calcWarn.hidden = false;
+        return;
+      }
+
+      var currentPrice = currentCheck.value;
+      // 距强赎价涨幅：正数表示还需上涨，负数表示已高于触发价
+      var gap = (triggerPrice - currentPrice) / currentPrice * 100;
+
+      if (!isFinite(gap)) {
+        FT.renderNumber(outTriggerPrice, null, 'money');
+        FT.renderNumber(outGap, null, 'percent');
+        calcWarn.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        calcWarn.hidden = false;
+        return;
+      }
+
+      // ---------- 3. 渲染结果（统一 2 位小数，负涨幅自动标红） ----------
       FT.renderNumber(outTriggerPrice, triggerPrice, 'money');
       FT.renderNumber(outGap, gap, 'percent');
+      calcWarn.hidden = true;
+      calcWarn.textContent = '';
     }
 
     // ---------- 4. 绑定实时计算：输入即算，无需点按钮 ----------

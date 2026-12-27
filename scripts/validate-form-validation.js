@@ -3195,6 +3195,117 @@ assert(cbYieldHtml.includes('当前输入组合产生的结果超出可展示范
   }
 })();
 
+// ---------- 可转债强赎价格测算器 ----------
+const cbCallHtml = fs.readFileSync(path.join(__dirname, '../tools/convertible-bond-call-calculator.html'), 'utf8');
+checkCommonPage('convertible-bond-call-calculator.html', cbCallHtml);
+[
+  /FT\.toNumber\(inputConversionPrice\.value/,
+  /FT\.toNumber\(inputTriggerRatio\.value/,
+  /FT\.toNumber\(inputCurrentPrice\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/
+].forEach(function (re) {
+  assert(!re.test(cbCallHtml), '可转债强赎页仍存在旧静默写法：' + re);
+});
+assert(cbCallHtml.includes('conversionPrice * triggerRatio / 100')
+  && cbCallHtml.includes('(triggerPrice - currentPrice) / currentPrice * 100'),
+  '可转债强赎页应保留强赎触发价与距离涨幅公式');
+assert(/FT\.renderNumber\(outTriggerPrice, null, 'money'\)/.test(cbCallHtml)
+  && /FT\.renderNumber\(outGap, null, 'percent'\)/.test(cbCallHtml),
+  '可转债强赎页阻断时两个结果应 renderNumber(null, ...)');
+assert(cbCallHtml.includes('未填写当前正股价格，仅计算强赎触发价；填写现价后可测算距离触发价的涨跌幅。'),
+  '可转债强赎页缺少当前股价留空提示文案');
+assert(cbCallHtml.includes('当前输入组合产生的结果超出可展示范围，请调小数值后重试。'),
+  '可转债强赎页缺少结果超范围提示文案');
+
+(function () {
+  const stub = makeTaxPageStub([
+    'conversionPrice', 'triggerRatio', 'currentPrice',
+    'outTriggerPrice', 'outGap', 'calcWarn'
+  ]);
+  const els = stub.els;
+  els.conversionPrice.value = '10';
+  els.triggerRatio.value = '130';
+  els.currentPrice.value = '12';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/convertible-bond-call-calculator.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(cbCallHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', '可转债强赎页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+
+    const reset = function () {
+      els.conversionPrice.value = '10';
+      els.triggerRatio.value = '130';
+      els.currentPrice.value = '12';
+    };
+
+    // 1. 默认场景
+    assert(els.outTriggerPrice.textContent === '13.00', '可转债强赎默认触发价应为 13.00');
+    assert(els.outGap.textContent === '8.33', '可转债强赎默认距离涨幅应为 8.33');
+
+    // 2. 当前股价高于触发价
+    els.currentPrice.value = '14';
+    calculateFn();
+    assert(els.outTriggerPrice.textContent === '13.00', '当前股价 14 时触发价仍应为 13.00');
+    assert(els.outGap.textContent === '-7.14', '当前股价 14 时距离涨幅应为 -7.14（保留负号/负数样式）');
+
+    // 3. 当前股价留空
+    reset();
+    els.currentPrice.value = '';
+    calculateFn();
+    assert(els.currentPrice.value === '', '当前股价留空时输入框应保持空字符串');
+    assert(els.outTriggerPrice.textContent === '13.00', '当前股价留空时触发价仍应为 13.00');
+    assert(els.outGap.textContent === '--', '当前股价留空时距离涨幅应显示 --');
+    const curErr = stub.documentStub.getElementById('currentPrice-error');
+    assert(!curErr || curErr.textContent === '', '当前股价留空不应出现字段错误');
+    assert(els.calcWarn.hidden === false
+      && els.calcWarn.textContent.indexOf('仅计算强赎触发价') > -1,
+      '当前股价留空时 calcWarn 应提示仅计算强赎触发价');
+
+    // 4. 字段非法与合法边界
+    ['', 'abc', '-1', '0'].forEach(function (raw) {
+      reset();
+      els.conversionPrice.value = raw;
+      calculateFn();
+      assert(els.outTriggerPrice.textContent === '--' && els.outGap.textContent === '--',
+        `转股价 ${JSON.stringify(raw)} 时两个结果应显示 --`);
+      assert(els.calcWarn.hidden === true, `转股价 ${JSON.stringify(raw)} 时应隐藏 calcWarn`);
+      assert(els.conversionPrice.value === raw, `转股价 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+    });
+    ['', 'abc', '-1', '0', '99', '301'].forEach(function (raw) {
+      reset();
+      els.triggerRatio.value = raw;
+      calculateFn();
+      assert(els.outTriggerPrice.textContent === '--' && els.outGap.textContent === '--',
+        `触发比例 ${JSON.stringify(raw)} 时两个结果应显示 --`);
+      assert(els.triggerRatio.value === raw, `触发比例 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+    });
+    ['100', '130.5', '300'].forEach(function (raw) {
+      reset();
+      els.triggerRatio.value = raw;
+      calculateFn();
+      assert(els.outTriggerPrice.textContent !== '--' && els.outGap.textContent !== '--',
+        `触发比例 ${raw} 应合法`);
+    });
+    ['abc', '-1', '0'].forEach(function (raw) {
+      reset();
+      els.currentPrice.value = raw;
+      calculateFn();
+      assert(els.outTriggerPrice.textContent === '--' && els.outGap.textContent === '--',
+        `当前股价 ${JSON.stringify(raw)} 时两个结果应显示 --`);
+      assert(els.currentPrice.value === raw, `当前股价 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+    });
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -3218,6 +3329,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money / equity-dilution-calculator / convertible-bond-value / convertible-bond-yield 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money / equity-dilution-calculator / convertible-bond-value / convertible-bond-yield / convertible-bond-call-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
