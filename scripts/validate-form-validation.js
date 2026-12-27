@@ -1084,6 +1084,7 @@ function makeTaxPageStub(ids) {
       el.textContent = Number(value).toFixed(2);
     },
     formatMoney: fmt,
+    formatPercent: fmt,
     bindLiveCalc: function (el, fn) { calculateFn = fn; }
   };
   return {
@@ -1247,6 +1248,88 @@ assert(corpHtml.includes('执行至 2027 年 12 月 31 日'), '企业所得税�
   });
 })();
 
+// ---------- 增值税简易测算计算器 ----------
+const vatHtml = fs.readFileSync(path.join(__dirname, '../tools/vat-simple-calculator.html'), 'utf8');
+checkCommonPage('vat-simple-calculator.html', vatHtml);
+assert(vatHtml.includes('FV.setFieldError'), '增值税简易页应调用 FV.setFieldError');
+assert(!/FT\.toNumber\(inputAmount\.value/.test(vatHtml), '增值税简易页不应再用 FT.toNumber(inputAmount.value)');
+assert(!/FT\.toNumber\(inputRate\.value/.test(vatHtml), '增值税简易页不应再用 FT.toNumber(inputRate.value)');
+assert(!/Math\.max\(\s*0\s*,\s*FT\.toNumber/.test(vatHtml), '增值税简易页不应再用 Math.max(0, FT.toNumber) 静默转 0');
+assert(vatHtml.includes('inclusive / (1 + rate)') && vatHtml.includes('exclusive * rate'),
+  '增值税简易页应保留价税分离公式');
+['outExclusive', 'outVat'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(vatHtml),
+    `增值税简易页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+assert(vatHtml.includes('请先修正标红输入项，修正后将自动恢复测算。'), '增值税简易页缺少阻断提示文案');
+
+(function () {
+  const stub = makeTaxPageStub(['inclusiveAmount', 'levyRate', 'outExclusive', 'outVat', 'tipNote']);
+  const inputAmount = stub.els.inclusiveAmount;
+  const inputRate = stub.els.levyRate;
+  inputAmount.value = '100000';
+  inputRate.value = '3';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/vat-simple-calculator.html' }
+  };
+  runBizScript(vatHtml, sandbox);
+  const calculateFn = stub.getCalculate();
+  assert(typeof calculateFn === 'function', '增值税简易页业务脚本应绑定实时计算');
+  if (!calculateFn) return;
+  const els = stub.els;
+
+  assert(els.outExclusive.textContent === '97087.38', '增值税简易页默认 100000/3% 不含税收入应为 97087.38');
+  assert(els.outVat.textContent === '2912.62', '增值税简易页默认 100000/3% 应交增值税应为 2912.62');
+
+  inputRate.value = '1';
+  calculateFn();
+  assert(els.outExclusive.textContent === '99009.90' && els.outVat.textContent === '990.10',
+    '增值税简易页 1% 不含税收入应为 99009.90、税额 990.10');
+
+  inputRate.value = '5';
+  calculateFn();
+  assert(els.outExclusive.textContent === '95238.10' && els.outVat.textContent === '4761.90',
+    '增值税简易页 5% 不含税收入应为 95238.10、税额 4761.90');
+
+  inputRate.value = '0';
+  calculateFn();
+  assert(els.outExclusive.textContent === '100000.00' && els.outVat.textContent === '0.00',
+    '增值税简易页 0% 不含税收入应为 100000.00、税额 0.00');
+
+  inputRate.value = '3';
+  ['', 'abc', '-1', '0'].forEach(function (raw) {
+    inputAmount.value = raw;
+    calculateFn();
+    assert(els.outExclusive.textContent === '--' && els.outVat.textContent === '--',
+      `含税收入 ${JSON.stringify(raw)} 时两个金额结果应显示 --`);
+    assert(els.tipNote.textContent === '请先修正标红输入项，修正后将自动恢复测算。',
+      `含税收入 ${JSON.stringify(raw)} 时应显示阻断提示`);
+    assert(inputAmount.value === raw, `含税收入 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+  });
+
+  inputAmount.value = '100000';
+  ['', 'abc', '-1', '101'].forEach(function (raw) {
+    inputRate.value = raw;
+    calculateFn();
+    assert(els.outExclusive.textContent === '--' && els.outVat.textContent === '--',
+      `征收率 ${JSON.stringify(raw)} 时两个金额结果应显示 --`);
+    assert(els.tipNote.textContent === '请先修正标红输入项，修正后将自动恢复测算。',
+      `征收率 ${JSON.stringify(raw)} 时应显示阻断提示`);
+    assert(inputRate.value === raw, `征收率 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+  });
+
+  inputRate.value = '100';
+  calculateFn();
+  assert(els.outExclusive.textContent === '50000.00' && els.outVat.textContent === '50000.00',
+    '征收率 100 应合法且正常计算');
+
+  inputRate.value = '1.5';
+  calculateFn();
+  assert(els.outExclusive.textContent === '98522.17', '征收率 1.5 应允许小数并正常计算');
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -1270,6 +1353,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
