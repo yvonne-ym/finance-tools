@@ -342,6 +342,57 @@ assert(loanHtml.includes('monthlyPrincipal') && loanHtml.includes('ebjDecrease')
 assert(loanHtml.includes('outInterestDiff') && loanHtml.includes('recommendText'),
   '应保留利息差额与推荐逻辑');
 
+// ---------- 提前还款计算器 ----------
+const prepayHtml = fs.readFileSync(path.join(__dirname, '../tools/loan-prepayment-calculator.html'), 'utf8');
+checkCommonPage('loan-prepayment-calculator.html', prepayHtml);
+assert(prepayHtml.includes('FV.setFieldWarning'), '提前还款页应调用 FV.setFieldWarning');
+assert(prepayHtml.includes('FV.checkWholeNumber(inputPaid.value'), '已还款期数应使用 FV.checkWholeNumber 校验');
+[
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputAmount\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputRate\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputYears\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputPrepay\.value/,
+  /Math\.round\(\s*Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputPaid\.value/
+].forEach(function (re) {
+  assert(!re.test(prepayHtml), '提前还款页仍存在旧的 FT.toNumber 静默转 0 写法：' + re);
+});
+['outBalanceBefore', 'outBalanceAfter', 'outBaseInterest', 'outShortenMonthly', 'outShortenInterest',
+  'outShortenSaving', 'outReduceMonthly', 'outReduceInterest', 'outReduceSaving'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(prepayHtml),
+    `提前还款页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+assert(prepayHtml.includes("outShortenPeriods.textContent = '--'") && prepayHtml.includes("outReducePeriods.textContent = '--'"),
+  '提前还款页阻断时两个期数节点应显示 --');
+assert(prepayHtml.includes('存在输入错误，修正标红字段后将自动恢复测算结果。'), '提前还款页阻断时应更新 tipNote');
+
+// 公式保留
+assert(prepayHtml.includes('* 10000'), '应保留万元 → 元换算');
+assert(prepayHtml.includes('annualRate / 100 / 12'), '应保留月利率公式');
+assert(prepayHtml.includes('years * 12'), '应保留总期数公式');
+assert(prepayHtml.includes('function remainingPrincipal('), '应保留 remainingPrincipal');
+assert(prepayHtml.includes('function simulate('), '应保留 simulate');
+assert(prepayHtml.includes('outShortenSaving') && prepayHtml.includes('outReduceSaving'),
+  '应保留两种方案节省利息渲染');
+
+// 文案
+assert(prepayHtml.includes('100,000 万元，即 10 亿元'), '缺少 100,000 万元防误输入阈值说明');
+assert(prepayHtml.includes('例如 0.042 应填写为 4.2'), '缺少年利率小数形式提示');
+assert(prepayHtml.includes('已还款期数不能超过贷款总期数'), '缺少已还期数超总期数提示');
+assert(prepayHtml.includes('以贷款银行结清试算为准'), '缺少提前还款超过剩余本金的黄色提示');
+assert(prepayHtml.includes('贷款已结清，无需提前还款测算'), '缺少贷款已结清提示');
+assert(prepayHtml.includes('贷款已按总期数结清，继续填写提前还款金额不会产生新的还款方案'),
+  '缺少结清后填写提前还款金额的提示');
+
+// 边界：万元阈值、年利率 0 合法
+assert(FV.parseAmount('100000', { label: '原贷款总额', required: true, positive: true }).ok === true,
+  '100,000 万元应解析合法（是否拦截由页面阈值判断）');
+assert(prepayHtml.includes('amountCheck.value > 100000') && prepayHtml.includes('prepayCheck.value > 100000'),
+  '万元防误输入阈值应为严格大于 100,000');
+assert(FV.parseAmount('0', { label: '贷款年利率', required: true }).ok === true, '年利率 0 应合法');
+assert(FV.checkWholeNumber('360', { label: '已还款期数', required: false }).ok === true, '整数期数 360 应合法');
+assert(FV.checkWholeNumber('12.5', { label: '已还款期数', required: false, decimalError: '已还款期数需为整数月。' }).ok === false,
+  '小数已还期数应非法');
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -365,6 +416,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator 校验、阻断兜底与公式保留检查通过');
+console.log('loan-calculator / loan-prepayment-calculator 校验、阻断兜底与公式保留检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
