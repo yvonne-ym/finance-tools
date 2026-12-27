@@ -2806,6 +2806,149 @@ assert(tvmHtml.includes('折现差额（未来金额−现值）'), 'PV 模式�
   }
 })();
 
+// ---------- 股权稀释简易测算器 ----------
+const equityHtml = fs.readFileSync(path.join(__dirname, '../tools/equity-dilution-calculator.html'), 'utf8');
+checkCommonPage('equity-dilution-calculator.html', equityHtml);
+[
+  /FT\.toNumber\(inputFounderShares\.value/,
+  /FT\.toNumber\(inputTotalShares\.value/,
+  /FT\.toNumber\(inputPreValuation\.value/,
+  /FT\.toNumber\(inputFunding\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/
+].forEach(function (re) {
+  assert(!re.test(equityHtml), '股权稀释页仍存在旧静默写法：' + re);
+});
+assert(equityHtml.includes('preValuation / totalShares')
+  && equityHtml.includes('funding / pricePerShare')
+  && equityHtml.includes('totalShares + newShares')
+  && equityHtml.includes('founderShares / totalShares * 100')
+  && equityHtml.includes('founderShares / postShares * 100')
+  && equityHtml.includes('preFounderRatio - postFounderRatio')
+  && equityHtml.includes('newShares / postShares * 100'), '股权稀释页应保留核心计算公式');
+assert(equityHtml.includes('创始人持股数量不能大于公司当前总股本，请核对持股数或总股本。'),
+  '股权稀释页缺少跨字段校验错误文案');
+assert(equityHtml.includes('融资金额为 0 时不产生新增股份，创始人持股比例不变。'),
+  '股权稀释页缺少 funding 为 0 的提示文案');
+assert(equityHtml.includes('当前输入组合产生的结果超出可展示范围，请调小数值后重试。'),
+  '股权稀释页缺少结果超范围提示文案');
+
+(function () {
+  const stub = makeTaxPageStub([
+    'founderShares', 'totalShares', 'preValuation', 'funding',
+    'outPostShares', 'outFounderRatio', 'outDilution', 'outInvestorRatio',
+    'outPreFounderRatio', 'outPricePerShare', 'outNewShares', 'outPostValuation', 'tipNote'
+  ]);
+  const els = stub.els;
+  els.founderShares.value = '6000000';
+  els.totalShares.value = '10000000';
+  els.preValuation.value = '50000000';
+  els.funding.value = '10000000';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/equity-dilution-calculator.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(equityHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', '股权稀释页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+
+    const reset = function () {
+      els.founderShares.value = '6000000';
+      els.totalShares.value = '10000000';
+      els.preValuation.value = '50000000';
+      els.funding.value = '10000000';
+    };
+    const allBlocked = function () {
+      return els.outPostShares.textContent === '--'
+        && els.outFounderRatio.textContent === '--'
+        && els.outDilution.textContent === '--'
+        && els.outInvestorRatio.textContent === '--'
+        && els.outPreFounderRatio.textContent === '--'
+        && els.outPricePerShare.textContent === '--'
+        && els.outNewShares.textContent === '--'
+        && els.outPostValuation.textContent === '--';
+    };
+
+    // 1. 默认场景
+    assert(els.outPostShares.textContent === '12000000.00', '股权稀释默认融资后总股本应为 12000000.00');
+    assert(els.outFounderRatio.textContent === '50.00', '股权稀释默认创始人融资后比例应为 50.00');
+    assert(els.outDilution.textContent === '10.00', '股权稀释默认稀释幅度应为 10.00');
+    assert(els.outInvestorRatio.textContent === '16.67', '股权稀释默认新投资者比例应为 16.67');
+    assert(els.outPreFounderRatio.textContent === '60.00%', '股权稀释默认融资前创始人比例应为 60.00%');
+    assert(els.outPricePerShare.textContent === '5.00 元', '股权稀释默认每股价格应为 5.00 元');
+    assert(els.outNewShares.textContent.replace(/,/g, '') === '2000000.00 股',
+      '股权稀释默认新增股份应为 2000000.00 股');
+    assert(els.outPostValuation.textContent.replace(/,/g, '') === '60000000.00 元',
+      '股权稀释默认融资后估值应为 60000000.00 元');
+
+    // 2. funding = 0
+    reset();
+    els.funding.value = '0';
+    calculateFn();
+    assert(els.outNewShares.textContent === '0.00 股', 'funding 为 0 时新增股份应为 0.00');
+    assert(els.outPostShares.textContent === '10000000.00', 'funding 为 0 时融资后总股本等于当前总股本');
+    assert(els.outFounderRatio.textContent === '60.00', 'funding 为 0 时创始人比例应为 60.00');
+    assert(els.outDilution.textContent === '0.00', 'funding 为 0 时稀释幅度应为 0.00');
+    assert(els.outInvestorRatio.textContent === '0.00', 'funding 为 0 时新投资者比例应为 0.00');
+    assert(els.outPostValuation.textContent.replace(/,/g, '') === '50000000.00 元',
+      'funding 为 0 时融资后估值应等于融资前估值');
+    assert(els.tipNote.textContent.indexOf('不产生新增股份') > -1,
+      'funding 为 0 时 tipNote 应说明不产生新增股份');
+
+    // 3. 创始人持股等于总股本
+    reset();
+    els.founderShares.value = '10000000';
+    els.totalShares.value = '10000000';
+    els.funding.value = '10000000';
+    calculateFn();
+    assert(els.outPreFounderRatio.textContent === '100.00%', '创始人持股等于总股本时融资前比例应为 100.00%');
+    assert(els.outFounderRatio.textContent === '83.33', '创始人持股等于总股本时融资后比例应为 83.33');
+    assert(els.outDilution.textContent === '16.67', '创始人持股等于总股本时稀释幅度应为 16.67');
+    assert(els.outInvestorRatio.textContent === '16.67', '创始人持股等于总股本时新投资者比例应为 16.67');
+
+    // 4. 创始人持股大于总股本
+    reset();
+    els.founderShares.value = '10000001';
+    calculateFn();
+    assert(allBlocked(), '创始人持股大于总股本时八个结果位置应全部显示 --');
+    let founderErr = stub.documentStub.getElementById('founderShares-error');
+    assert(founderErr && founderErr.textContent.indexOf('不能大于公司当前总股本') > -1,
+      '创始人持股大于总股本时 founderShares 应显示跨字段错误');
+    assert(els.founderShares.value === '10000001', '跨字段阻断时输入框原值不应被改写');
+    assert(els.tipNote.textContent === '请先修正标红输入项，修正后将自动恢复测算。',
+      '跨字段阻断时应显示阻断提示');
+    els.founderShares.value = '6000000';
+    calculateFn();
+    assert(els.outPostShares.textContent === '12000000.00', '改回合法值后结果应恢复');
+    assert(!founderErr || founderErr.textContent === '', '改回合法值后跨字段错误应清除');
+
+    // 5. 字段非法阻断
+    const invalidCases = [
+      { input: els.founderShares, name: '创始人初始持股数量', values: ['', 'abc', '-1', '0'] },
+      { input: els.totalShares, name: '公司当前总股本', values: ['', 'abc', '-1', '0'] },
+      { input: els.preValuation, name: '融资前估值', values: ['', 'abc', '-1', '0'] },
+      { input: els.funding, name: '新增融资金额', values: ['', 'abc', '-1'] }
+    ];
+    invalidCases.forEach(function (item) {
+      item.values.forEach(function (raw) {
+        reset();
+        item.input.value = raw;
+        calculateFn();
+        assert(allBlocked(), `${item.name} 为 ${JSON.stringify(raw)} 时八个结果位置应全部显示 --`);
+        assert(els.tipNote.textContent === '请先修正标红输入项，修正后将自动恢复测算。',
+          `${item.name} 为 ${JSON.stringify(raw)} 时应显示阻断提示`);
+        assert(item.input.value === raw, `${item.name} 为 ${JSON.stringify(raw)} 时输入原值不应被改写`);
+      });
+    });
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -2829,6 +2972,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money / equity-dilution-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');

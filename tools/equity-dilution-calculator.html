@@ -63,6 +63,7 @@
   <meta name="keywords" content="股权稀释,融资测算,持股比例,投前估值,每股价格,新增股份,创业融资">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -119,7 +120,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="founderShares">创始人初始持股数量</label>
             <div class="input-wrap">
-              <input type="number" id="founderShares" value="6000000" min="0" step="1" inputmode="decimal">
+              <input type="number" id="founderShares" value="6000000" min="0" step="any" inputmode="decimal">
               <span class="unit">股</span>
             </div>
             <div class="hint">融资前创始人持有的股份数</div>
@@ -129,7 +130,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="totalShares">公司当前总股本</label>
             <div class="input-wrap">
-              <input type="number" id="totalShares" value="10000000" min="0" step="1" inputmode="decimal">
+              <input type="number" id="totalShares" value="10000000" min="0" step="any" inputmode="decimal">
               <span class="unit">股</span>
             </div>
             <div class="hint">融资前的公司总股本</div>
@@ -298,6 +299,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -309,6 +311,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputFounderShares = document.getElementById('founderShares'); // 创始人初始持股数量
@@ -327,39 +330,96 @@ var _hmt = _hmt || [];
     var outPostValuation = document.getElementById('outPostValuation');     // 融资后估值
     var tipNote = document.getElementById('tipNote');                       // 动态提示
 
+    // 阻断时的统一兜底渲染
+    function renderBlocked() {
+      FT.renderNumber(outPostShares, null, 'money');
+      FT.renderNumber(outFounderRatio, null, 'percent');
+      FT.renderNumber(outDilution, null, 'percent');
+      FT.renderNumber(outInvestorRatio, null, 'percent');
+      outPreFounderRatio.textContent = '--';
+      outPricePerShare.textContent = '--';
+      outNewShares.textContent = '--';
+      outPostValuation.textContent = '--';
+    }
+
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var founderShares = Math.max(0, FT.toNumber(inputFounderShares.value, 0));
-      var totalShares = Math.max(0, FT.toNumber(inputTotalShares.value, 0));
-      var preValuation = Math.max(0, FT.toNumber(inputPreValuation.value, 0));
-      var funding = Math.max(0, FT.toNumber(inputFunding.value, 0));
+      // 输入校验：前三个字段必填正数；融资金额必填可 0
+      var founderCheck = FV.parseAmount(inputFounderShares.value, {
+        label: '创始人初始持股数量',
+        required: true,
+        positive: true
+      });
+      var totalCheck = FV.parseAmount(inputTotalShares.value, {
+        label: '公司当前总股本',
+        required: true,
+        positive: true
+      });
+      var preCheck = FV.parseAmount(inputPreValuation.value, {
+        label: '融资前估值',
+        required: true,
+        positive: true
+      });
+      var fundingCheck = FV.parseAmount(inputFunding.value, {
+        label: '新增融资金额',
+        required: true
+      });
 
-      // 每股价格 = 融资前估值 ÷ 当前总股本（除零保护）
-      var pricePerShare = totalShares > 0 ? preValuation / totalShares : null;
+      FV.setFieldError(inputFounderShares, founderCheck.ok ? null : founderCheck.error);
+      FV.setFieldError(inputTotalShares, totalCheck.ok ? null : totalCheck.error);
+      FV.setFieldError(inputPreValuation, preCheck.ok ? null : preCheck.error);
+      FV.setFieldError(inputFunding, fundingCheck.ok ? null : fundingCheck.error);
 
-      // 新增股份数量 = 融资金额 ÷ 每股价格（除零保护）
-      var newShares = (pricePerShare !== null && pricePerShare > 0) ? funding / pricePerShare : null;
+      if (!founderCheck.ok || !totalCheck.ok || !preCheck.ok || !fundingCheck.ok) {
+        renderBlocked();
+        tipNote.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        return;
+      }
+
+      var founderShares = founderCheck.value;
+      var totalShares = totalCheck.value;
+      var preValuation = preCheck.value;
+      var funding = fundingCheck.value;
+
+      // 跨字段逻辑校验：创始人持股不能超过公司总股本
+      if (founderShares > totalShares) {
+        FV.setFieldError(inputFounderShares, '创始人持股数量不能大于公司当前总股本，请核对持股数或总股本。');
+        renderBlocked();
+        tipNote.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        return;
+      }
+      FV.setFieldError(inputFounderShares, null);
+
+      // 每股价格 = 融资前估值 ÷ 当前总股本
+      var pricePerShare = preValuation / totalShares;
+
+      // 新增股份数量 = 融资金额 ÷ 每股价格
+      var newShares = funding / pricePerShare;
 
       // 融资后总股本
-      var postShares = newShares !== null ? totalShares + newShares : null;
+      var postShares = totalShares + newShares;
 
       // 融资前后创始人持股比例
-      var preFounderRatio = totalShares > 0 ? founderShares / totalShares * 100 : null;
-      var postFounderRatio = (postShares !== null && postShares > 0) ? founderShares / postShares * 100 : null;
+      var preFounderRatio = founderShares / totalShares * 100;
+      var postFounderRatio = founderShares / postShares * 100;
 
       // 股权稀释幅度 = 原持股比例 − 新持股比例（百分点）
-      var dilution = (preFounderRatio !== null && postFounderRatio !== null)
-        ? preFounderRatio - postFounderRatio
-        : null;
+      var dilution = preFounderRatio - postFounderRatio;
 
       // 新投资者持股比例
-      var investorRatio = (postShares !== null && postShares > 0 && newShares !== null)
-        ? newShares / postShares * 100
-        : null;
+      var investorRatio = newShares / postShares * 100;
 
       // 融资后估值 = 投前估值 + 融资金额
       var postValuation = preValuation + funding;
+
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (!isFinite(pricePerShare) || !isFinite(newShares) || !isFinite(postShares)
+        || !isFinite(preFounderRatio) || !isFinite(postFounderRatio) || !isFinite(dilution)
+        || !isFinite(investorRatio) || !isFinite(postValuation)) {
+        renderBlocked();
+        tipNote.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        return;
+      }
 
       // ---------- 3. 渲染结果（百分比 2 位小数，负值自动标红）----------
       FT.renderNumber(outPostShares, postShares, 'money');
@@ -368,19 +428,14 @@ var _hmt = _hmt || [];
       FT.renderNumber(outInvestorRatio, investorRatio, 'percent');
 
       // ---------- 4. 渲染过程明细 ----------
-      outPreFounderRatio.textContent = preFounderRatio === null
-        ? '--' : FT.formatPercent(preFounderRatio) + '%';
-      outPricePerShare.textContent = pricePerShare === null
-        ? '--' : FT.formatMoney(pricePerShare) + ' 元';
-      outNewShares.textContent = newShares === null
-        ? '--' : FT.formatMoney(newShares) + ' 股';
+      outPreFounderRatio.textContent = FT.formatPercent(preFounderRatio) + '%';
+      outPricePerShare.textContent = FT.formatMoney(pricePerShare) + ' 元';
+      outNewShares.textContent = FT.formatMoney(newShares) + ' 股';
       outPostValuation.textContent = FT.formatMoney(postValuation) + ' 元';
 
       // ---------- 5. 动态提示 ----------
-      if (totalShares <= 0 || preValuation <= 0) {
-        tipNote.textContent = '请填写大于 0 的公司当前总股本与融资前估值，以便计算每股价格与稀释幅度。';
-      } else if (founderShares > totalShares) {
-        tipNote.textContent = '创始人持股数量大于当前总股本，请检查输入是否有误。';
+      if (funding === 0) {
+        tipNote.textContent = '融资金额为 0 时不产生新增股份，创始人持股比例不变。';
       } else {
         tipNote.textContent = '本轮融资后创始人持股由 ' + FT.formatPercent(preFounderRatio)
           + '% 稀释至 ' + FT.formatPercent(postFounderRatio) + '%，稀释 '
