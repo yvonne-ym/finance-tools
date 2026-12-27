@@ -63,6 +63,7 @@
   <meta name="keywords" content="税后工资反推,税前工资计算,到手工资倒推,个税反算,薪资谈判,五险一金">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -250,6 +251,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -261,6 +263,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     var BASIC_DEDUCTION = 5000; // 每月减除费用
 
@@ -287,9 +290,27 @@ var _hmt = _hmt || [];
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      var net = Math.max(0, FT.toNumber(inputNet.value, 0));
-      var insurance = Math.max(0, FT.toNumber(inputInsurance.value, 0));
-      var deduction = Math.max(0, FT.toNumber(inputDeduction.value, 0));
+      // 输入校验：税后工资必填且大于 0；五险一金、专项附加扣除可选（空按 0）
+      var netCheck = FV.parseAmount(inputNet.value, { label: '月度税后到手工资', required: true, positive: true });
+      var insuranceCheck = FV.parseAmount(inputInsurance.value, { label: '每月五险一金个人缴纳', required: false });
+      var deductionCheck = FV.parseAmount(inputDeduction.value, { label: '每月专项附加扣除合计', required: false });
+
+      FV.setFieldError(inputNet, netCheck.ok ? null : netCheck.error);
+      FV.setFieldError(inputInsurance, insuranceCheck.ok ? null : insuranceCheck.error);
+      FV.setFieldError(inputDeduction, deductionCheck.ok ? null : deductionCheck.error);
+
+      // 任一格式错误：四个结果统一显示 --，不输出基于 0 的反推结果
+      if (!netCheck.ok || !insuranceCheck.ok || !deductionCheck.ok) {
+        FT.renderNumber(outGross, null, 'money');
+        FT.renderNumber(outTax, null, 'money');
+        FT.renderNumber(outInsurance, null, 'money');
+        FT.renderNumber(outNet, null, 'money');
+        return;
+      }
+
+      var net = netCheck.value;
+      var insurance = insuranceCheck.value;
+      var deduction = deductionCheck.value;
 
       // 应纳税所得额 = 税前工资 - 5,000 - 五险一金 - 专项附加扣除
       var fixedDeduction = BASIC_DEDUCTION + insurance + deduction;
@@ -326,11 +347,23 @@ var _hmt = _hmt || [];
 
       if (tax < 0) tax = 0;
 
-      // ---------- 3. 渲染结果（统一 2 位小数） ----------
+      // ---------- 3. 反推结果一致性校验 ----------
+      var verifyNet = gross - insurance - tax;
+      if (!isFinite(gross) || !isFinite(tax) || gross < 0 || tax < 0 || Math.abs(verifyNet - net) >= 0.02) {
+        FV.setFieldError(inputNet, '当前输入组合未能匹配有效税率区间，请核对税后工资、五险一金和专项附加扣除后重试。');
+        FT.renderNumber(outGross, null, 'money');
+        FT.renderNumber(outTax, null, 'money');
+        FT.renderNumber(outInsurance, null, 'money');
+        FT.renderNumber(outNet, null, 'money');
+        return;
+      }
+      FV.setFieldError(inputNet, null);
+
+      // ---------- 4. 渲染结果（统一 2 位小数） ----------
       FT.renderNumber(outGross, gross, 'money');
       FT.renderNumber(outTax, tax, 'money');
       FT.renderNumber(outInsurance, insurance, 'money');
-      FT.renderNumber(outNet, gross - insurance - tax, 'money');
+      FT.renderNumber(outNet, verifyNet, 'money');
     }
 
     // ---------- 4. 绑定实时计算：输入即算，无需点按钮 ----------

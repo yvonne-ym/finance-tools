@@ -542,6 +542,73 @@ assert(FV.parseAmount('123456.78', { label: '合同计税金额', required: true
 assert(FV.parseAmount('5000000000', { label: '合同计税金额', required: true, positive: true }).ok === true,
   '大额合同金额不应被房贷阈值之类限制拦截');
 
+// ---------- 税后工资反推税前计算器 ----------
+const reverseHtml = fs.readFileSync(path.join(__dirname, '../tools/tax-reverse-calculator.html'), 'utf8');
+checkCommonPage('tax-reverse-calculator.html', reverseHtml);
+assert(reverseHtml.includes('FV.parseAmount'), '反推页应调用 FV.parseAmount');
+assert(reverseHtml.includes('FV.setFieldError'), '反推页应调用 FV.setFieldError');
+['outGross', 'outTax', 'outInsurance', 'outNet'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(reverseHtml),
+    `反推页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+[
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputNet\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputInsurance\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputDeduction\.value/
+].forEach(function (re) {
+  assert(!re.test(reverseHtml), '反推页仍存在旧的 FT.toNumber 静默转 0 写法：' + re);
+});
+assert(reverseHtml.includes('BASIC_DEDUCTION = 5000'), '应保留 BASIC_DEDUCTION = 5000');
+assert(reverseHtml.includes('var BRACKETS = ['), '应保留月度税率表 BRACKETS');
+assert(reverseHtml.includes('fixedDeduction = BASIC_DEDUCTION + insurance + deduction'), '应保留 fixedDeduction 公式');
+assert(reverseHtml.includes('(net + insurance - fixedDeduction * rate - qd) / (1 - rate)'), '应保留区间反推公式');
+assert(reverseHtml.includes('tax = taxable * rate - qd'), '应保留 tax 计算');
+assert(reverseHtml.includes('var verifyNet = gross - insurance - tax;'), '应保留反推一致性校验值');
+assert(reverseHtml.includes('Math.abs(verifyNet - net) >= 0.02'), '应保留 0.02 元误差容忍判断');
+assert(reverseHtml.includes('当前输入组合未能匹配有效税率区间'), '缺少反推失败错误文案');
+assert(reverseHtml.includes('未达起征点：无需缴税，税前 = 税后 + 五险一金'), '应保留未达起征点分支');
+
+// 输入边界
+['0', '-1', 'abc', 'Infinity'].forEach(function (raw) {
+  const r = FV.parseAmount(raw, { label: '月度税后到手工资', required: true, positive: true });
+  assert(r.ok === false, `税后工资 ${JSON.stringify(raw)} 不应通过 positive 必填校验`);
+});
+assert(FV.parseAmount('', { label: '每月五险一金个人缴纳', required: false }).ok === true, '五险一金为空应合法');
+assert(FV.parseAmount('0', { label: '每月专项附加扣除合计', required: false }).ok === true, '专项附加扣除 0 应合法');
+assert(FV.parseAmount('-1', { label: '每月五险一金个人缴纳', required: false }).ok === false, '五险一金负数应非法');
+assert(FV.parseAmount('-1', { label: '每月专项附加扣除合计', required: false }).ok === false, '专项附加扣除负数应非法');
+
+// 独立核算默认值反推：net=10000, insurance=2000, deduction=1000
+(function () {
+  const brackets = [
+    { min: 0, max: 3000, rate: 0.03, qd: 0 },
+    { min: 3000, max: 12000, rate: 0.10, qd: 210 },
+    { min: 12000, max: 25000, rate: 0.20, qd: 1410 },
+    { min: 25000, max: 35000, rate: 0.25, qd: 2660 },
+    { min: 35000, max: 55000, rate: 0.30, qd: 4410 },
+    { min: 55000, max: 80000, rate: 0.35, qd: 7160 },
+    { min: 80000, max: Infinity, rate: 0.45, qd: 15160 }
+  ];
+  function reverse(net, insurance, deduction) {
+    const fixed = 5000 + insurance + deduction;
+    if (net + insurance <= fixed) return { gross: net + insurance, tax: 0 };
+    for (const b of brackets) {
+      const g = (net + insurance - fixed * b.rate - b.qd) / (1 - b.rate);
+      const taxable = g - fixed;
+      if (taxable > b.min && taxable <= b.max) {
+        return { gross: g, tax: Math.max(0, taxable * b.rate - b.qd) };
+      }
+    }
+    return null;
+  }
+  const d = reverse(10000, 2000, 1000);
+  assert(d && d.gross.toFixed(2) === '12211.11' && d.tax.toFixed(2) === '211.11'
+    && (d.gross - 2000 - d.tax).toFixed(2) === '10000.00',
+    '默认 10000/2000/1000 反推应为 gross≈12211.11、tax≈211.11、outNet=10000.00');
+  const low = reverse(5000, 0, 0);
+  assert(low && low.gross === 5000 && low.tax === 0, '净收入 5000 未达起征点时应 gross=5000、tax=0');
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -565,6 +632,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
