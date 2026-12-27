@@ -609,6 +609,193 @@ assert(FV.parseAmount('-1', { label: '每月专项附加扣除合计', required:
   assert(low && low.gross === 5000 && low.tax === 0, '净收入 5000 未达起征点时应 gross=5000、tax=0');
 })();
 
+// ---------- 房屋租赁税费计算器 ----------
+const rentalHtml = fs.readFileSync(path.join(__dirname, '../tools/rental-tax-calculator.html'), 'utf8');
+checkCommonPage('rental-tax-calculator.html', rentalHtml);
+assert(rentalHtml.includes('FV.setFieldWarning'), '房屋租赁税费页应调用 FV.setFieldWarning');
+['outVat', 'outPropertyTax', 'outIncomeTax', 'outTotalTax', 'outNetRent',
+  'outExclusiveRent', 'outRepair', 'outTaxable'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(rentalHtml),
+    `房屋租赁税费页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+assert(/outIncomeTaxRate\.textContent\s*=\s*'--'/.test(rentalHtml), '房屋租赁税费页阻断时个税税率应显示 --');
+assert(/outTaxBurden\.textContent\s*=\s*'--'/.test(rentalHtml), '房屋租赁税费页阻断时税负率应显示 --');
+assert(rentalHtml.includes('存在输入错误，请先修正标红字段；修正后将自动恢复测算结果。'),
+  '房屋租赁税费页阻断时应更新 tipNote');
+
+// 旧静默写法移除
+[
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputRent\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber\(inputRepair\.value/,
+  /FT\.toNumber\(selectType\.value/
+].forEach(function (re) {
+  assert(!re.test(rentalHtml), '房屋租赁税费页仍存在旧的静默写法：' + re);
+});
+assert(!/inputRepair\.value\s*=[^=]/.test(rentalHtml), '修缮费用输入框原值不得被强制改写');
+assert(rentalHtml.includes('var repairDeduction = Math.min(REPAIR_LIMIT, repairCheck.value)'),
+  '修缮费用封顶仅用于计算扣除额');
+assert(rentalHtml.includes('repairCheck.value > REPAIR_LIMIT'), '应保留修缮费用超过 800 的 warning 条件');
+
+// 政策参数与公式保留
+assert(rentalHtml.includes('var VAT_FREE_LIMIT = 100000;'), '应保留 100000 增值税免征线');
+assert(rentalHtml.includes('var REPAIR_LIMIT = 800;'), '应保留 800 元修缮上限');
+assert(rentalHtml.includes('vatRate: 0.015') && rentalHtml.includes('propertyTaxRate: 0.02')
+  && rentalHtml.includes('incomeTaxRate: 0.10'), '应保留住房税率参数');
+assert(rentalHtml.includes('vatRate: 0.05') && rentalHtml.includes('propertyTaxRate: 0.06')
+  && rentalHtml.includes('incomeTaxRate: 0.20'), '应保留非住房税率参数');
+assert(rentalHtml.includes('exclusiveRent = rent / (1 + rule.vatRate)')
+  && rentalHtml.includes('vat = exclusiveRent * rule.vatRate'), '应保留增值税公式');
+assert(rentalHtml.includes('var propertyTax = exclusiveRent * rule.propertyTaxRate;'), '应保留房产税公式');
+assert(rentalHtml.includes('var taxable = exclusiveRent - vat - propertyTax - repairDeduction;'),
+  '应保留个税应纳税所得额公式');
+assert(rentalHtml.includes('var incomeTax = taxable * rule.incomeTaxRate;'), '应保留个税公式');
+assert(rentalHtml.includes('var totalTax = vat + propertyTax + incomeTax;'), '应保留综合税费公式');
+assert(rentalHtml.includes('var netRent = rent - totalTax;'), '应保留税后租金公式');
+assert(rentalHtml.includes('本结果按个人出租口径测算，未含城建税及教育费附加'), '应保留原动态提示口径');
+
+// 新增提示文案
+assert(rentalHtml.includes('按当前页面的简化月度扣除口径，修缮费用最多扣除 800 元；超过部分本页未计算结转以后月份扣除，实际以税务机关口径为准。'),
+  '缺少修缮费超 800 黄色提示文案');
+assert(rentalHtml.includes('超过部分本页未计算结转以后月份扣除'), '缺少修缮费未结转提示');
+assert(rentalHtml.includes('请选择有效的出租类型。'), '缺少无效出租类型错误文案');
+
+// 独立核算与 DOM 桩执行页面实际脚本
+(function () {
+  function makeEl(id, value) {
+    return {
+      id: id || '',
+      value: value == null ? '' : String(value),
+      textContent: '',
+      hidden: false,
+      attributes: {},
+      listeners: {},
+      parentNode: { nextSibling: null, appendChild: function () {} },
+      setAttribute: function (k, v) { this.attributes[k] = v; },
+      removeAttribute: function (k) { delete this.attributes[k]; },
+      addEventListener: function (type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); },
+      appendChild: function () {},
+      closest: function () { return null; },
+      querySelectorAll: function () { return []; }
+    };
+  }
+  const els = {};
+  function reg(id, value) { const el = makeEl(id, value); els[id] = el; return el; }
+  const inputRent = reg('monthlyRent', '5000');
+  const inputRepair = reg('repairCost', '800');
+  const selectType = reg('rentType', 'housing');
+  selectType.options = [{ value: 'housing', textContent: '出租住房' }, { value: 'nonHousing', textContent: '出租非住房' }];
+  selectType.selectedIndex = 0;
+  ['outVat', 'outPropertyTax', 'outIncomeTax', 'outTotalTax', 'outNetRent',
+    'outExclusiveRent', 'outRepair', 'outTaxable', 'outIncomeTaxRate', 'outTaxBurden', 'tipNote'].forEach(function (id) {
+    reg(id, '');
+  });
+  const created = [];
+  const documentStub = {
+    body: { appendChild: function () {} },
+    getElementById: function (id) {
+      if (els[id]) return els[id];
+      for (let i = 0; i < created.length; i++) if (created[i].id === id) return created[i];
+      return null;
+    },
+    createElement: function () { const n = makeEl('', ''); created.push(n); return n; }
+  };
+  let calculateFn = null;
+  const FT = {
+    renderNumber: function (el, value, type) {
+      if (value === null || value === undefined) { el.textContent = '--'; return; }
+      el.textContent = type === 'money' ? Number(value).toFixed(2) : String(value);
+    },
+    formatMoney: function (v) { return Number(v).toFixed(2); },
+    formatPercent: function (v) { return Number(v).toFixed(2); },
+    bindLiveCalc: function (el, fn) { calculateFn = fn; }
+  };
+  const blocks = Array.from(rentalHtml.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
+  const bizBlock = blocks.map(function (b) { return b[1]; })
+    .filter(function (code) { return code.indexOf('var FT = window.FinanceTools') > -1; })[0];
+  assert(!!bizBlock, '未找到房屋租赁税费页业务脚本');
+  if (!bizBlock) return;
+  const sandbox = {
+    window: { FinanceTools: FT, FinanceFormValidation: FV },
+    document: documentStub,
+    location: { pathname: '/tools/rental-tax-calculator.html' }
+  };
+  vm.createContext(sandbox);
+  new vm.Script(bizBlock, { filename: 'rental-tax-calculator-biz.js' }).runInContext(sandbox);
+  assert(typeof calculateFn === 'function', '房屋租赁税费页业务脚本应绑定实时计算');
+
+  // 默认 housing、租金 5000、修缮 800
+  assert(els.outVat.textContent === '0.00', '默认场景增值税应为 0.00');
+  assert(els.outPropertyTax.textContent === '100.00', '默认场景房产税应为 100.00');
+  assert(els.outTaxable.textContent === '4100.00', '默认场景应纳税所得额应为 4100.00');
+  assert(els.outIncomeTax.textContent === '410.00', '默认场景个税应为 410.00');
+  assert(els.outTotalTax.textContent === '510.00', '默认场景税费合计应为 510.00');
+  assert(els.outNetRent.textContent === '4490.00', '默认场景税后租金应为 4490.00');
+  assert(els.outRepair.textContent === '800.00', '默认场景修缮扣除应为 800.00');
+  assert(els.outIncomeTaxRate.textContent === '10%', '默认场景个税税率应显示 10%');
+
+  // 修缮费 1200：扣除额仍封顶 800，输入框原值不被改写
+  inputRepair.value = '1200';
+  calculateFn();
+  assert(els.outRepair.textContent === '800.00', '修缮费 1200 时计算扣除额应封顶 800.00');
+  assert(inputRepair.value === '1200', '修缮费输入框原值不应被改写为 800');
+  assert(els.outTaxable.textContent === '4100.00', '修缮费 1200 时应纳税所得额仍按 800 扣除');
+
+  // 环境过滤：启用 warning 判断的源码已在前面断言
+  assert(rentalHtml.includes('FV.setFieldWarning(inputRepair, repairCheck.value > REPAIR_LIMIT'),
+    '修缮费超 800 时应通过 FV.setFieldWarning 显示黄色提示');
+
+  // 阻断分支：租金异常
+  ['0', '-100', 'abc', 'Infinity'].forEach(function (raw) {
+    inputRent.value = raw;
+    calculateFn();
+    assert(els.outVat.textContent === '--' && els.outTotalTax.textContent === '--'
+      && els.outNetRent.textContent === '--' && els.outExclusiveRent.textContent === '--'
+      && els.outRepair.textContent === '--' && els.outTaxable.textContent === '--',
+      `租金 ${raw} 时所有金额结果应显示 --`);
+    assert(els.outIncomeTaxRate.textContent === '--' && els.outTaxBurden.textContent === '--',
+      `租金 ${raw} 时税率与税负率应显示 --`);
+    assert(els.tipNote.textContent === '存在输入错误，请先修正标红字段；修正后将自动恢复测算结果。',
+      `租金 ${raw} 时应显示阻断提示`);
+  });
+
+  // 阻断分支：修缮费非法
+  inputRent.value = '5000';
+  inputRepair.value = '-1';
+  calculateFn();
+  assert(els.outVat.textContent === '--' && els.tipNote.textContent.indexOf('存在输入错误') > -1,
+    '修缮费负数应阻断并显示 --');
+
+  // 阻断分支：出租类型非法
+  inputRepair.value = '800';
+  selectType.value = 'invalid';
+  selectType.selectedIndex = 0;
+  calculateFn();
+  assert(els.outVat.textContent === '--' && els.tipNote.textContent.indexOf('存在输入错误') > -1,
+    '非法出租类型不应回退到住房规则，应阻断显示 --');
+
+  // 恢复合法输入后自动恢复测算
+  selectType.value = 'housing';
+  selectType.selectedIndex = 0;
+  calculateFn();
+  assert(els.outTotalTax.textContent === '510.00' && els.outNetRent.textContent === '4490.00',
+    '恢复合法输入后应自动恢复测算结果');
+})();
+
+// 租赁字段边界：纯函数层
+['0', '-1', 'abc', 'Infinity'].forEach(function (raw) {
+  const r = FV.parseAmount(raw, { label: '月租金收入', required: true, positive: true });
+  assert(r.ok === false, `月租金 ${JSON.stringify(raw)} 不应通过 positive 必填校验`);
+});
+assert(FV.parseAmount('', { label: '月租金收入', required: true, positive: true }).ok === false,
+  '月租金为空应阻断');
+assert(FV.parseAmount('5000.5', { label: '月租金收入', required: true, positive: true }).ok === true,
+  '月租金正常小数应允许');
+assert(FV.parseAmount('', { label: '每月修缮费用', required: false }).ok === true, '修缮费空值应合法');
+assert(FV.parseAmount('0', { label: '每月修缮费用', required: false }).ok === true, '修缮费 0 应合法');
+assert(FV.parseAmount('-1', { label: '每月修缮费用', required: false }).ok === false, '修缮费负数应非法');
+assert(FV.parseAmount('1200', { label: '每月修缮费用', required: false }).ok === true,
+  '修缮费超过 800 仍应合法（由页面给 warning）');
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));

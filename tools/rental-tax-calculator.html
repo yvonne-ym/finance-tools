@@ -63,6 +63,7 @@
   <meta name="keywords" content="房屋租金税费,个人出租住房,房租个税,房产税,增值税1.5%,租赁税费计算器,税后到手租金">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -280,6 +281,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -291,6 +293,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 税率参数 ----------
     var VAT_FREE_LIMIT = 100000;  // 月租金 ≤ 10 万元免征增值税
@@ -330,10 +333,43 @@ var _hmt = _hmt || [];
 
     // ---------- 3. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var rent = Math.max(0, FT.toNumber(inputRent.value, 0));
-      var rule = RULES[selectType.value] || RULES.housing;                  // 取对应税率参数
-      var repair = Math.min(REPAIR_LIMIT, Math.max(0, FT.toNumber(inputRepair.value, 0))); // 修缮费用封顶 800
+      // 输入校验：月租金必填且大于 0；修缮费用可选；出租类型必须在白名单内
+      var rentCheck = FV.parseAmount(inputRent.value, { label: '月租金收入', required: true, positive: true });
+      var repairCheck = FV.parseAmount(inputRepair.value, { label: '每月修缮费用', required: false });
+      var rawType = selectType.value;
+      var selectedOption = selectType.options[selectType.selectedIndex];
+      var typeOk = Object.prototype.hasOwnProperty.call(RULES, rawType)
+        && !!selectedOption
+        && selectedOption.value === rawType;
+
+      FV.setFieldError(inputRent, rentCheck.ok ? null : rentCheck.error);
+      FV.setFieldError(inputRepair, repairCheck.ok ? null : repairCheck.error);
+      FV.setFieldError(selectType, typeOk ? null : '请选择有效的出租类型。');
+
+      // 任一校验失败：结果统一显示 --，并清除修缮费封顶 warning
+      if (!rentCheck.ok || !repairCheck.ok || !typeOk) {
+        FT.renderNumber(outVat, null, 'money');
+        FT.renderNumber(outPropertyTax, null, 'money');
+        FT.renderNumber(outIncomeTax, null, 'money');
+        FT.renderNumber(outTotalTax, null, 'money');
+        FT.renderNumber(outNetRent, null, 'money');
+        FT.renderNumber(outExclusiveRent, null, 'money');
+        FT.renderNumber(outRepair, null, 'money');
+        FT.renderNumber(outTaxable, null, 'money');
+        outIncomeTaxRate.textContent = '--';
+        outTaxBurden.textContent = '--';
+        tipNote.textContent = '存在输入错误，请先修正标红字段；修正后将自动恢复测算结果。';
+        FV.setFieldWarning(inputRepair, null);
+        return;
+      }
+
+      var rent = rentCheck.value;
+      var rule = RULES[rawType];                                     // 取对应税率参数
+      var repairDeduction = Math.min(REPAIR_LIMIT, repairCheck.value); // 计算扣除额封顶 800，不改写输入框原值
+
+      FV.setFieldWarning(inputRepair, repairCheck.value > REPAIR_LIMIT
+        ? '按当前页面的简化月度扣除口径，修缮费用最多扣除 800 元；超过部分本页未计算结转以后月份扣除，实际以税务机关口径为准。'
+        : null);
 
       // ① 增值税：月租金 ≤ 10 万元免征；否则按不含税租金 × 征收率
       var vat = 0;
@@ -347,7 +383,7 @@ var _hmt = _hmt || [];
       var propertyTax = exclusiveRent * rule.propertyTaxRate;
 
       // ③ 个人所得税：应纳税所得额 = 不含税租金 − 税费 − 修缮费用
-      var taxable = exclusiveRent - vat - propertyTax - repair;
+      var taxable = exclusiveRent - vat - propertyTax - repairDeduction;
       if (taxable < 0) taxable = 0;
       var incomeTax = taxable * rule.incomeTaxRate;
 
@@ -364,17 +400,13 @@ var _hmt = _hmt || [];
 
       // ---------- 5. 渲染计算明细 ----------
       outExclusiveRent.textContent = FT.formatMoney(exclusiveRent);
-      outRepair.textContent = FT.formatMoney(repair);
+      outRepair.textContent = FT.formatMoney(repairDeduction);
       outTaxable.textContent = FT.formatMoney(taxable);
       outIncomeTaxRate.textContent = (rule.incomeTaxRate * 100).toFixed(0) + '%';
       outTaxBurden.textContent = FT.formatPercent(taxBurden) + '%';
 
       // ---------- 6. 动态提示 ----------
-      if (rent <= 0) {
-        tipNote.textContent = '请输入大于 0 的月租金收入。';
-      } else {
-        tipNote.textContent = '本结果按个人出租口径测算，未含城建税及教育费附加、地方附加与 800 元/20% 费用扣除等差异；各地执行口径与优惠政策不同，实际以税务机关申报为准。';
-      }
+      tipNote.textContent = '本结果按个人出租口径测算，未含城建税及教育费附加、地方附加与 800 元/20% 费用扣除等差异；各地执行口径与优惠政策不同，实际以税务机关申报为准。';
     }
 
     // ---------- 7. 绑定实时计算：输入即算，无需点按钮 ----------
