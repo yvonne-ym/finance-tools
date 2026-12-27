@@ -2949,6 +2949,96 @@ assert(equityHtml.includes('当前输入组合产生的结果超出可展示范�
   }
 })();
 
+// ---------- 可转债转股价值计算器 ----------
+const cbValueHtml = fs.readFileSync(path.join(__dirname, '../tools/convertible-bond-value.html'), 'utf8');
+checkCommonPage('convertible-bond-value.html', cbValueHtml);
+[
+  /FT\.toNumber\(inputFaceValue\.value/,
+  /FT\.toNumber\(inputConvertPrice\.value/,
+  /FT\.toNumber\(inputStockPrice\.value/,
+  /FT\.toNumber\(inputBondPrice\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/
+].forEach(function (re) {
+  assert(!re.test(cbValueHtml), '可转债转股价值页仍存在旧静默写法：' + re);
+});
+assert(cbValueHtml.includes('faceValue / convertPrice * stockPrice')
+  && cbValueHtml.includes('(bondPrice / convertValue - 1) * 100'), '可转债转股价值页应保留转股价值与溢价率公式');
+assert(cbValueHtml.includes('FT.renderNumber(outConvertValue, convertValue, \'money\')')
+  && cbValueHtml.includes('FT.renderNumber(outPremiumRate, premiumRate, \'percent\')'),
+  '可转债转股价值页应使用 renderNumber 渲染结果以支持负数样式');
+assert(/FT\.renderNumber\(outConvertValue, null, 'money'\)/.test(cbValueHtml)
+  && /FT\.renderNumber\(outPremiumRate, null, 'percent'\)/.test(cbValueHtml),
+  '可转债转股价值页阻断时两个结果应 renderNumber(null, ...)');
+assert(cbValueHtml.includes('当前输入组合产生的结果超出可展示范围，请调小数值后重试。'),
+  '可转债转股价值页缺少结果超范围提示文案');
+
+(function () {
+  const stub = makeTaxPageStub([
+    'faceValue', 'convertPrice', 'stockPrice', 'bondPrice',
+    'outConvertValue', 'outPremiumRate', 'tipWarn'
+  ]);
+  const els = stub.els;
+  els.faceValue.value = '100';
+  els.convertPrice.value = '20';
+  els.stockPrice.value = '22';
+  els.bondPrice.value = '115';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/convertible-bond-value.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(cbValueHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', '可转债转股价值页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+
+    // 1. 默认场景
+    assert(els.outConvertValue.textContent === '110.00', '可转债默认转股价值应为 110.00');
+    assert(els.outPremiumRate.textContent === '4.55', '可转债默认转股溢价率应为 4.55');
+
+    // 2. 负溢价率
+    els.bondPrice.value = '100';
+    calculateFn();
+    assert(els.outConvertValue.textContent === '110.00', '负溢价率时转股价值仍应为 110.00');
+    assert(els.outPremiumRate.textContent === '-9.09', '转债市价 100 时溢价率应为 -9.09（负号/负数样式）');
+
+    // 3. 四字段非法阻断
+    const reset = function () {
+      els.faceValue.value = '100';
+      els.convertPrice.value = '20';
+      els.stockPrice.value = '22';
+      els.bondPrice.value = '115';
+    };
+    const invalidCases = [
+      { input: els.faceValue, name: '可转债面值' },
+      { input: els.convertPrice, name: '转股价' },
+      { input: els.stockPrice, name: '正股当前价格' },
+      { input: els.bondPrice, name: '可转债当前市场价' }
+    ];
+    invalidCases.forEach(function (item) {
+      ['', 'abc', '-1', '0'].forEach(function (raw) {
+        reset();
+        item.input.value = raw;
+        calculateFn();
+        assert(els.outConvertValue.textContent === '--' && els.outPremiumRate.textContent === '--',
+          `${item.name} 为 ${JSON.stringify(raw)} 时两个结果应显示 --`);
+        assert(els.tipWarn.hidden === true,
+          `${item.name} 为 ${JSON.stringify(raw)} 时应隐藏旧汇总提示`);
+        const errNode = stub.documentStub.getElementById(item.input.id + '-error');
+        assert(errNode && errNode.textContent.length > 0,
+          `${item.name} 为 ${JSON.stringify(raw)} 时对应字段应显示错误`);
+        assert(item.input.value === raw,
+          `${item.name} 为 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+      });
+    });
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -2972,6 +3062,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money / equity-dilution-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator / payback-period-calculator / time-value-money / equity-dilution-calculator / convertible-bond-value 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');

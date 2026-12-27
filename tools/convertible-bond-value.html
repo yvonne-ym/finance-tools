@@ -63,6 +63,7 @@
   <meta name="keywords" content="可转债,转股价值,转股溢价率,转股价,正股价,可转债计算器">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -119,7 +120,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="faceValue">可转债面值</label>
             <div class="input-wrap">
-              <input type="number" id="faceValue" value="100" min="0" step="1" inputmode="decimal">
+              <input type="number" id="faceValue" value="100" min="0" step="any" inputmode="decimal">
               <span class="unit">元</span>
             </div>
             <div class="hint">国内可转债面值通常为 100 元</div>
@@ -272,6 +273,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -283,6 +285,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputFaceValue = document.getElementById('faceValue');     // 可转债面值
@@ -296,24 +299,65 @@ var _hmt = _hmt || [];
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var faceValue = Math.max(0, FT.toNumber(inputFaceValue.value, 0));
-      var convertPrice = Math.max(0, FT.toNumber(inputConvertPrice.value, 0));
-      var stockPrice = Math.max(0, FT.toNumber(inputStockPrice.value, 0));
-      var bondPrice = Math.max(0, FT.toNumber(inputBondPrice.value, 0));
+      // 输入校验：四个字段均为必填正数（允许小数）
+      var faceValueCheck = FV.parseAmount(inputFaceValue.value, {
+        label: '可转债面值',
+        required: true,
+        positive: true
+      });
+      var convertPriceCheck = FV.parseAmount(inputConvertPrice.value, {
+        label: '转股价',
+        required: true,
+        positive: true
+      });
+      var stockPriceCheck = FV.parseAmount(inputStockPrice.value, {
+        label: '正股当前价格',
+        required: true,
+        positive: true
+      });
+      var bondPriceCheck = FV.parseAmount(inputBondPrice.value, {
+        label: '可转债当前市场价',
+        required: true,
+        positive: true
+      });
 
-      // 转股价值 = 面值 ÷ 转股价 × 正股现价（转股价为 0 时无法计算，记 0）
-      var convertValue = convertPrice > 0 ? faceValue / convertPrice * stockPrice : 0;
+      FV.setFieldError(inputFaceValue, faceValueCheck.ok ? null : faceValueCheck.error);
+      FV.setFieldError(inputConvertPrice, convertPriceCheck.ok ? null : convertPriceCheck.error);
+      FV.setFieldError(inputStockPrice, stockPriceCheck.ok ? null : stockPriceCheck.error);
+      FV.setFieldError(inputBondPrice, bondPriceCheck.ok ? null : bondPriceCheck.error);
 
-      // 转股溢价率 = (转债市价 ÷ 转股价值 - 1) × 100%（转股价值为 0 时无法计算，记 0）
-      var premiumRate = convertValue > 0 ? (bondPrice / convertValue - 1) * 100 : 0;
+      // 任一输入非法：结果统一显示 --，隐藏旧汇总提示（字段级错误已足够）
+      if (!faceValueCheck.ok || !convertPriceCheck.ok || !stockPriceCheck.ok || !bondPriceCheck.ok) {
+        FT.renderNumber(outConvertValue, null, 'money');
+        FT.renderNumber(outPremiumRate, null, 'percent');
+        tipWarn.hidden = true;
+        return;
+      }
 
-      // ---------- 3. 渲染结果 ----------
-      outConvertValue.textContent = FT.formatMoney(convertValue);
-      outPremiumRate.textContent = FT.formatPercent(premiumRate);
+      var faceValue = faceValueCheck.value;
+      var convertPrice = convertPriceCheck.value;
+      var stockPrice = stockPriceCheck.value;
+      var bondPrice = bondPriceCheck.value;
 
-      // ---------- 4. 输入校验提示：转股价/正股价缺失时给出友好提示 ----------
-      tipWarn.hidden = !(convertPrice <= 0 || stockPrice <= 0);
+      // 转股价值 = 面值 ÷ 转股价 × 正股现价
+      var convertValue = faceValue / convertPrice * stockPrice;
+
+      // 转股溢价率 = (转债市价 ÷ 转股价值 - 1) × 100%
+      var premiumRate = (bondPrice / convertValue - 1) * 100;
+
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (!isFinite(convertValue) || !isFinite(premiumRate)) {
+        FT.renderNumber(outConvertValue, null, 'money');
+        FT.renderNumber(outPremiumRate, null, 'percent');
+        tipWarn.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        tipWarn.hidden = false;
+        return;
+      }
+
+      // ---------- 3. 渲染结果（负溢价率自动标红）----------
+      FT.renderNumber(outConvertValue, convertValue, 'money');
+      FT.renderNumber(outPremiumRate, premiumRate, 'percent');
+      tipWarn.hidden = true;
     }
 
     // ---------- 5. 绑定实时计算：输入即算，无需点按钮 ----------
