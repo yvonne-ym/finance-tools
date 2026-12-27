@@ -63,6 +63,7 @@
   <meta name="keywords" content="个人养老金,个人养老金节税,个人养老金抵扣个税,12000元扣除,边际税率,领取3%计税,第三支柱养老">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
   <style>
     /* 单选按钮组：沿用全站输入框的尺寸/圆角/配色（仅本页使用） */
     .form-item .radio-group {
@@ -238,7 +239,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="annualReturn">预估账户年化收益率</label>
             <div class="input-wrap">
-              <input type="number" id="annualReturn" value="0" min="0" max="20" step="0.1" inputmode="decimal">
+              <input type="number" id="annualReturn" value="0" min="-99.99" max="100" step="any" inputmode="decimal">
               <span class="unit">%</span>
             </div>
             <div class="hint" id="returnHint">用于多年账户本息估算，投资收益在账户内暂不征税</div>
@@ -291,7 +292,7 @@ var _hmt = _hmt || [];
               <input type="number" id="customRate" value="10" min="0" max="45" step="0.5" inputmode="decimal">
               <span class="unit">%</span>
             </div>
-            <div class="hint" id="customRateHint">可填 0 至 45 之间，超出范围按 10% 处理</div>
+            <div class="hint" id="customRateHint">可填 0 至 45 之间；超出范围将提示修正</div>
           </div>
         </div>
 
@@ -410,6 +411,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -421,20 +423,19 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // 年度税前扣除限额与领取环节税率
     var DEDUCTION_LIMIT = 12000;
     var WITHDRAW_RATE = 3;
+    var PRESET_RATES = ['3', '10', '20', '25', '30', '35', '45'];
 
     // ---------- 1. 获取页面元素 ----------
     var contributionInput = document.getElementById('annualContribution');
-    var contributionHint = document.getElementById('contributionHint');
     var yearsInput = document.getElementById('years');
     var customRateItem = document.getElementById('customRateItem');
     var customRate = document.getElementById('customRate');
-    var customRateHint = document.getElementById('customRateHint');
     var annualReturn = document.getElementById('annualReturn');
-    var returnHint = document.getElementById('returnHint');
 
     var basisText = document.getElementById('basisText');
     var calcHint = document.getElementById('calcHint');
@@ -466,15 +467,6 @@ var _hmt = _hmt || [];
       });
     }
 
-    // 当前生效的边际税率（快捷档位或自定义值）
-    function getRateValue() {
-      var mode = getRadioValue(rateRadios);
-      if (mode === 'custom') {
-        return FT.toNumber(customRate.value, 10);
-      }
-      return FT.toNumber(mode, 0);
-    }
-
     // 显隐：自定义税率输入框
     function refreshVisibility() {
       customRateItem.hidden = getRadioValue(rateRadios) !== 'custom';
@@ -482,7 +474,7 @@ var _hmt = _hmt || [];
 
     // 年金终值：年末缴费，r 为小数
     function futureValue(payment, r, n) {
-      if (r <= 0) return payment * n;
+      if (r === 0) return payment * n;
       return payment * (Math.pow(1 + r, n) - 1) / r;
     }
 
@@ -491,53 +483,93 @@ var _hmt = _hmt || [];
       refreshVisibility();
       refreshOptionStyles();
 
-      var warnings = [];
+      // ---------- 输入校验 ----------
+      var contributionCheck = FV.parseAmount(contributionInput.value, { label: '本年度缴费金额', required: false });
+      var yearsCheck = FV.checkWholeNumber(yearsInput.value, {
+        label: '缴费年限',
+        required: true,
+        positive: true,
+        max: 60,
+        decimalError: '缴费年限需为整数年；不足一年的缴费期间请按实际年度缴费计划填写。',
+        overMaxError: '缴费年限应在 1–60 年之间；如为长期缴费规划，请确认输入是否正确。'
+      });
+      var returnCheck = FV.parseAmount(annualReturn.value, {
+        label: '预估账户年化收益率',
+        required: false,
+        allowNegative: true
+      });
+      if (returnCheck.ok && (returnCheck.value > 100 || returnCheck.value < -99.99)) {
+        returnCheck = {
+          ok: false,
+          value: null,
+          error: '预估账户年化收益率超出可计算范围（-99.99% 至 100%）；请按百分数填写，例如 0.03 应填写为 3。',
+          warning: null,
+          empty: false
+        };
+      }
 
-      // 年度缴费：负数按 0 处理，扣除额按 12000 封顶
-      var rawContribution = FT.toNumber(contributionInput.value, 0);
-      var contribution = rawContribution < 0 ? 0 : rawContribution;
-      var deduction = Math.min(contribution, DEDUCTION_LIMIT);
-      if (rawContribution > DEDUCTION_LIMIT) {
-        contributionHint.textContent = '超出 12000 元/年限额的部分不可税前扣除，扣除额已按 12000 元封顶';
-        contributionHint.classList.add('is-warn');
-        warnings.push('年缴费 ' + FT.formatMoney(rawContribution, 0) + ' 元，其中超出 12000 元的部分不可税前扣除');
-      } else if (rawContribution < 0) {
-        contributionHint.textContent = '缴费金额不能为负，已按 0 计算';
-        contributionHint.classList.add('is-warn');
+      // 边际税率：预设档位白名单，或自定义 0–45
+      var mode = getRadioValue(rateRadios);
+      var radioError = null;
+      var customRateCheck = null;
+      var rate = 0;
+      var rateOk = true;
+      if (mode === 'custom') {
+        customRateCheck = FV.parseAmount(customRate.value, { label: '自定义边际税率', required: true, max: 45 });
+        if (!customRateCheck.ok) {
+          rateOk = false;
+        } else {
+          rate = customRateCheck.value;
+        }
+      } else if (PRESET_RATES.indexOf(mode) > -1) {
+        rate = Number(mode);
       } else {
-        contributionHint.textContent = '年度税前扣除限额 12000 元，超出部分不可扣除';
-        contributionHint.classList.remove('is-warn');
+        rateOk = false;
+        radioError = '请选择有效的边际税率档位。';
       }
 
-      // 边际税率：0–45%
-      var rate = getRateValue();
-      var rateValid = rate >= 0 && rate <= 45;
-      if (getRadioValue(rateRadios) === 'custom') {
-        customRateHint.classList.toggle('is-warn', !rateValid);
-      }
-      if (!rateValid) {
-        warnings.push('自定义边际税率需在 0 至 45 之间，已按 10% 计算');
-        rate = 10;
+      FV.setFieldError(contributionInput, contributionCheck.ok ? null : contributionCheck.error);
+      FV.setFieldError(yearsInput, yearsCheck.ok ? null : yearsCheck.error);
+      FV.setFieldError(annualReturn, returnCheck.ok ? null : returnCheck.error);
+      FV.setFieldError(customRate,
+        (mode === 'custom' && customRateCheck && !customRateCheck.ok) ? customRateCheck.error : null);
+      FV.setFieldError(rateRadios[0], radioError);
+
+      // 任一校验失败：结果统一显示 --，隐藏多年口径并清空提示
+      if (!contributionCheck.ok || !yearsCheck.ok || !returnCheck.ok || !rateOk) {
+        FT.renderNumber(outDeduction, null, 'money');
+        FT.renderNumber(outTaxSaving, null, 'money');
+        FT.renderNumber(outWithdrawTax, null, 'money');
+        FT.renderNumber(outNetBenefit, null, 'money');
+        FT.renderNumber(outPrincipal, null, 'money');
+        FT.renderNumber(outAccountValue, null, 'money');
+        FT.renderNumber(outTotalWithdrawTax, null, 'money');
+        FT.renderNumber(outTotalNetBenefit, null, 'money');
+        multiItems.forEach(function (el) { el.hidden = true; });
+        basisText.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        calcHint.hidden = true;
+        calcHint.textContent = '';
+        FV.setFieldWarning(contributionInput, null);
+        FV.setFieldWarning(annualReturn, null);
+        return;
       }
 
-      // 缴费年限：小于 1 按 1 处理
-      var years = FT.toNumber(yearsInput.value, 1);
-      if (!(years >= 1)) {
-        years = 1;
-        warnings.push('缴费年限需大于等于 1，已按 1 年计算');
-      }
-      years = Math.round(years);
+      var contribution = contributionCheck.value;
+      var years = yearsCheck.value;
+      var returnRate = returnCheck.value;
 
-      // 年化收益率：0–20%
-      var returnRate = FT.toNumber(annualReturn.value, 0);
-      var returnValid = returnRate >= 0 && returnRate <= 20;
-      returnHint.classList.toggle('is-warn', !returnValid);
-      if (!returnValid) {
-        returnRate = 0;
-        warnings.push('预估年化收益率需在 0 至 20 之间，已按 0 计算');
-      }
+      FV.setFieldWarning(contributionInput, contribution > DEDUCTION_LIMIT
+        ? '年缴费超过 12000 元时，超出部分不能缴存且不可税前扣除；本页缴费、扣除、账户积累和税优测算均按 12000 元处理，实际以个人养老金扣除凭证和官方规则为准。'
+        : null);
+      FV.setFieldWarning(annualReturn, returnRate > 20
+        ? '当前年化收益率高于本页常见保守假设区间（0–20%）；该数值仅为测算假设，不代表产品收益承诺。'
+        : null);
+
+      // 统一测算缴费额：年度与多年口径均按扣除限额封顶
+      var cappedContribution = Math.min(contribution, DEDUCTION_LIMIT);
 
       // ---------- 年度口径 ----------
+      var deduction = cappedContribution;
       var taxSaving = deduction * rate / 100;
       var withdrawTax = deduction * WITHDRAW_RATE / 100;
       var netBenefit = deduction * (rate - WITHDRAW_RATE) / 100;
@@ -547,8 +579,9 @@ var _hmt = _hmt || [];
       FT.renderNumber(outWithdrawTax, withdrawTax, 'money');
       FT.renderNumber(outNetBenefit, netBenefit, 'money');
 
+      var notes = [];
       if (Math.abs(rate - WITHDRAW_RATE) < 1e-9) {
-        warnings.push('当前处于 3% 税率档，缴费扣除与领取计税基本相抵，节税空间有限');
+        notes.push('当前处于 3% 税率档，缴费扣除与领取计税基本相抵，节税空间有限');
       }
 
       // ---------- 多年口径（缴费年限 > 1 时展示） ----------
@@ -556,9 +589,9 @@ var _hmt = _hmt || [];
       multiItems.forEach(function (el) { el.hidden = !isMulti; });
 
       if (isMulti) {
-        var principal = contribution * years;
+        var principal = cappedContribution * years;
         var totalTaxSaving = principal * rate / 100;
-        var accountValue = futureValue(contribution, returnRate / 100, years);
+        var accountValue = futureValue(cappedContribution, returnRate / 100, years);
         var totalWithdrawTax = accountValue * WITHDRAW_RATE / 100;
         var totalNetBenefit = totalTaxSaving - totalWithdrawTax;
 
@@ -568,24 +601,29 @@ var _hmt = _hmt || [];
         FT.renderNumber(outTotalNetBenefit, totalNetBenefit, 'money');
       }
 
-      // ---------- 提示行 ----------
-      if (warnings.length) {
+      // ---------- 提示行（3% 档业务解释） ----------
+      if (notes.length) {
         calcHint.hidden = false;
-        calcHint.textContent = '提示：' + warnings.join('；') + '。';
+        calcHint.textContent = '提示：' + notes.join('；') + '。';
       } else {
         calcHint.hidden = true;
         calcHint.textContent = '';
       }
 
       // ---------- 计算依据 ----------
+      var isOverLimit = contribution > DEDUCTION_LIMIT;
       var parts = [
-        '年缴费 ' + FT.formatMoney(contribution, 0) + ' 元',
+        (isOverLimit ? '实际测算年缴费 ' : '年缴费 ') + FT.formatMoney(cappedContribution, 0) + ' 元',
         '扣除限额 ' + FT.formatMoney(DEDUCTION_LIMIT, 0) + ' 元/年',
         '边际税率 ' + FT.formatMoney(rate, 2) + '%',
         '缴费年限 ' + FT.formatMoney(years, 0) + ' 年',
         '年化收益率 ' + FT.formatMoney(returnRate, 2) + '%'
       ];
-      basisText.textContent = '本次按' + parts.join('、') + '测算；领取环节按 ' + WITHDRAW_RATE + '% 单独计税。' + (isMulti ? '' : '缴费年限为 1 年，不展示多年累计口径。');
+      var basisLead = isOverLimit
+        ? '本次输入年缴费 ' + FT.formatMoney(contribution, 0) + ' 元，按缴费上限 ' + FT.formatMoney(DEDUCTION_LIMIT, 0) + ' 元测算：'
+        : '本次按';
+      basisText.textContent = basisLead + parts.join('、') + (isOverLimit ? '' : '测算')
+        + '；领取环节按 ' + WITHDRAW_RATE + '% 单独计税。' + (isMulti ? '' : '缴费年限为 1 年，不展示多年累计口径。');
     }
 
     // ---------- 4. 绑定实时计算：任何输入变化即算，无需点按钮 ----------

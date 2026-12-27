@@ -796,6 +796,252 @@ assert(FV.parseAmount('-1', { label: '每月修缮费用', required: false }).ok
 assert(FV.parseAmount('1200', { label: '每月修缮费用', required: false }).ok === true,
   '修缮费超过 800 仍应合法（由页面给 warning）');
 
+// ---------- 个人养老金节税测算器 ----------
+const pensionHtml = fs.readFileSync(path.join(__dirname, '../tools/personal-pension-tax-calculator.html'), 'utf8');
+checkCommonPage('personal-pension-tax-calculator.html', pensionHtml);
+assert(pensionHtml.includes('FV.setFieldWarning'), '个人养老金页应调用 FV.setFieldWarning');
+['outDeduction', 'outTaxSaving', 'outWithdrawTax', 'outNetBenefit',
+  'outPrincipal', 'outAccountValue', 'outTotalWithdrawTax', 'outTotalNetBenefit'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(pensionHtml),
+    `个人养老金页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+[
+  /FT\.toNumber\(contributionInput\.value/,
+  /FT\.toNumber\(customRate\.value/,
+  /FT\.toNumber\(yearsInput\.value/,
+  /FT\.toNumber\(annualReturn\.value/,
+  /Math\.round\(years\)/,
+  /已按 10% 计算/,
+  /已按 1 年计算/,
+  /已按 0 计算/
+].forEach(function (re) {
+  assert(!re.test(pensionHtml), '个人养老金页仍存在旧静默写法/文案：' + re);
+});
+assert(pensionHtml.includes('var DEDUCTION_LIMIT = 12000;'), '应保留 12000 元扣除限额');
+assert(pensionHtml.includes('var WITHDRAW_RATE = 3;'), '应保留领取环节 3% 税率');
+assert(pensionHtml.includes('function futureValue(payment, r, n)')
+  && pensionHtml.includes('if (r === 0) return payment * n;')
+  && pensionHtml.includes('payment * (Math.pow(1 + r, n) - 1) / r'), '应保留年金终值公式');
+assert(pensionHtml.includes('var cappedContribution = Math.min(contribution, DEDUCTION_LIMIT);')
+  && pensionHtml.includes('var deduction = cappedContribution;'),
+  '应保留扣除额封顶公式并统一多年口径测算缴费额');
+assert(pensionHtml.includes('var principal = cappedContribution * years;')
+  && pensionHtml.includes('futureValue(cappedContribution, returnRate / 100, years)'),
+  '多年口径本金、节税与年金终值应统一使用封顶后缴费额');
+assert(!/contributionInput\.value\s*=[^=]/.test(pensionHtml), '缴费金额输入框原值不得被改写');
+assert(pensionHtml.includes('returnCheck.value < -99.99') && pensionHtml.includes('returnCheck.value > 100'),
+  '收益率应校验 -99.99 至 100 范围');
+assert(pensionHtml.includes('请选择有效的边际税率档位。'), '缺少无效税率档位错误文案');
+assert(pensionHtml.includes('超出部分不能缴存且不可税前扣除')
+  && pensionHtml.includes('本页缴费、扣除、账户积累和税优测算均按 12000 元处理'),
+  '缺少缴费超限黄色提示文案');
+assert(pensionHtml.includes('当前年化收益率高于本页常见保守假设区间（0–20%）'), '缺少收益率超 20 黄色提示文案');
+assert(pensionHtml.includes('缴费年限需为整数年'), '缺少缴费年限小数提示');
+assert(pensionHtml.includes('缴费年限应在 1–60 年之间'), '缺少缴费年限超范围提示');
+assert(pensionHtml.includes("['3', '10', '20', '25', '30', '35', '45']"), '应保留预设税率白名单');
+
+// 缴费年限边界
+function checkPensionYears(raw) {
+  return FV.checkWholeNumber(raw, {
+    label: '缴费年限', required: true, positive: true, max: 60,
+    decimalError: '缴费年限需为整数年；不足一年的缴费期间请按实际年度缴费计划填写。',
+    overMaxError: '缴费年限应在 1–60 年之间；如为长期缴费规划，请确认输入是否正确。'
+  });
+}
+[['1', 1], ['30', 30], ['60', 60]].forEach(function (pair) {
+  const r = checkPensionYears(pair[0]);
+  assert(r.ok === true && r.value === pair[1], `缴费年限 ${pair[0]} 年应合法`);
+});
+['0', '1.5', '61'].forEach(function (raw) {
+  assert(checkPensionYears(raw).ok === false, `缴费年限 ${raw} 应非法`);
+});
+
+// 收益率边界（-99.99 至 100）
+function checkPensionReturn(raw) {
+  const r = FV.parseAmount(raw, { label: '预估账户年化收益率', required: false, allowNegative: true });
+  if (r.ok && (r.value > 100 || r.value < -99.99)) return false;
+  return r.ok;
+}
+['-5', '0', '3', '20', '21'].forEach(function (raw) {
+  assert(checkPensionReturn(raw) === true, `年化收益率 ${raw} 应合法`);
+});
+['-100', '101', 'abc'].forEach(function (raw) {
+  assert(checkPensionReturn(raw) === false, `年化收益率 ${raw} 应非法`);
+});
+
+// 税率档位边界
+assert(FV.parseAmount('45', { label: '自定义边际税率', required: true, max: 45 }).ok === true, '自定义税率 45 应合法');
+assert(FV.parseAmount('46', { label: '自定义边际税率', required: true, max: 45 }).ok === false, '自定义税率 46 应非法');
+
+// DOM 桩执行页面实际脚本
+(function () {
+  function makeEl(id, value) {
+    return {
+      id: id || '',
+      value: value == null ? '' : String(value),
+      textContent: '',
+      hidden: false,
+      checked: false,
+      type: '',
+      attributes: {},
+      listeners: {},
+      classList: { add: function () {}, remove: function () {}, toggle: function () {}, contains: function () { return false; } },
+      parentNode: { nextSibling: null, appendChild: function () {} },
+      setAttribute: function (k, v) { this.attributes[k] = v; },
+      removeAttribute: function (k) { delete this.attributes[k]; },
+      addEventListener: function (type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); },
+      appendChild: function () {},
+      closest: function () { return null; },
+      querySelector: function () { return null; },
+      querySelectorAll: function () { return []; }
+    };
+  }
+  const els = {};
+  function reg(id, value) { const el = makeEl(id, value); els[id] = el; return el; }
+  const contributionInput = reg('annualContribution', '12000');
+  const yearsInput = reg('years', '1');
+  const annualReturn = reg('annualReturn', '0');
+  const customRate = reg('customRate', '10');
+  reg('contributionHint', '');
+  reg('customRateHint', '');
+  reg('returnHint', '');
+  const customRateItem = reg('customRateItem', '');
+  customRateItem.hidden = true;
+  const basisText = reg('basisText', '');
+  const calcHint = reg('calcHint', '');
+  calcHint.hidden = true;
+  ['outDeduction', 'outTaxSaving', 'outWithdrawTax', 'outNetBenefit',
+    'outPrincipal', 'outAccountValue', 'outTotalWithdrawTax', 'outTotalNetBenefit'].forEach(function (id) {
+    reg(id, '');
+  });
+  const multiItems = ['outPrincipal', 'outAccountValue', 'outTotalWithdrawTax', 'outTotalNetBenefit'].map(function (id) {
+    const el = makeEl('', ''); el.hidden = true; return el;
+  });
+  const radios = ['3', '10', '20', '25', '30', '35', '45', 'custom'].map(function (v) {
+    const el = makeEl('', v);
+    el.type = 'radio';
+    el.name = 'marginalRate';
+    el.checked = v === '10';
+    return el;
+  });
+  const created = [];
+  const documentStub = {
+    body: { appendChild: function () {} },
+    getElementById: function (id) {
+      if (els[id]) return els[id];
+      for (let i = 0; i < created.length; i++) if (created[i].id === id) return created[i];
+      return null;
+    },
+    createElement: function () { const n = makeEl('', ''); created.push(n); return n; },
+    querySelectorAll: function (selector) {
+      if (selector === '.multi-only') return multiItems;
+      if (selector === 'input[name="marginalRate"]') return radios;
+      return [];
+    }
+  };
+  let calculateFn = null;
+  const FT = {
+    renderNumber: function (el, value, type) {
+      if (value === null || value === undefined) { el.textContent = '--'; return; }
+      el.textContent = type === 'money' ? Number(value).toFixed(2) : String(value);
+    },
+    formatMoney: function (v, digits) {
+      const d = typeof digits === 'number' ? digits : 2;
+      return Number(v).toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+    },
+    bindLiveCalc: function (el, fn) { calculateFn = fn; }
+  };
+  const blocks = Array.from(pensionHtml.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
+  const bizBlock = blocks.map(function (b) { return b[1]; })
+    .filter(function (code) { return code.indexOf('var FT = window.FinanceTools') > -1; })[0];
+  assert(!!bizBlock, '未找到个人养老金页业务脚本');
+  if (!bizBlock) return;
+  const sandbox = {
+    window: { FinanceTools: FT, FinanceFormValidation: FV },
+    document: documentStub,
+    location: { pathname: '/tools/personal-pension-tax-calculator.html' }
+  };
+  vm.createContext(sandbox);
+  new vm.Script(bizBlock, { filename: 'personal-pension-tax-calculator-biz.js' }).runInContext(sandbox);
+  assert(typeof calculateFn === 'function', '个人养老金页业务脚本应绑定实时计算');
+
+  // 默认场景：12000、1 年、0%、10% 档
+  assert(els.outDeduction.textContent === '12000.00', '默认场景扣除额应为 12000.00');
+  assert(els.outTaxSaving.textContent === '1200.00', '默认场景节税应为 1200.00');
+  assert(els.outWithdrawTax.textContent === '360.00', '默认场景领取税额应为 360.00');
+  assert(els.outNetBenefit.textContent === '840.00', '默认场景净税优应为 840.00');
+  assert(customRateItem.hidden === true, '非 custom 模式应隐藏自定义税率输入框');
+  assert(multiItems.every(function (el) { return el.hidden === true; }), '1 年时多年口径应保持隐藏');
+
+  // 缴费 15000：扣除额封顶 12000，输入框原值不改写
+  contributionInput.value = '15000';
+  calculateFn();
+  assert(els.outDeduction.textContent === '12000.00', '缴费 15000 时扣除额应为 12000.00');
+  assert(contributionInput.value === '15000', '缴费 15000 时输入框原值不应被改写');
+  contributionInput.value = '12000';
+  calculateFn();
+
+  // 预设模式下隐藏 customRate 的非法值不应阻断
+  customRate.value = 'abc';
+  calculateFn();
+  assert(els.outDeduction.textContent === '12000.00' && els.outNetBenefit.textContent === '840.00',
+    '预设模式下隐藏 customRate 的非法值不应阻断计算');
+
+  // custom 模式：45 合法、46 非法
+  radios.forEach(function (r) { r.checked = r.value === 'custom'; });
+  customRate.value = '45';
+  calculateFn();
+  assert(els.outTaxSaving.textContent === '5400.00', 'custom 45 应正常计算（12000 × 45% = 5400.00）');
+  customRate.value = '46';
+  calculateFn();
+  assert(els.outDeduction.textContent === '--' && els.outNetBenefit.textContent === '--',
+    'custom 46 应阻断并显示 --');
+  assert(basisText.textContent === '请先修正标红输入项，修正后将自动恢复测算。', '阻断时应更新 basisText');
+  assert(calcHint.hidden === true && calcHint.textContent === '', '阻断时应清空并隐藏 calcHint');
+
+  // 年限非法：全部 --，多年口径保持隐藏
+  radios.forEach(function (r) { r.checked = r.value === '10'; });
+  customRate.value = '10';
+  yearsInput.value = '1.5';
+  calculateFn();
+  assert(els.outDeduction.textContent === '--' && els.outAccountValue.textContent === '--',
+    '缴费年限 1.5 应阻断并显示 --');
+  assert(multiItems.every(function (el) { return el.hidden === true; }), '阻断时多年口径应保持隐藏');
+  yearsInput.value = '2';
+  calculateFn();
+  assert(els.outDeduction.textContent === '12000.00' && multiItems.every(function (el) { return el.hidden === false; }),
+    '恢复合法年限后应正常计算并展示多年口径');
+
+  // 负收益率年金终值（收益率输入为百分数，页面内部 ÷100）
+  annualReturn.value = '0';
+  calculateFn();
+  assert(els.outAccountValue.textContent === '24000.00', '年缴 12000、2 年、0% 期末账户应为 24000.00');
+  annualReturn.value = '-5';
+  calculateFn();
+  assert(els.outAccountValue.textContent === '23400.00', '年缴 12000、2 年、-5% 期末账户应为 23400.00');
+  assert(els.outTotalWithdrawTax.textContent === '702.00', '年缴 12000、2 年、-5% 累计领取税额应为 702.00');
+  annualReturn.value = '3';
+  calculateFn();
+  assert(els.outAccountValue.textContent === '24360.00', '年缴 12000、2 年、3% 期末账户应为 24360.00');
+
+  // 超限额多年口径一致性：15000、2 年、0%、10%
+  contributionInput.value = '15000';
+  yearsInput.value = '2';
+  annualReturn.value = '0';
+  calculateFn();
+  assert(contributionInput.value === '15000', '超限额时输入框原值仍应为 15000');
+  assert(els.outDeduction.textContent === '12000.00', '超限额本年度扣除额应为 12000.00');
+  assert(els.outTaxSaving.textContent === '1200.00', '超限额当年节税额应为 1200.00');
+  assert(els.outWithdrawTax.textContent === '360.00', '超限额当年领取税额应为 360.00');
+  assert(els.outNetBenefit.textContent === '840.00', '超限额当年净税优应为 840.00');
+  assert(els.outPrincipal.textContent === '24000.00', '超限额累计缴费本金应按封顶额计算为 24000.00');
+  assert(els.outAccountValue.textContent === '24000.00', '超限额期末账户估算应为 24000.00');
+  assert(els.outTotalWithdrawTax.textContent === '720.00', '超限额累计领取税额应为 720.00');
+  assert(els.outTotalNetBenefit.textContent === '1680.00', '超限额累计净税优应为 1680.00');
+  assert(basisText.textContent.indexOf('输入年缴费 15,000 元，按缴费上限 12,000 元测算') > -1,
+    '超限额时 basisText 应区分输入值与实际测算值');
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -819,6 +1065,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
