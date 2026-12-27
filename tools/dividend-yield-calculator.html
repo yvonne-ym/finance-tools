@@ -63,6 +63,7 @@
   <meta name="keywords" content="股息率计算器,分红再投资,股息复利,股票分红,持股数量,总收益率">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -139,7 +140,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="shares">初始持股数量</label>
             <div class="input-wrap">
-              <input type="number" id="shares" value="10000" min="0" step="1" inputmode="numeric">
+              <input type="number" id="shares" value="10000" min="0" step="any" inputmode="decimal">
               <span class="unit">股</span>
             </div>
             <div class="hint">当前持有的股票数量</div>
@@ -149,7 +150,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="years">持有年限</label>
             <div class="input-wrap">
-              <input type="number" id="years" value="10" min="0" max="60" step="1" inputmode="numeric">
+              <input type="number" id="years" value="10" min="1" max="60" step="1" inputmode="numeric">
               <span class="unit">年</span>
             </div>
             <div class="hint">分红再投资的测算年数</div>
@@ -159,7 +160,7 @@ var _hmt = _hmt || [];
           <div class="form-item">
             <label for="growth">年均分红增长率</label>
             <div class="input-wrap">
-              <input type="number" id="growth" value="0" min="-100" max="100" step="0.1" inputmode="decimal">
+              <input type="number" id="growth" value="0" min="-100" max="100" step="any" inputmode="decimal">
               <span class="unit">%</span>
             </div>
             <div class="hint">可选填，如 3 表示每年每股分红增长 3%</div>
@@ -209,6 +210,7 @@ var _hmt = _hmt || [];
         <div class="note">
           总收益 = 期末总市值 − 初始投入市值（初始持股 × 当前股价）。本工具假设股价不变、分红全额再投入，不考虑交易费用、分红税与税费。
         </div>
+        <div class="note" id="calcWarn" hidden></div>
       </section>
 
     <!-- ========== 广告位（预留，空内容不占空间） ========== -->
@@ -282,6 +284,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -293,6 +296,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputPrice = document.getElementById('price');       // 当前股价
@@ -308,17 +312,74 @@ var _hmt = _hmt || [];
     var outEndValue = document.getElementById('outEndValue');         // 期末总市值
     var outReturnAmount = document.getElementById('outReturnAmount'); // 总收益金额
     var outReturnRate = document.getElementById('outReturnRate');     // 总收益率
+    var calcWarn = document.getElementById('calcWarn');               // 结果超范围提示
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      var price = Math.max(0, FT.toNumber(inputPrice.value, 0));
-      var dividend = Math.max(0, FT.toNumber(inputDividend.value, 0));
-      var shares = Math.max(0, FT.toNumber(inputShares.value, 0));
-      var years = Math.min(60, Math.max(0, Math.round(FT.toNumber(inputYears.value, 0))));
-      var growth = Math.min(100, Math.max(-100, FT.toNumber(inputGrowth.value, 0)));
+      // 输入校验：股价、持股必填正数；分红必填可 0；年限整数；增长率可选 -100–100
+      var priceCheck = FV.parseAmount(inputPrice.value, {
+        label: '当前股价',
+        required: true,
+        positive: true
+      });
+      var dividendCheck = FV.parseAmount(inputDividend.value, {
+        label: '每股年度现金分红',
+        required: true
+      });
+      var sharesCheck = FV.parseAmount(inputShares.value, {
+        label: '初始持股数量',
+        required: true,
+        positive: true
+      });
+      var yearsCheck = FV.checkWholeNumber(inputYears.value, {
+        label: '持有年限',
+        required: true,
+        positive: true,
+        max: 60,
+        decimalError: '持有年限需为整数年；不足一年的分红再投资计划请按实际年度安排测算。',
+        overMaxError: '持有年限应在 1–60 年之间；如为超长期测算，请确认输入是否正确。'
+      });
+      var growthCheck = FV.parseAmount(inputGrowth.value, {
+        label: '年均分红增长率',
+        required: false,
+        allowNegative: true,
+        min: -100,
+        max: 100
+      });
 
-      // 静态股息率：股价为 0 时无意义
-      var staticYield = price > 0 ? dividend / price * 100 : null;
+      FV.setFieldError(inputPrice, priceCheck.ok ? null : priceCheck.error);
+      FV.setFieldError(inputDividend, dividendCheck.ok ? null : dividendCheck.error);
+      FV.setFieldError(inputShares, sharesCheck.ok ? null : sharesCheck.error);
+      FV.setFieldError(inputYears, yearsCheck.ok ? null : yearsCheck.error);
+      FV.setFieldError(inputGrowth, growthCheck.ok ? null : growthCheck.error);
+
+      // 任一输入非法：七个结果统一显示 --，清除增长率黄色警告
+      if (!priceCheck.ok || !dividendCheck.ok || !sharesCheck.ok || !yearsCheck.ok || !growthCheck.ok) {
+        FT.renderNumber(outYield, null, 'percent');
+        FT.renderNumber(outFirstDividend, null, 'money');
+        FT.renderNumber(outEndShares, null, 'money');
+        FT.renderNumber(outReinvestTotal, null, 'money');
+        FT.renderNumber(outEndValue, null, 'money');
+        FT.renderNumber(outReturnAmount, null, 'money');
+        FT.renderNumber(outReturnRate, null, 'percent');
+        FV.setFieldWarning(inputGrowth, null);
+        calcWarn.hidden = true;
+        calcWarn.textContent = '';
+        return;
+      }
+
+      var price = priceCheck.value;
+      var dividend = dividendCheck.value;
+      var shares = sharesCheck.value;
+      var years = yearsCheck.value;
+      var growth = growthCheck.value;
+
+      FV.setFieldWarning(inputGrowth, growth > 20
+        ? '当前分红增长率高于常见保守假设区间（–100% 至 20%）；高增长仅为测算假设，不代表未来分红承诺。'
+        : null);
+
+      // 静态股息率
+      var staticYield = dividend / price * 100;
       // 首年现金分红
       var firstDividend = dividend * shares;
 
@@ -329,15 +390,31 @@ var _hmt = _hmt || [];
         var perShare = dividend * Math.pow(1 + growth / 100, y); // 当年每股分红
         var cash = currentShares * perShare;                     // 当年现金分红
         reinvestTotal += cash;
-        if (price > 0) {
-          currentShares += cash / price;                         // 分红按当前股价买入
-        }
+        currentShares += cash / price;                         // 分红按当前股价买入
       }
 
       var endValue = currentShares * price;     // 期末总市值
       var initialValue = shares * price;        // 初始投入市值
       var returnAmount = endValue - initialValue;
-      var returnRate = initialValue > 0 ? returnAmount / initialValue * 100 : null;
+      var returnRate = returnAmount / initialValue * 100;
+
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (!isFinite(staticYield) || !isFinite(firstDividend) || !isFinite(currentShares)
+        || !isFinite(reinvestTotal) || !isFinite(endValue) || !isFinite(returnAmount) || !isFinite(returnRate)) {
+        FT.renderNumber(outYield, null, 'percent');
+        FT.renderNumber(outFirstDividend, null, 'money');
+        FT.renderNumber(outEndShares, null, 'money');
+        FT.renderNumber(outReinvestTotal, null, 'money');
+        FT.renderNumber(outEndValue, null, 'money');
+        FT.renderNumber(outReturnAmount, null, 'money');
+        FT.renderNumber(outReturnRate, null, 'percent');
+        calcWarn.hidden = false;
+        calcWarn.textContent = '当前输入组合产生的结果超出可展示范围，请调小持股数量、年限或增长率后重试。';
+        return;
+      }
+
+      calcWarn.hidden = true;
+      calcWarn.textContent = '';
 
       // ---------- 3. 渲染结果（统一 2 位小数） ----------
       FT.renderNumber(outYield, staticYield, 'percent');

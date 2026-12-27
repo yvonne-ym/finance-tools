@@ -1874,6 +1874,190 @@ assert(/FT\.renderNumber\(outProfitRate, null, 'percent'\)/.test(fundProfitHtml)
   });
 })();
 
+// ---------- 股息率与分红再投资计算器 ----------
+const dividendHtml = fs.readFileSync(path.join(__dirname, '../tools/dividend-yield-calculator.html'), 'utf8');
+checkCommonPage('dividend-yield-calculator.html', dividendHtml);
+assert(dividendHtml.includes('FV.setFieldWarning'), '股息率页应调用 FV.setFieldWarning');
+[
+  /FT\.toNumber\(inputPrice\.value/,
+  /FT\.toNumber\(inputDividend\.value/,
+  /FT\.toNumber\(inputShares\.value/,
+  /FT\.toNumber\(inputYears\.value/,
+  /FT\.toNumber\(inputGrowth\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/,
+  /Math\.min\(\s*60\s*,\s*Math\.max\(\s*0\s*,\s*Math\.round/
+].forEach(function (re) {
+  assert(!re.test(dividendHtml), '股息率页仍存在旧静默写法：' + re);
+});
+assert(dividendHtml.includes('dividend / price * 100'), '股息率页应保留静态股息率公式');
+assert(dividendHtml.includes('for (var y = 0; y < years; y++)')
+  && dividendHtml.includes('currentShares += cash / price;'), '股息率页应保留逐年分红再投资循环');
+assert(dividendHtml.includes('当前分红增长率高于常见保守假设区间（–100% 至 20%）；高增长仅为测算假设，不代表未来分红承诺。'),
+  '股息率页缺少增长率超 20 黄色提示文案');
+assert(dividendHtml.includes('当前输入组合产生的结果超出可展示范围，请调小持股数量、年限或增长率后重试。'),
+  '股息率页缺少结果超范围提示文案');
+assert(/FT\.renderNumber\(outYield, null, 'percent'\)/.test(dividendHtml),
+  '股息率页阻断时 outYield 应 renderNumber(null, percent)');
+assert(/FT\.renderNumber\(outReturnRate, null, 'percent'\)/.test(dividendHtml),
+  '股息率页阻断时 outReturnRate 应 renderNumber(null, percent)');
+['outFirstDividend', 'outEndShares', 'outReinvestTotal', 'outEndValue', 'outReturnAmount'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(dividendHtml),
+    `股息率页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+
+(function () {
+  const stub = makeTaxPageStub([
+    'price', 'dividend', 'shares', 'years', 'growth',
+    'outYield', 'outFirstDividend', 'outEndShares', 'outReinvestTotal',
+    'outEndValue', 'outReturnAmount', 'outReturnRate', 'calcWarn'
+  ]);
+  const inputPrice = stub.els.price;
+  const inputDividend = stub.els.dividend;
+  const inputShares = stub.els.shares;
+  const inputYears = stub.els.years;
+  const inputGrowth = stub.els.growth;
+  inputPrice.value = '10';
+  inputDividend.value = '0.3';
+  inputShares.value = '10000';
+  inputYears.value = '10';
+  inputGrowth.value = '0';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/dividend-yield-calculator.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(dividendHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', '股息率页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+    const els = stub.els;
+
+    // 1. 默认场景
+    assert(els.outYield.textContent === '3.00', '股息率页默认静态股息率应为 3.00');
+    assert(els.outFirstDividend.textContent === '3000.00', '股息率页默认首年分红应为 3000.00');
+    assert(els.outEndShares.textContent === '13439.16', '股息率页默认期末持股应为 13439.16');
+    assert(els.outReinvestTotal.textContent === '34391.64', '股息率页默认再投入总额应为 34391.64');
+    assert(els.outEndValue.textContent === '134391.64', '股息率页默认期末市值应为 134391.64');
+    assert(els.outReturnAmount.textContent === '34391.64', '股息率页默认总收益应为 34391.64');
+    assert(els.outReturnRate.textContent === '34.39', '股息率页默认总收益率应为 34.39');
+
+    // 2. 分红为 0、年限 2
+    inputDividend.value = '0';
+    inputYears.value = '2';
+    calculateFn();
+    assert(els.outYield.textContent === '0.00' && els.outFirstDividend.textContent === '0.00'
+      && els.outReinvestTotal.textContent === '0.00' && els.outReturnAmount.textContent === '0.00'
+      && els.outReturnRate.textContent === '0.00', '分红为 0 时股息率等五项应为 0.00');
+    assert(els.outEndShares.textContent === '10000.00', '分红为 0 时期末持股应等于初始份额');
+    assert(els.outEndValue.textContent === '100000.00', '分红为 0 时期末市值应等于初始市值');
+
+    // 3. 增长率 -100、年限 2
+    inputDividend.value = '0.3';
+    inputYears.value = '2';
+    inputGrowth.value = '-100';
+    calculateFn();
+    assert(els.outFirstDividend.textContent === '3000.00', '增长率 -100 时首年分红仍应为 3000.00');
+    assert(els.outEndShares.textContent === '10300.00', '增长率 -100 时期末持股应为 10300.00');
+    assert(els.outReinvestTotal.textContent === '3000.00', '增长率 -100 时累计再投入应为 3000.00');
+    assert(els.outEndValue.textContent === '103000.00', '增长率 -100 时期末市值应为 103000.00');
+
+    // 4. 股价、持股数量非法
+    inputGrowth.value = '0';
+    inputYears.value = '10';
+    inputDividend.value = '0.3';
+    const requiredCases = [
+      { input: inputPrice, name: '当前股价' },
+      { input: inputShares, name: '初始持股数量' }
+    ];
+    requiredCases.forEach(function (item) {
+      ['', 'abc', '-1', '0'].forEach(function (raw) {
+        inputPrice.value = '10';
+        inputShares.value = '10000';
+        item.input.value = raw;
+        calculateFn();
+        assert(els.outYield.textContent === '--' && els.outFirstDividend.textContent === '--'
+          && els.outEndShares.textContent === '--' && els.outReinvestTotal.textContent === '--'
+          && els.outEndValue.textContent === '--' && els.outReturnAmount.textContent === '--'
+          && els.outReturnRate.textContent === '--',
+          `${item.name} 为 ${JSON.stringify(raw)} 时七个结果应显示 --`);
+        assert(item.input.value === raw, `${item.name} 为 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+      });
+    });
+
+    // 5. 分红非法与 0 合法
+    inputPrice.value = '10';
+    inputShares.value = '10000';
+    ['', 'abc', '-1'].forEach(function (raw) {
+      inputDividend.value = raw;
+      calculateFn();
+      assert(els.outYield.textContent === '--' && els.outEndValue.textContent === '--',
+        `每股分红 ${JSON.stringify(raw)} 时七个结果应显示 --`);
+      assert(inputDividend.value === raw, `每股分红 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+    inputDividend.value = '0';
+    calculateFn();
+    assert(els.outEndShares.textContent !== '--', '每股分红 0 应合法');
+
+    // 6. 年限非法与合法
+    inputDividend.value = '0.3';
+    ['', 'abc', '-1', '0', '1.5', '61'].forEach(function (raw) {
+      inputYears.value = raw;
+      calculateFn();
+      assert(els.outYield.textContent === '--' && els.outEndValue.textContent === '--',
+        `持有年限 ${JSON.stringify(raw)} 时七个结果应显示 --`);
+      assert(inputYears.value === raw, `持有年限 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+    ['1', '10', '60'].forEach(function (raw) {
+      inputYears.value = raw;
+      calculateFn();
+      assert(els.outYield.textContent !== '--' && els.outEndValue.textContent !== '--',
+        `持有年限 ${raw} 应合法`);
+    });
+
+    // 7. 增长率非法与合法
+    inputYears.value = '2';
+    ['abc', '-101', '101'].forEach(function (raw) {
+      inputGrowth.value = raw;
+      calculateFn();
+      assert(els.outYield.textContent === '--' && els.outEndValue.textContent === '--',
+        `增长率 ${JSON.stringify(raw)} 时七个结果应显示 --`);
+      assert(inputGrowth.value === raw, `增长率 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+    });
+    inputGrowth.value = '';
+    calculateFn();
+    assert(els.outYield.textContent !== '--' && inputGrowth.value === '',
+      '增长率留空应按 0 计算且输入框保持为空字符串');
+    [-100, 0, 20, 100].forEach(function (val) {
+      inputGrowth.value = String(val);
+      calculateFn();
+      assert(els.outYield.textContent !== '--' && els.outEndValue.textContent !== '--',
+        `增长率 ${val} 应合法`);
+    });
+
+    // 8. 增长率 21%：黄色警告但不阻断；恢复或阻断后清除
+    inputGrowth.value = '21';
+    calculateFn();
+    assert(els.outEndValue.textContent !== '--', '增长率 21% 不应阻断计算');
+    const warnNode = stub.documentStub.getElementById('growth-warning');
+    assert(warnNode && warnNode.hidden === false
+      && warnNode.textContent.indexOf('当前分红增长率高于常见保守假设区间（–100% 至 20%）') > -1,
+      '增长率 21% 应出现黄色警告节点');
+    inputGrowth.value = '0';
+    calculateFn();
+    assert(!warnNode || warnNode.hidden === true, '增长率恢复 0 后应清除黄色警告');
+    inputGrowth.value = '21';
+    calculateFn();
+    inputPrice.value = '';
+    calculateFn();
+    assert(!warnNode || warnNode.hidden === true, '其他字段阻断后应清除增长率黄色警告');
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -1897,6 +2081,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');
