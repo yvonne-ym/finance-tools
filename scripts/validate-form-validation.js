@@ -2058,6 +2058,132 @@ assert(/FT\.renderNumber\(outReturnRate, null, 'percent'\)/.test(dividendHtml),
   }
 })();
 
+// ---------- 盈亏平衡点测算器 ----------
+const breakEvenHtml = fs.readFileSync(path.join(__dirname, '../tools/break-even-calculator.html'), 'utf8');
+checkCommonPage('break-even-calculator.html', breakEvenHtml);
+assert(breakEvenHtml.includes('FV.setFieldError'), '盈亏平衡页应调用 FV.setFieldError');
+[
+  /FT\.toNumber\(inputFixedCost\.value/,
+  /FT\.toNumber\(inputUnitPrice\.value/,
+  /FT\.toNumber\(inputUnitCost\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/,
+  /\?\s*breakEvenQty\s*:\s*1000/
+].forEach(function (re) {
+  assert(!re.test(breakEvenHtml), '盈亏平衡页仍存在旧静默写法或虚构基准：' + re);
+});
+assert(breakEvenHtml.includes('var margin = unitPrice - unitCost;')
+  && breakEvenHtml.includes('fixedCost / margin')
+  && breakEvenHtml.includes('breakEvenQty * unitPrice')
+  && breakEvenHtml.includes('margin / unitPrice * 100'), '盈亏平衡页应保留保本销量、销售额与边际贡献率公式');
+assert(breakEvenHtml.includes('单位边际贡献不大于 0，当前定价下无法计算保本销量参考表。'),
+  '盈亏平衡页缺少单位边际贡献不大于 0 的参考表提示');
+assert(breakEvenHtml.includes('当前输入组合产生的结果超出可展示范围，请调小数值后重试。'),
+  '盈亏平衡页缺少结果超范围提示');
+assert(/FT\.renderNumber\(outMarginRate, null, 'percent'\)/.test(breakEvenHtml),
+  '盈亏平衡页阻断时 outMarginRate 应 renderNumber(null, percent)');
+['outBreakEvenQty', 'outBreakEvenAmount', 'outMargin'].forEach(function (id) {
+  assert(new RegExp('FT\\.renderNumber\\(' + id + ', null, \'money\'\\)').test(breakEvenHtml),
+    `盈亏平衡页 ${id} 阻断时应 renderNumber(null, 'money')`);
+});
+
+(function () {
+  const stub = makeTaxPageStub([
+    'fixedCost', 'unitPrice', 'unitCost',
+    'outBreakEvenQty', 'outBreakEvenAmount', 'outMargin', 'outMarginRate',
+    'profitTableBody', 'tipNote'
+  ]);
+  const inputFixed = stub.els.fixedCost;
+  const inputPrice = stub.els.unitPrice;
+  const inputCost = stub.els.unitCost;
+  inputFixed.value = '100000';
+  inputPrice.value = '50';
+  inputCost.value = '30';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/break-even-calculator.html' }
+  };
+  runBizScript(breakEvenHtml, sandbox);
+  const calculateFn = stub.getCalculate();
+  assert(typeof calculateFn === 'function', '盈亏平衡页业务脚本应绑定实时计算');
+  if (!calculateFn) return;
+  const els = stub.els;
+
+  // 1. 默认 100000、50、30
+  assert(els.outBreakEvenQty.textContent === '5000.00', '盈亏平衡默认保本销量应为 5000.00');
+  assert(els.outBreakEvenAmount.textContent === '250000.00', '盈亏平衡默认保本销售额应为 250000.00');
+  assert(els.outMargin.textContent === '20.00', '盈亏平衡默认单位边际贡献应为 20.00');
+  assert(els.outMarginRate.textContent === '40.00', '盈亏平衡默认边际贡献率应为 40.00');
+  const tableHtml = els.profitTableBody.innerHTML || '';
+  const tableText = tableHtml.replace(/,/g, '');
+  assert((tableHtml.match(/<tr>/g) || []).length === 4, '盈亏平衡默认参考表应包含 4 行数据');
+  ['2500', '5000', '7500', '10000'].forEach(function (qtyText) {
+    assert(tableText.indexOf(qtyText) > -1, `盈亏平衡默认参考表应包含 ${qtyText} 件相关文本`);
+  });
+
+  // 2. 固定成本 0
+  inputFixed.value = '0';
+  calculateFn();
+  assert(els.outBreakEvenQty.textContent === '0.00' && els.outBreakEvenAmount.textContent === '0.00',
+    '固定成本为 0 时保本销量与保本销售额应为 0.00');
+  assert(els.outMargin.textContent === '20.00' && els.outMarginRate.textContent === '40.00',
+    '固定成本为 0 时单位边际贡献与边际贡献率应正常');
+
+  // 3. 售价等于变动成本
+  inputFixed.value = '100000';
+  inputPrice.value = '50';
+  inputCost.value = '50';
+  calculateFn();
+  assert(els.outBreakEvenQty.textContent === '--' && els.outBreakEvenAmount.textContent === '--',
+    '售价等于变动成本时保本销量与销售额应显示 --');
+  assert(els.outMargin.textContent === '0.00' && els.outMarginRate.textContent === '0.00',
+    '售价等于变动成本时边际贡献与边际贡献率应为 0.00');
+  assert((els.profitTableBody.innerHTML || '').indexOf('无法计算保本销量参考表') > -1
+    && (els.profitTableBody.innerHTML || '').indexOf('1000') === -1,
+    '售价等于变动成本时参考表不应生成 1000 件基准，应显示无法计算提示');
+
+  // 4. 售价低于变动成本
+  inputPrice.value = '10';
+  inputCost.value = '30';
+  calculateFn();
+  assert(els.outBreakEvenQty.textContent === '--' && els.outBreakEvenAmount.textContent === '--',
+    '售价低于变动成本时保本销量与销售额应显示 --');
+  assert(els.outMargin.textContent === '-20.00' && els.outMarginRate.textContent === '-200.00',
+    '售价低于变动成本时边际贡献应为 -20.00、边际贡献率 -200.00');
+  assert((els.profitTableBody.innerHTML || '').indexOf('无法计算保本销量参考表') > -1,
+    '售价低于变动成本时参考表应显示无法计算提示');
+
+  // 5. 输入非法阻断
+  const invalidCases = [
+    { input: inputFixed, name: '固定成本总额', values: ['', 'abc', '-1'] },
+    { input: inputPrice, name: '单品售价', values: ['', 'abc', '-1', '0'] },
+    { input: inputCost, name: '单品变动成本', values: ['', 'abc', '-1'] }
+  ];
+  invalidCases.forEach(function (item) {
+    item.values.forEach(function (raw) {
+      inputFixed.value = '100000';
+      inputPrice.value = '50';
+      inputCost.value = '30';
+      item.input.value = raw;
+      calculateFn();
+      assert(els.outBreakEvenQty.textContent === '--' && els.outBreakEvenAmount.textContent === '--'
+        && els.outMargin.textContent === '--' && els.outMarginRate.textContent === '--',
+        `${item.name} 为 ${JSON.stringify(raw)} 时四个结果应显示 --`);
+      assert(item.input.value === raw, `${item.name} 为 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+      assert((els.profitTableBody.innerHTML || '').indexOf('请先修正标红输入项。') > -1,
+        `${item.name} 为 ${JSON.stringify(raw)} 时参考表应显示修正提示`);
+      assert(els.tipNote.textContent === '请先修正标红输入项，修正后将自动恢复测算。',
+        `${item.name} 为 ${JSON.stringify(raw)} 时应显示阻断提示`);
+    });
+  });
+  inputFixed.value = '100000';
+  inputPrice.value = '50';
+  inputCost.value = '0';
+  calculateFn();
+  assert(els.outBreakEvenQty.textContent !== '--' && els.outMargin.textContent === '50.00',
+    '单品变动成本为 0 应合法');
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -2081,6 +2207,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');

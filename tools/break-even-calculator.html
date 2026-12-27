@@ -63,6 +63,7 @@
   <meta name="keywords" content="盈亏平衡点,保本销量,保本销售额,边际贡献,边际贡献率,固定成本,变动成本,本量利分析">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -285,6 +286,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -296,6 +298,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputFixedCost = document.getElementById('fixedCost'); // 固定成本总额
@@ -311,17 +314,58 @@ var _hmt = _hmt || [];
 
     // ---------- 2. 核心计算 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var fixedCost = Math.max(0, FT.toNumber(inputFixedCost.value, 0));
-      var unitPrice = Math.max(0, FT.toNumber(inputUnitPrice.value, 0));
-      var unitCost = Math.max(0, FT.toNumber(inputUnitCost.value, 0));
+      // 输入校验：固定成本必填可 0；售价必填正数；变动成本必填可 0
+      var fixedCostCheck = FV.parseAmount(inputFixedCost.value, {
+        label: '固定成本总额',
+        required: true
+      });
+      var priceCheck = FV.parseAmount(inputUnitPrice.value, {
+        label: '单品售价',
+        required: true,
+        positive: true
+      });
+      var costCheck = FV.parseAmount(inputUnitCost.value, {
+        label: '单品变动成本',
+        required: true
+      });
+
+      FV.setFieldError(inputFixedCost, fixedCostCheck.ok ? null : fixedCostCheck.error);
+      FV.setFieldError(inputUnitPrice, priceCheck.ok ? null : priceCheck.error);
+      FV.setFieldError(inputUnitCost, costCheck.ok ? null : costCheck.error);
+
+      // 任一输入非法：四个结果统一显示 --，参考表给出修正提示
+      if (!fixedCostCheck.ok || !priceCheck.ok || !costCheck.ok) {
+        FT.renderNumber(outBreakEvenQty, null, 'money');
+        FT.renderNumber(outBreakEvenAmount, null, 'money');
+        FT.renderNumber(outMargin, null, 'money');
+        FT.renderNumber(outMarginRate, null, 'percent');
+        tableBody.innerHTML = '<tr><td colspan="4">请先修正标红输入项。</td></tr>';
+        tipNote.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        return;
+      }
+
+      var fixedCost = fixedCostCheck.value;
+      var unitPrice = priceCheck.value;
+      var unitCost = costCheck.value;
 
       var margin = unitPrice - unitCost; // 单位边际贡献（为负表示卖一件亏一件）
+      var marginRate = margin / unitPrice * 100;
 
       // 单位边际贡献 > 0 才能计算保本点，否则返回 null（显示 "--"）
       var breakEvenQty = margin > 0 ? fixedCost / margin : null;
       var breakEvenAmount = breakEvenQty !== null ? breakEvenQty * unitPrice : null;
-      var marginRate = unitPrice > 0 ? margin / unitPrice * 100 : null;
+
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (!isFinite(margin) || !isFinite(marginRate)
+        || (breakEvenQty !== null && (!isFinite(breakEvenQty) || !isFinite(breakEvenAmount)))) {
+        FT.renderNumber(outBreakEvenQty, null, 'money');
+        FT.renderNumber(outBreakEvenAmount, null, 'money');
+        FT.renderNumber(outMargin, null, 'money');
+        FT.renderNumber(outMarginRate, null, 'percent');
+        tableBody.innerHTML = '<tr><td colspan="4">当前输入组合产生的结果超出可展示范围，请调小数值后重试。</td></tr>';
+        tipNote.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        return;
+      }
 
       // ---------- 3. 渲染结果（负值自动标红）----------
       FT.renderNumber(outBreakEvenQty, breakEvenQty, 'money');
@@ -329,9 +373,15 @@ var _hmt = _hmt || [];
       FT.renderNumber(outMargin, margin, 'money');
       FT.renderNumber(outMarginRate, marginRate, 'percent');
 
-      // ---------- 4. 渲染销量利润参考表 ----------
+      // ---------- 4. 渲染销量利润参考表 / 动态提示 ----------
+      if (margin <= 0) {
+        tableBody.innerHTML = '<tr><td colspan="4">单位边际贡献不大于 0，当前定价下无法计算保本销量参考表。</td></tr>';
+        tipNote.textContent = '单位边际贡献不大于 0（售价不高于单件变动成本），在当前定价下无法通过增加销量实现保本，请重新评估定价或成本。';
+        return;
+      }
+
       // 以保本销量为基准，展示 0.5 / 1 / 1.5 / 2 倍销量下的收入、成本与利润
-      var baseQty = (breakEvenQty !== null && breakEvenQty > 0) ? breakEvenQty : 1000;
+      var baseQty = breakEvenQty;
       var factors = [0.5, 1, 1.5, 2];
       var html = '';
       factors.forEach(function (factor) {
@@ -348,16 +398,9 @@ var _hmt = _hmt || [];
       });
       tableBody.innerHTML = html;
 
-      // ---------- 5. 动态提示 ----------
-      if (unitPrice <= 0) {
-        tipNote.textContent = '请填写大于 0 的单品售价与单品变动成本。';
-      } else if (margin <= 0) {
-        tipNote.textContent = '单位边际贡献不大于 0（售价不高于单件变动成本），在当前定价下无法通过增加销量实现保本，请重新评估定价或成本。';
-      } else {
-        tipNote.textContent = '需销售约 ' + FT.formatMoney(breakEvenQty, 0)
-          + ' 件、实现销售额 ' + FT.formatMoney(breakEvenAmount)
-          + ' 元即可覆盖成本。参考表按保本销量的 0.5~2 倍展示利润变化，未考虑税费与阶梯成本。';
-      }
+      tipNote.textContent = '需销售约 ' + FT.formatMoney(breakEvenQty, 0)
+        + ' 件、实现销售额 ' + FT.formatMoney(breakEvenAmount)
+        + ' 元即可覆盖成本。参考表按保本销量的 0.5~2 倍展示利润变化，未考虑税费与阶梯成本。';
     }
 
     // ---------- 6. 绑定实时计算：输入即算，无需点按钮 ----------
