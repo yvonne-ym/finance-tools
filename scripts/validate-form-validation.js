@@ -2337,6 +2337,124 @@ assert(npvHtml.includes('NPV 为 0，说明项目在当前折现率下刚好达�
   }
 })();
 
+// ---------- IRR 内部收益率计算器 ----------
+const irrHtml = fs.readFileSync(path.join(__dirname, '../tools/irr-calculator.html'), 'utf8');
+checkCommonPage('irr-calculator.html', irrHtml);
+[
+  /FT\.toNumber\(inputInvest\.value/,
+  /FT\.toNumber\(inputCashflow\.value/,
+  /FT\.toNumber\(inputYears\.value/,
+  /Math\.max\(\s*0\s*,\s*FT\.toNumber/,
+  /Math\.min\(\s*10\s*,\s*Math\.max\(\s*0\s*,\s*Math\.round/
+].forEach(function (re) {
+  assert(!re.test(irrHtml), 'IRR 页仍存在旧静默写法：' + re);
+});
+assert(irrHtml.includes('function calcNPV(') && irrHtml.includes('Math.pow(1 + rate, t)')
+  && irrHtml.includes('for (var i = 0; i < 200; i++)'), 'IRR 页应保留 calcNPV、折现与二分迭代结构');
+assert(irrHtml.includes('当前现金流组合在支持的收益率范围内未求得 IRR，通常是累计回款不足以覆盖初始投资；静态回本年限仅供参考。'),
+  'IRR 页缺少未求得 IRR 提示文案');
+assert(irrHtml.includes('var low = -0.9999'), 'IRR 页二分搜索下限应恢复为 -0.9999');
+assert(!/var low = 0;/.test(irrHtml), 'IRR 页不应再以 0 作为二分搜索下限');
+assert(irrHtml.includes('当前现金流组合的 IRR 为负（'), 'IRR 页缺少负 IRR 且回本年限超过项目年限的提示文案');
+assert(irrHtml.includes('当前输入组合产生的结果超出可展示范围，请调小数值后重试。'),
+  'IRR 页缺少结果超范围提示文案');
+assert(/FT\.renderNumber\(outIrr, null, 'percent'\)/.test(irrHtml),
+  'IRR 页阻断时 outIrr 应 renderNumber(null, percent)');
+assert(/FT\.renderNumber\(outPayback, null, 'money'\)/.test(irrHtml),
+  'IRR 页阻断时 outPayback 应 renderNumber(null, money)');
+
+(function () {
+  const stub = makeTaxPageStub(['invest', 'cashflow', 'years', 'outIrr', 'outPayback', 'cashflowTableBody', 'tipNote']);
+  const inputInvest = stub.els.invest;
+  const inputCashflow = stub.els.cashflow;
+  const inputYears = stub.els.years;
+  inputInvest.value = '100000';
+  inputCashflow.value = '25000';
+  inputYears.value = '5';
+  const sandbox = {
+    window: { FinanceTools: stub.FT, FinanceFormValidation: FV },
+    document: stub.documentStub,
+    location: { pathname: '/tools/irr-calculator.html' }
+  };
+  const prevDoc = global.document;
+  global.document = stub.documentStub;
+  try {
+    runBizScript(irrHtml, sandbox);
+    const calculateFn = stub.getCalculate();
+    assert(typeof calculateFn === 'function', 'IRR 页业务脚本应绑定实时计算');
+    if (!calculateFn) return;
+    const els = stub.els;
+
+    // 1. 默认场景
+    assert(els.outIrr.textContent === '7.93', 'IRR 默认场景内部收益率应为 7.93');
+    assert(els.outPayback.textContent === '4.00', 'IRR 默认场景静态回本年限应为 4.00');
+    const defaultTable = els.cashflowTableBody.innerHTML || '';
+    assert((defaultTable.match(/<tr>/g) || []).length === 7, 'IRR 默认明细表应包含第 0 期、第 1–5 年与合计行共 7 个 tr');
+    assert(defaultTable.indexOf('第 0 年（初始投入）') > -1 && defaultTable.indexOf('合计') > -1,
+      'IRR 默认明细表应包含第 0 期与合计行');
+    assert(/-?0\.00/.test(defaultTable), 'IRR 默认明细表合计 NPV 应接近 0.00');
+
+    // 2. IRR 恰好为 0
+    inputCashflow.value = '20000';
+    calculateFn();
+    assert(els.outIrr.textContent === '0.00', '现金流 20000 时 IRR 应显示 0.00');
+    assert(els.outPayback.textContent === '5.00', '现金流 20000 时静态回本年限应为 5.00');
+
+    // 3. 现金流不足：负 IRR 仍可求得
+    inputCashflow.value = '10000';
+    calculateFn();
+    assert(els.outIrr.textContent === '-19.40', '现金流 10000、5 年时 IRR 应为 -19.40');
+    assert(els.outPayback.textContent === '10.00', '现金流 10000、5 年时静态回本年限仍应为 10.00');
+    const negativeIrrTable = els.cashflowTableBody.innerHTML || '';
+    assert((negativeIrrTable.match(/<tr>/g) || []).length === 7, '负 IRR 时明细表仍应展示第 0–5 期与合计行');
+    assert(els.tipNote.textContent.indexOf('IRR 为负') > -1
+      && els.tipNote.textContent.indexOf('超过项目年限') > -1,
+      '负 IRR 且回本年限超过项目年限时 tipNote 应包含“IRR 为负”与“超过项目年限”');
+    assert(els.tipNote.textContent.indexOf('未求得 IRR') === -1,
+      '负 IRR 正常求解时 tipNote 不应包含“未求得 IRR”');
+    ['invest', 'cashflow', 'years'].forEach(function (id) {
+      const errNode = stub.documentStub.getElementById(id + '-error');
+      assert(!errNode || errNode.textContent === '', `负 IRR 场景 ${id} 不应显示字段错误`);
+    });
+
+    // 4. 输入非法阻断
+    const baseline = function () {
+      inputInvest.value = '100000';
+      inputCashflow.value = '25000';
+      inputYears.value = '5';
+    };
+    const invalidCases = [
+      { input: inputInvest, name: '初始投资金额', values: ['', 'abc', '-1', '0'] },
+      { input: inputCashflow, name: '每年现金流回款', values: ['', 'abc', '-1', '0'] },
+      { input: inputYears, name: '项目年限', values: ['', 'abc', '-1', '0', '1.5', '11'] }
+    ];
+    invalidCases.forEach(function (item) {
+      item.values.forEach(function (raw) {
+        baseline();
+        item.input.value = raw;
+        calculateFn();
+        assert(els.outIrr.textContent === '--' && els.outPayback.textContent === '--',
+          `${item.name} 为 ${JSON.stringify(raw)} 时两个结果应显示 --`);
+        assert((els.cashflowTableBody.innerHTML || '').indexOf('请先修正标红输入项。') > -1,
+          `${item.name} 为 ${JSON.stringify(raw)} 时明细表应显示修正提示`);
+        assert(els.tipNote.textContent === '请先修正标红输入项，修正后将自动恢复测算。',
+          `${item.name} 为 ${JSON.stringify(raw)} 时应显示阻断提示`);
+        assert(item.input.value === raw, `${item.name} 为 ${JSON.stringify(raw)} 时输入框原值不应被改写`);
+      });
+    });
+    ['1', '5', '10'].forEach(function (raw) {
+      baseline();
+      inputYears.value = raw;
+      calculateFn();
+      assert(els.outPayback.textContent !== '--'
+        && (els.cashflowTableBody.innerHTML || '').indexOf('请先修正标红输入项。') === -1,
+        `项目年限 ${raw} 应通过校验`);
+    });
+  } finally {
+    global.document = prevDoc;
+  }
+})();
+
 // ---------- 内联脚本语法：vm.Script，不引入额外依赖 ----------
 (function () {
   const blocks = Array.from(html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g));
@@ -2360,6 +2478,6 @@ console.log('parseAmount 断言全部通过（含 positive 选项）');
 console.log('salary-tax.html 引入、渲染兜底与 localStorage key 检查通过');
 console.log('year-end-bonus-tax / annual-tax-calculator / labor-remuneration-tax 接入与兜底检查通过');
 console.log('severance-compensation-calculator / severance-pay-tax-calculator 校验与兜底检查通过');
-console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator 校验与兜底检查通过');
+console.log('loan-calculator / loan-prepayment-calculator / housing-fund-loan-calculator / lpr-calculator / stamp-duty-calculator / tax-reverse-calculator / rental-tax-calculator / personal-pension-tax-calculator / business-income-tax / corporate-income-tax / vat-simple-calculator / compound-calculator / saving-goal / one-time-finance / fund-profit-calculator / dividend-yield-calculator / break-even-calculator / npv-calculator / irr-calculator 校验与兜底检查通过');
 console.log('内联脚本语法检查通过');
 console.log('FORM VALIDATION PASSED');

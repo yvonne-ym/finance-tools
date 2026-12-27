@@ -63,6 +63,7 @@
   <meta name="keywords" content="IRR,内部收益率,现金流折现,项目收益率,回本年限,投资决策">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/form-validation.css">
 <script>
 var _hmt = _hmt || [];
 (function() {
@@ -132,7 +133,7 @@ var _hmt = _hmt || [];
               <input type="number" id="cashflow" value="25000" min="0" step="any" inputmode="decimal">
               <span class="unit">元</span>
             </div>
-            <div class="hint">每年年末收到的净现金流（正数为回款）</div>
+            <div class="hint">本简化计算器按每年等额正回款测算；若各年现金流不等或存在中途追加投入，请使用 NPV 净现值计算器</div>
           </div>
 
           <!-- 项目年限 -->
@@ -276,6 +277,7 @@ var _hmt = _hmt || [];
 
   <!-- 公共方法（必须在业务脚本之前引入） -->
   <script src="../js/common.js"></script>
+  <script src="../js/form-validation.js"></script>
 
   <script>
   /* =============================================================
@@ -287,6 +289,7 @@ var _hmt = _hmt || [];
     'use strict';
 
     var FT = window.FinanceTools;
+    var FV = window.FinanceFormValidation;
 
     // ---------- 1. 获取页面元素 ----------
     var inputInvest = document.getElementById('invest');     // 初始投资金额
@@ -319,6 +322,9 @@ var _hmt = _hmt || [];
      * @returns {number|null} IRR（小数）；无解时返回 null
      */
     function calcIRR(invest, cf, years) {
+      var npvAtZero = calcNPV(0, invest, cf, years);
+      if (Math.abs(npvAtZero) < 1e-8) return 0; // IRR 恰好为 0
+
       var low = -0.9999; // 下界：-99.99%（折现率不能等于 -100%）
       var high = 1;      // 上界：从 100% 起步，不够再扩大
       var fLow = calcNPV(low, invest, cf, years);
@@ -353,29 +359,61 @@ var _hmt = _hmt || [];
 
     // ---------- 2. 核心计算与渲染 ----------
     function calculate() {
-      // 输入校验：空值/负数一律按 0 处理，不报错
-      var invest = Math.max(0, FT.toNumber(inputInvest.value, 0));
-      var cf = Math.max(0, FT.toNumber(inputCashflow.value, 0));
-      var years = Math.min(10, Math.max(0, Math.round(FT.toNumber(inputYears.value, 0)))); // 最多 10 年
+      // 输入校验：初始投资与每年回款必填正数；年限 1–10 整数
+      var investCheck = FV.parseAmount(inputInvest.value, {
+        label: '初始投资金额',
+        required: true,
+        positive: true
+      });
+      var cashflowCheck = FV.parseAmount(inputCashflow.value, {
+        label: '每年现金流回款',
+        required: true,
+        positive: true
+      });
+      var yearsCheck = FV.checkWholeNumber(inputYears.value, {
+        label: '项目年限',
+        required: true,
+        positive: true,
+        max: 10,
+        decimalError: '项目年限需为整数年。',
+        overMaxError: '本计算器最多支持 10 年；更长周期请使用 NPV 净现值计算器。'
+      });
 
-      var irr = (invest > 0 && cf > 0 && years > 0) ? calcIRR(invest, cf, years) : null;
+      FV.setFieldError(inputInvest, investCheck.ok ? null : investCheck.error);
+      FV.setFieldError(inputCashflow, cashflowCheck.ok ? null : cashflowCheck.error);
+      FV.setFieldError(inputYears, yearsCheck.ok ? null : yearsCheck.error);
 
-      // ---------- 渲染 IRR ----------
-      if (irr === null) {
-        outIrr.textContent = '--'; // 无法求解
-      } else {
-        outIrr.textContent = FT.formatPercent(irr * 100); // 转为百分比，保留 2 位小数
+      // 任一输入非法：两个结果统一显示 --，明细表显示修正提示
+      if (!investCheck.ok || !cashflowCheck.ok || !yearsCheck.ok) {
+        FT.renderNumber(outIrr, null, 'percent');
+        FT.renderNumber(outPayback, null, 'money');
+        tableBody.innerHTML = '<tr><td colspan="4">请先修正标红输入项。</td></tr>';
+        tipNote.textContent = '请先修正标红输入项，修正后将自动恢复测算。';
+        return;
       }
 
-      // ---------- 渲染静态回本年限 ----------
-      if (cf > 0 && invest > 0) {
-        outPayback.textContent = FT.formatMoney(invest / cf);
-      } else {
-        outPayback.textContent = '--'; // 无回款则无法回本
+      var invest = investCheck.value;
+      var cf = cashflowCheck.value;
+      var years = yearsCheck.value;
+
+      var irr = calcIRR(invest, cf, years);
+      var payback = invest / cf;
+
+      // 极端输入导致非有限数：不输出 Infinity / NaN
+      if (!isFinite(payback) || (irr !== null && !isFinite(irr))) {
+        FT.renderNumber(outIrr, null, 'percent');
+        FT.renderNumber(outPayback, null, 'money');
+        tableBody.innerHTML = '<tr><td colspan="4">当前输入组合产生的结果超出可展示范围，请调小数值后重试。</td></tr>';
+        tipNote.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        return;
       }
+
+      // 渲染静态回本年限
+      FT.renderNumber(outPayback, payback, 'money');
 
       // ---------- 渲染现金流明细表 ----------
       var rate = irr === null ? 0 : irr; // 无解时按 0 折现展示现金流
+      var nonFinite = false;
       var html = '';
       // 第 0 期
       html += '<tr><td>第 0 年（初始投入）</td><td>' + FT.formatMoney(-invest)
@@ -383,23 +421,42 @@ var _hmt = _hmt || [];
       for (var t = 1; t <= years; t++) {
         var factor = Math.pow(1 + rate, t);              // 折现系数分母
         var present = cf / factor;                       // 折现值
+        if (!isFinite(factor) || !isFinite(present)) nonFinite = true;
         html += '<tr><td>第 ' + t + ' 年</td><td>' + FT.formatMoney(cf)
           + '</td><td>' + factor.toFixed(4) + '</td><td>' + FT.formatMoney(present) + '</td></tr>';
       }
       // 合计行
       var sumCf = -invest + cf * years;                  // 现金流合计（未折现）
+      var npvAtRate = calcNPV(rate, invest, cf, years);
       html += '<tr><td><strong>合计</strong></td><td><strong>' + FT.formatMoney(sumCf)
         + '</strong></td><td>—</td><td><strong>'
-        + FT.formatMoney(calcNPV(rate, invest, cf, years)) + '</strong></td></tr>';
+        + FT.formatMoney(npvAtRate) + '</strong></td></tr>';
+
+      if (nonFinite || !isFinite(npvAtRate) || !isFinite(sumCf)) {
+        FT.renderNumber(outIrr, null, 'percent');
+        FT.renderNumber(outPayback, null, 'money');
+        tableBody.innerHTML = '<tr><td colspan="4">当前输入组合产生的结果超出可展示范围，请调小数值后重试。</td></tr>';
+        tipNote.textContent = '当前输入组合产生的结果超出可展示范围，请调小数值后重试。';
+        return;
+      }
+
       tableBody.innerHTML = html;
 
+      // ---------- 渲染 IRR ----------
+      FT.renderNumber(outIrr, irr === null ? null : irr * 100, 'percent');
+
       // ---------- 动态提示 ----------
-      if (invest <= 0 || cf <= 0 || years <= 0) {
-        tipNote.textContent = '请填写大于 0 的初始投资金额、每年现金流回款与项目年限（1~10 年）。';
-      } else if (irr === null) {
-        tipNote.textContent = '当前现金流组合下未求得 IRR（可能为每年回款为 0，或累计回款无法覆盖初始投资），请检查输入。';
-      } else if (cf > 0 && invest / cf > years) {
-        tipNote.textContent = '静态回本年限 ' + FT.formatMoney(invest / cf)
+      if (irr === null) {
+        tipNote.textContent = '当前现金流组合在支持的收益率范围内未求得 IRR，通常是累计回款不足以覆盖初始投资；静态回本年限仅供参考。';
+      } else if (irr < 0 && payback > years) {
+        tipNote.textContent = '当前现金流组合的 IRR 为负（' + FT.formatPercent(irr * 100)
+          + '），且静态回本年限 ' + FT.formatMoney(payback)
+          + ' 年超过项目年限 ' + years + ' 年，项目周期内回款不足以覆盖初始投资，请谨慎评估。';
+      } else if (irr < 0) {
+        tipNote.textContent = '当前现金流组合的 IRR 为负（' + FT.formatPercent(irr * 100)
+          + '），项目周期内回款不足以覆盖初始投资，请谨慎评估。';
+      } else if (payback > years) {
+        tipNote.textContent = '静态回本年限 ' + FT.formatMoney(payback)
           + ' 年已超过项目年限 ' + years + ' 年，请关注项目周期内的现金回收风险。';
       } else {
         tipNote.textContent = 'IRR 为 ' + FT.formatPercent(irr * 100)
