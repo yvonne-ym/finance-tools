@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>项目说明 - 有尺・金融工具文档</title>
-  <meta name="description" content="有尺・金融工具文档站：项目架构、技术栈、本地运行方式、34 款在线金融财税计算器与 2 份城市数据核对表，计算全部在浏览器本地完成。">
+  <meta name="description" content="有尺・金融工具文档站：25城社保期间化数据与官方来源说明、项目架构、技术栈、本地运行方式、34款计算器和2份城市数据核对表，计算全部在浏览器本地完成。">
   <link rel="canonical" href="https://yvonne-ym.github.io/finance-tools/index.html">
   <style>
     :root {
@@ -225,8 +225,30 @@
 
       <div class="doc-hero">
         <h1>有尺・金融工具 项目说明</h1>
-        <p>本页面向开发者与长期使用者，说明这个工具站是怎么搭起来的、数据流向何处，以及它覆盖了哪些测算场景。所有内容与官网工具页相互独立，仅作项目层面的补充。</p>
+        <p>本页面向开发者与长期使用者，说明这个工具站是怎么搭起来的、数据流向何处，以及它覆盖了哪些测算场景。项目的核心数据能力是持续整理 25 城灵活就业社保、医保养老基数、工资口径与执行期间，并在页面中保留官方来源、适用月份和待核说明；所有计算仍在浏览器本地完成。</p>
       </div>
+
+      <section class="section">
+        <h2 class="section-title">数据可信度设计</h2>
+        <div class="card-grid">
+          <div class="doc-card">
+            <h3>25 城期间化社保数据</h3>
+            <p>覆盖北京、上海、广州、深圳、杭州、武汉、郑州、南昌等 25 个城市，养老与医保参数按执行月份维护，避免用新基数错误回溯历史月份。</p>
+          </div>
+          <div class="doc-card">
+            <h3>官方来源与文号可追溯</h3>
+            <p>优先采用人社、医保、税务、政府官网等公开文件，记录文件号、发布日期、执行期间和来源链接；第三方转载仅在官方原文不易获取时作为参考线索。</p>
+          </div>
+          <div class="doc-card">
+            <h3>口径缺口明确标注</h3>
+            <p>对补差安排、大病保险、长护险、固定金额、费率平移和年度清算等容易混淆的口径，区分已证实、参考测算和待系统核定，不把推测包装成官方结论。</p>
+          </div>
+          <div class="doc-card">
+            <h3>对照表与计算器联动</h3>
+            <p>25 城缴费对照表支持横向比较，并可通过深链把城市、档次和医保模式带入计算器；工资口径表单独区分经济补偿、个税免税和社保基数用途。</p>
+          </div>
+        </div>
+      </section>
 
       <section class="section">
         <h2 class="section-title">项目简介</h2>
@@ -287,47 +309,102 @@
 
       <section class="section">
         <h2 class="section-title">工具清单</h2>
-        <p>下表共 34 款计算器，按使用场景分为四组；计算器之外另附 2 份城市社保与工资口径核对表。工具名称可直接跳转到官网对应页面。</p>
+        <p>下表与官网首页分类保持一致：共 34 款计算器，并在“灵活就业与离职补偿”分类中附带 2 份城市数据核对表。工具名称可直接跳转到官网对应页面。</p>
 
-        <h3 class="group-title">个税社保<span class="count">12 款</span></h3>
+        <h3 class="group-title">灵活就业与离职补偿<span class="count">5 项</span></h3>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>工具名称</th><th>适用场景</th></tr>
+              <tr><th>工具/资料名称</th><th>适用场景</th></tr>
             </thead>
             <tbody>
-              <tr><td><a href="https://crfmc.com.cn/tools/salary-tax.html">工资个税计算器</a></td><td>按累计预扣法估算每月工资个税与实发金额</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/social-security-calculator.html">五险一金计算器</a></td><td>拆分个人与单位在五险一金上的缴费构成</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/pension-retirement-calculator.html">养老金（退休待遇）测算器</a></td><td>按缴费年限、缴费指数与个人账户储存额估算退休后按月领取的基本养老金</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/personal-pension-tax-calculator.html">个人养老金节税测算</a></td><td>按 12000 元年度扣除限额与边际税率测算缴费节税、领取 3% 税负与净税优</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/year-end-bonus-tax.html">年终奖个税对比计算器</a></td><td>比较奖金单独计税与并入综合所得的税负差异</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/annual-tax-calculator.html">个税年度汇算计算器</a></td><td>汇总全年收入后判断应补税还是可退税</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/labor-remuneration-tax.html">劳务报酬个税计算器</a></td><td>按次结算的劳务费预扣税额与到手金额</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/tax-reverse-calculator.html">税后工资反推税前计算器</a></td><td>从期望到手收入倒推税前薪资与扣税明细</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/severance-compensation-calculator.html">离职补偿金计算器</a></td><td>按工作年限测算经济补偿与代通知金</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/severance-pay-tax-calculator.html">离职补偿金个税计算器</a></td><td>一次性补偿收入中需要缴税的部分</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/flexible-social-security-calculator.html">灵活就业社保缴费计算器</a></td><td>自由职业者按自选基数测算养老与医疗缴费</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/rental-tax-calculator.html">房屋租金税费计算器</a></td><td>个人出租住房涉及的多项税费合并测算</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/flexible-social-security-calculator.html">灵活就业社保缴费计算器</a></td><td>按 25 城养老、医保基数、比例、固定金额和缴费模式测算月缴与年缴金额。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/flexible-social-security-comparison.html">25城灵活就业社保缴费对照表</a></td><td>横向比较各城市养老医保参数、执行月份、官方来源与历史口径，并可跳转计算器带入目标档位。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/severance-compensation-calculator.html">离职补偿金计算器</a></td><td>按工作年限测算经济补偿、代通知金与高薪封顶。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/severance-pay-tax-calculator.html">离职补偿金个税计算器</a></td><td>测算一次性补偿收入中的应税部分与个税。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/city-wage-caliber-table.html">城市工资口径与用途对比表</a></td><td>整理 25 城统计工资、人社口径、社保基数、经济补偿与个税免税用途及来源。</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h3 class="group-title">房贷理财<span class="count">9 款</span></h3>
+        <h3 class="group-title">工资薪金与劳务个税<span class="count">5 款</span></h3>
         <div class="table-wrap">
           <table>
             <thead>
               <tr><th>工具名称</th><th>适用场景</th></tr>
             </thead>
             <tbody>
-              <tr><td><a href="https://crfmc.com.cn/tools/loan-calculator.html">贷款月供计算器</a></td><td>两种还款方式下的月供曲线与总利息比较</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/loan-prepayment-calculator.html">提前还款计算器</a></td><td>比较缩期与降月供带来的利息节省</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/housing-fund-loan-calculator.html">公积金贷款计算器</a></td><td>按公积金利率测算月供与累计利息</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/lpr-calculator.html">房贷LPR利率换算计算器</a></td><td>把报价利率与加点合成实际执行利率</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/compound-calculator.html">复利定投计算器</a></td><td>长期定额投入在复利下的资产积累</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/one-time-finance.html">一次性理财到期收益计算器</a></td><td>单笔资金按持有天数估算到期本息</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/saving-goal.html">目标储蓄规划器</a></td><td>由目标金额倒推每期需要存入的额度</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/fund-profit-calculator.html">基金持仓盈亏计算器</a></td><td>按持仓净值差计算浮动盈亏与收益率</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/dividend-yield-calculator.html">股息率与分红再投资计算器</a></td><td>衡量分红回报并模拟红利再投效果</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/salary-tax.html">工资个税计算器</a></td><td>按累计预扣法估算每月工资个税与实发金额。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/year-end-bonus-tax.html">年终奖个税对比计算器</a></td><td>比较奖金单独计税与并入综合所得的税负差异。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/annual-tax-calculator.html">个税年度汇算计算器</a></td><td>汇总全年收入后判断应补税还是可退税。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/labor-remuneration-tax.html">劳务报酬个税计算器</a></td><td>按次结算的劳务费预扣税额与到手金额。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/tax-reverse-calculator.html">税后工资反推税前计算器</a></td><td>从期望到手收入倒推税前薪资与扣税明细。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="group-title">社保与养老<span class="count">3 款</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>工具名称</th><th>适用场景</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><a href="https://crfmc.com.cn/tools/social-security-calculator.html">五险一金计算器</a></td><td>拆分个人与单位在五险一金上的缴费构成。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/pension-retirement-calculator.html">养老金（退休待遇）测算器</a></td><td>按缴费年限、缴费指数与个人账户储存额估算基本养老金。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/personal-pension-tax-calculator.html">个人养老金节税测算</a></td><td>按年度扣除限额、边际税率与领取税负测算净税优。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="group-title">房产与贷款<span class="count">5 款</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>工具名称</th><th>适用场景</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><a href="https://crfmc.com.cn/tools/loan-calculator.html">贷款月供计算器</a></td><td>比较等额本息与等额本金的月供曲线和总利息。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/loan-prepayment-calculator.html">提前还款计算器</a></td><td>比较缩短年限与降低月供带来的利息节省。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/housing-fund-loan-calculator.html">公积金贷款计算器</a></td><td>按公积金利率测算月供与累计利息。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/lpr-calculator.html">房贷LPR利率换算计算器</a></td><td>把报价利率与加点合成实际执行利率。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/rental-tax-calculator.html">房屋租金税费计算器</a></td><td>合并测算个人出租住房涉及的增值税、房产税、个税等税费。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="group-title">家庭理财与储蓄<span class="count">5 款</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>工具名称</th><th>适用场景</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><a href="https://crfmc.com.cn/tools/compound-calculator.html">复利定投计算器</a></td><td>测算长期定额投入在复利下的资产积累。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/one-time-finance.html">一次性理财到期收益计算器</a></td><td>按本金、年化收益率与持有天数估算到期本息。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/saving-goal.html">目标储蓄规划器</a></td><td>由目标金额倒推每期需要存入的额度。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/fund-profit-calculator.html">基金持仓盈亏计算器</a></td><td>按持仓净值差计算浮动盈亏与收益率。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/dividend-yield-calculator.html">股息率与分红再投资计算器</a></td><td>衡量分红回报并模拟红利再投资效果。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="group-title">项目投融资测算<span class="count">9 款</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>工具名称</th><th>适用场景</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><a href="https://crfmc.com.cn/tools/irr-calculator.html">IRR 内部收益率计算器</a></td><td>由现金流序列求解项目年化收益率。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/npv-calculator.html">NPV 净现值计算器</a></td><td>把未来现金流折算到当期判断项目价值。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/payback-period-calculator.html">静态投资回收期测算器</a></td><td>计算累计现金流归零所需的年数。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/break-even-calculator.html">盈亏平衡点测算器</a></td><td>由固定成本与边际贡献推导保本销量。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/equity-dilution-calculator.html">股权稀释简易测算器</a></td><td>测算融资后各方持股比例变动。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/time-value-money.html">货币时间价值计算器</a></td><td>在终值与现值之间进行换算。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/convertible-bond-value.html">可转债转股价值计算器</a></td><td>计算转股价值及相对正股的溢价水平。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/convertible-bond-yield.html">可转债到期保本收益计算器</a></td><td>测算持有至到期的票息与赎回收益。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/convertible-bond-call-calculator.html">可转债强赎价格测算器</a></td><td>测算触发强赎所需的正股价格与风险区间。</td></tr>
             </tbody>
           </table>
         </div>
@@ -339,43 +416,10 @@
               <tr><th>工具名称</th><th>适用场景</th></tr>
             </thead>
             <tbody>
-              <tr><td><a href="https://crfmc.com.cn/tools/vat-simple-calculator.html">增值税简易测算计算器</a></td><td>按征收率拆分含税收入并得出应缴税额</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/stamp-duty-calculator.html">企业印花税测算计算器</a></td><td>根据合同类型与金额估算印花税</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/business-income-tax.html">经营所得个税计算器</a></td><td>个体工商户等经营所得的累进税负</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/corporate-income-tax.html">企业所得税简易计算器</a></td><td>区分小微与一般口径估算年度所得税</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h3 class="group-title">投资测算<span class="count">9 款</span></h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>工具名称</th><th>适用场景</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><a href="https://crfmc.com.cn/tools/irr-calculator.html">IRR 内部收益率计算器</a></td><td>由现金流序列求解项目年化收益率</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/npv-calculator.html">NPV 净现值计算器</a></td><td>把未来现金流折算到当期判断项目价值</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/payback-period-calculator.html">静态投资回收期测算器</a></td><td>累计现金流归零所需的年数</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/break-even-calculator.html">盈亏平衡点测算器</a></td><td>固定成本与边际贡献推导保本销量</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/equity-dilution-calculator.html">股权稀释简易测算器</a></td><td>融资后各方持股比例的变动</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/time-value-money.html">货币时间价值计算器</a></td><td>单笔资金在终值与现值之间互换</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/convertible-bond-value.html">可转债转股价值计算器</a></td><td>转股后的价值及相对正股的溢价水平</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/convertible-bond-yield.html">可转债到期保本收益计算器</a></td><td>持有至到期的票息与赎回收益</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/convertible-bond-call-calculator.html">可转债强赎价格测算器</a></td><td>触发强赎所需的正股价格与风险区间</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h3 class="group-title">城市数据核对表<span class="count">2 份</span></h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>资料名称</th><th>用途</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><a href="https://crfmc.com.cn/tools/flexible-social-security-comparison.html">25城灵活就业社保缴费对照表</a></td><td>横向比较各城市养老、医保基数、比例、固定金额与执行月份，并可跳转计算器带入目标档位。</td></tr>
-              <tr><td><a href="https://crfmc.com.cn/tools/city-wage-caliber-table.html">全国工资口径与用途核对表</a></td><td>整理经济补偿、个税免税、社保基数等场景对应的工资口径、来源与待确认事项。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/vat-simple-calculator.html">增值税简易测算计算器</a></td><td>按征收率拆分含税收入并得出应缴税额。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/stamp-duty-calculator.html">企业印花税测算计算器</a></td><td>根据合同类型与金额估算印花税。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/business-income-tax.html">经营所得个税计算器</a></td><td>测算个体工商户等经营所得的累进税负。</td></tr>
+              <tr><td><a href="https://crfmc.com.cn/tools/corporate-income-tax.html">企业所得税简易计算器</a></td><td>区分小微与一般口径估算年度所得税。</td></tr>
             </tbody>
           </table>
         </div>

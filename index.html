@@ -21,7 +21,7 @@
       "inLanguage": "zh-CN"
     }
   </script>
-  <meta name="keywords" content="金融计算器,复利计算,定投计算器,理财收益计算器,目标储蓄,贷款月供计算器,等额本息,基金盈亏,可转债转股价值,可转债到期收益率,IRR内部收益率,NPV净现值,投资回收期,股权稀释,盈亏平衡点,货币时间价值,个税计算器,年终奖计税,劳务报酬个税,经营所得个税,企业所得税,增值税简易计税,印花税,房租税费,工资税后计算">
+  <meta name="keywords" content="25城社保计算器,灵活就业社保缴费对照表,社保缴费基数,医保缴费比例,官方来源,工资口径对比,金融计算器,复利计算,定投计算器,理财收益计算器,目标储蓄,贷款月供计算器,等额本息,基金盈亏,可转债转股价值,可转债到期收益率,IRR内部收益率,NPV净现值,投资回收期,股权稀释,盈亏平衡点,货币时间价值,个税计算器,年终奖计税,劳务报酬个税,经营所得个税,企业所得税,增值税简易计税,印花税,房租税费,工资税后计算">
   <!-- 不引入任何外部 CDN 资源，样式全部本地 -->
   <link rel="stylesheet" href="css/style.css">
   <style>
@@ -56,6 +56,80 @@
     .section-personal-finance .tool-card:hover {
       background: #F3F4FB;
       border-color: #C5CAE9;
+    }
+    /* 首页社保数据可信度主视觉 */
+    .data-proof {
+      margin: 18px 0 28px;
+      padding: 22px;
+      border: 1px solid #B2EBF2;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #F0FBFC 0%, #F7FAFF 58%, #FFF8F0 100%);
+      box-shadow: var(--shadow-soft);
+    }
+    .data-proof-head h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      line-height: 1.4;
+      color: #164E63;
+    }
+    .data-proof-head p {
+      margin: 0;
+      max-width: 880px;
+      color: var(--color-text-sub);
+      line-height: 1.8;
+    }
+    .data-proof-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .data-proof-item {
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(178, 235, 242, 0.75);
+      border-radius: 10px;
+    }
+    .data-proof-item strong {
+      display: block;
+      margin-bottom: 6px;
+      color: #0E7490;
+      font-size: 15px;
+    }
+    .data-proof-item span {
+      color: var(--color-text-sub);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .data-proof-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .data-proof-actions a {
+      display: inline-block;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid #0E7490;
+    }
+    .data-proof-actions .primary {
+      color: #fff;
+      background: #0E7490;
+    }
+    .data-proof-actions .secondary {
+      color: #0E7490;
+      background: rgba(255, 255, 255, 0.9);
+    }
+    @media (max-width: 900px) {
+      .data-proof-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .data-proof { padding: 18px 14px; }
+      .data-proof-head h2 { font-size: 19px; }
+      .data-proof-grid { grid-template-columns: 1fr; }
     }
   </style>
 <script>
@@ -103,6 +177,36 @@ var _hmt = _hmt || [];
       <div class="intro">
         <p>覆盖25城灵活就业社保缴费、医保养老基数、离职补偿金与补偿金个税、城市工资口径对比，以及工资个税、年终奖、房贷、理财和企业税费等计算器；所有计算均在浏览器本地完成，数据不上传，结果仅供参考。</p>
       </div>
+
+      <section class="data-proof" aria-label="25城社保数据与官方来源说明">
+        <div class="data-proof-head">
+          <h2>25 城社保参数持续核验，来源和执行期间可追溯</h2>
+          <p>灵活就业养老、医保基数、费率、固定金额、缴费档次和历史期间按城市维护，优先采用人社、医保、税务等官方文件；工具页展示来源链接、文件号、核验日期与口径备注。对补差、大病保险、长护险和年度清算等尚未取得统一官方细则的内容，明确标注为参考或以征收系统为准，不把推测写成定论。</p>
+        </div>
+        <div class="data-proof-grid">
+          <div class="data-proof-item">
+            <strong>25 城期间化数据</strong>
+            <span>当前基数与历史基数分期间保存，避免新政策生效后错误回溯旧月份。</span>
+          </div>
+          <div class="data-proof-item">
+            <strong>官方来源可查</strong>
+            <span>记录政府官网、文件名称、文号、发布日期、执行月份和核验时间。</span>
+          </div>
+          <div class="data-proof-item">
+            <strong>特殊口径单独说明</strong>
+            <span>固定医保费、大病保险、长护险、补差和整数基数等城市差异不做一刀切处理。</span>
+          </div>
+          <div class="data-proof-item">
+            <strong>对照表联动计算</strong>
+            <span>25 城对照表可跳转计算器并带入城市、缴费档次和医保模式，减少重复选择。</span>
+          </div>
+        </div>
+        <div class="data-proof-actions">
+          <a class="primary" href="tools/flexible-social-security-comparison.html">查看 25 城社保对照表</a>
+          <a class="secondary" href="tools/flexible-social-security-calculator.html">打开灵活就业计算器</a>
+          <a class="secondary" href="tools/city-wage-caliber-table.html">查看城市工资口径表</a>
+        </div>
+      </section>
 
       <!-- 热门工具快速入口：位于导航下方、首屏之上，1 秒直达核心工具 -->
       <section class="section hot-section">
