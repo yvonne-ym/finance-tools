@@ -534,6 +534,16 @@ assert(/art_89737410c82748b5ae9c9f7269faaa68/.test(medicalAt('杭州', '2027-01'
 assert(medicalAt('武汉', '2026-12').effectiveFrom === '2026-11', '武汉当前医保金额应从2026-11执行');
 assert(/yJOdV4hC4sbOQGrEnseENw/.test(medicalAt('武汉', '2026-12').source.sourceUrl), '武汉当前医保来源应为武汉医保局官方解读');
 assert(/t20261008_6027858/.test(pensionAt('武汉', '2026-12').source.sourceUrl), '武汉社保基数来源应为鄂人社发〔2026〕29号');
+const whPension202606 = pensionAt('武汉', '2026-06');
+assert(whPension202606 && whPension202606.effectiveFrom === '2026-01'
+  && whPension202606.effectiveTo === '2026-06'
+  && whPension202606.values.pensionMin === 4502
+  && whPension202606.values.pensionMax === 22512,
+  '武汉2026-06养老应命中鄂人社发〔2026〕8号旧基数期间');
+assert(/鄂人社发〔2026〕8号/.test(whPension202606.source.sourceDoc), '武汉旧养老期间应标注鄂人社发〔2026〕8号');
+assert(pensionAt('武汉', '2026-07').effectiveFrom === '2026-07'
+  && pensionAt('武汉', '2026-07').values.pensionMin === 4552,
+  '武汉2026-07养老应切换到2026社保年度基数');
 assert(medicalAt('南昌', '2026-12').effectiveFrom === '2026-08', '南昌医保专用基数应从2026-08执行');
 assert(/洪医保发〔2026〕25号/.test(medicalAt('南昌', '2026-12').source.sourceDoc || ''), '南昌医保来源应保留文件号');
 assert(compMap['武汉'].compWageBasis === 'urban-non-private-on-duty', '武汉主序列应为非私营在岗');
@@ -1065,10 +1075,10 @@ assert(/<script type="application\/ld\+json">[\s\S]*"@type": "FAQPage"[\s\S]*<\/
 
 const sitemapPath = path.join(__dirname, '../sitemap.xml');
 const sitemap = fs.readFileSync(sitemapPath, 'utf8');
-assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-comparison\.html<\/loc>\s*<lastmod>2026-12-25<\/lastmod>\s*<changefreq>monthly<\/changefreq>\s*<priority>0\.7<\/priority>/.test(sitemap),
+assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-comparison\.html<\/loc>\s*<lastmod>2026-12-28<\/lastmod>\s*<changefreq>monthly<\/changefreq>\s*<priority>0\.7<\/priority>/.test(sitemap),
   'sitemap 缺少对照表条目或其 lastmod/changefreq/priority 不符合要求');
-assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-calculator\.html<\/loc>\s*<lastmod>2026-12-25<\/lastmod>/.test(sitemap),
-  'sitemap 中灵活就业计算器条目的 lastmod 应更新为 2026-12-25');
+assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-calculator\.html<\/loc>\s*<lastmod>2026-12-26<\/lastmod>/.test(sitemap),
+  'sitemap 中灵活就业计算器条目的 lastmod 应更新为 2026-12-26');
 
 const indexHtmlPath = path.join(__dirname, '../index.html');
 const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
