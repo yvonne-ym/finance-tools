@@ -120,17 +120,27 @@
   }
 
   // 「其他城市」参数：返回 { 字段名: 错误文案 }
-  function validateOtherCity(other) {
+  // mode: 'custom' 时上下限仅作提示阈值；level/integer 等模式依赖上下限推导养老基数，必须为正数
+  // medicalMode: 'fixed' 时隐藏医保比例输入且不校验，otherMedicalBase 作为每月固定金额
+  function validateOtherCity(other, mode) {
     var src = other || {};
     var errors = {};
+    var customMode = mode === 'custom';
+    var medicalFixed = src.medicalMode === 'fixed';
     var pMin = parseNumber(src.pensionMin);
     var pMax = parseNumber(src.pensionMax);
     var pRate = checkRate(src.pensionRate, '养老缴费比例');
     var mBase = parseNumber(src.medicalBase);
     var mRate = checkRate(src.medicalRate, '医保缴费比例');
 
-    if (pMin.state !== 'ok') errors.otherPensionMin = '请输入有效的养老基数下限（0 或正数）。';
-    if (pMax.state !== 'ok') errors.otherPensionMax = '请输入有效的养老基数上限（0 或正数）。';
+    var minEmptyMsg = customMode
+      ? '请输入有效的养老基数下限（0 或正数）。'
+      : '请输入有效的养老基数下限（正数）。';
+    var maxEmptyMsg = customMode
+      ? '请输入有效的养老基数上限（0 或正数）。'
+      : '请输入有效的养老基数上限（正数）。';
+    if (pMin.state !== 'ok') errors.otherPensionMin = minEmptyMsg;
+    if (pMax.state !== 'ok') errors.otherPensionMax = maxEmptyMsg;
     if (pMin.state === 'ok' && pMin.value > MAX_SAFE) errors.otherPensionMin = '养老基数下限数值过大，请确认输入是否正确。';
     if (pMax.state === 'ok' && pMax.value > MAX_SAFE) errors.otherPensionMax = '养老基数上限数值过大，请确认输入是否正确。';
     // 其他城市无官方上限可参考，统一使用 1,000,000 元/月兜底阈值防误输入
@@ -140,16 +150,37 @@
     if (pMax.state === 'ok' && pMax.value <= MAX_SAFE && pMax.value > FALLBACK_SUSPECT_LIMIT) {
       errors.otherPensionMax = suspectError('养老基数上限', FALLBACK_SUSPECT_LIMIT);
     }
+    // 非自定义模式下，上下限为 0 会静默推导出 0 元养老基数，必须阻断
+    if (!customMode && pMin.state === 'ok' && pMin.value === 0 && !errors.otherPensionMin) {
+      errors.otherPensionMin = '养老基数下限必须大于 0；按档次/整数基数模式需用上下限推导养老基数。';
+    }
+    if (!customMode && pMax.state === 'ok' && pMax.value === 0 && !errors.otherPensionMax) {
+      errors.otherPensionMax = '养老基数上限必须大于 0；按档次/整数基数模式需用上下限推导养老基数。';
+    }
     if (!errors.otherPensionMax && pMin.state === 'ok' && pMax.state === 'ok' && pMax.value < pMin.value) {
       errors.otherPensionMax = '养老基数上限不能小于下限。';
     }
     if (!pRate.ok) errors.otherPensionRate = pRate.error;
-    if (mBase.state !== 'ok') errors.otherMedicalBase = '请输入有效的医保基数（0 或正数）。';
-    if (mBase.state === 'ok' && mBase.value > MAX_SAFE) errors.otherMedicalBase = '医保基数数值过大，请确认输入是否正确。';
-    if (mBase.state === 'ok' && mBase.value <= MAX_SAFE && mBase.value > FALLBACK_SUSPECT_LIMIT) {
-      errors.otherMedicalBase = suspectError('医保基数', FALLBACK_SUSPECT_LIMIT);
+
+    // 医保基数（比例模式）/ 每月固定额（固定额模式）：勾选医保时必须为大于 0 的有效数字
+    var medicalLabel = medicalFixed ? '医保每月固定缴费金额' : '医保缴费基数';
+    if (mBase.state === 'empty') {
+      errors.otherMedicalBase = '请输入' + medicalLabel + '，不能为空。';
+    } else if (mBase.state === 'nan') {
+      errors.otherMedicalBase = '请输入有效的' + medicalLabel + '，只能填写数字。';
+    } else if (mBase.state === 'infinite') {
+      errors.otherMedicalBase = medicalLabel + '数值过大，请确认输入是否正确。';
+    } else if (mBase.state === 'negative') {
+      errors.otherMedicalBase = medicalLabel + '不能为负数。';
+    } else if (mBase.state === 'ok' && mBase.value === 0) {
+      errors.otherMedicalBase = medicalLabel + '必须大于 0。';
+    } else if (mBase.state === 'ok' && mBase.value > MAX_SAFE) {
+      errors.otherMedicalBase = medicalLabel + '数值过大，请确认输入是否正确。';
+    } else if (mBase.state === 'ok' && mBase.value <= MAX_SAFE && mBase.value > FALLBACK_SUSPECT_LIMIT) {
+      errors.otherMedicalBase = suspectError(medicalLabel, FALLBACK_SUSPECT_LIMIT);
     }
-    if (!mRate.ok) errors.otherMedicalRate = mRate.error;
+    // 固定额模式不参与比例计算，不校验（隐藏的）医保比例
+    if (!medicalFixed && !mRate.ok) errors.otherMedicalRate = mRate.error;
     return errors;
   }
 
@@ -181,9 +212,9 @@
     }
 
     if (city.isOther) {
-      var otherErrors = validateOtherCity(s.other || {});
+      var otherErrors = validateOtherCity(s.other || {}, s.mode);
       Object.keys(otherErrors).forEach(function (field) {
-        var isMedical = field.indexOf('medical') > -1;
+        var isMedical = field.toLowerCase().indexOf('medical') > -1;
         if (isMedical) {
           if (s.medicalEnabled) blockMedical(field, otherErrors[field]);
         } else if (s.pensionEnabled) {

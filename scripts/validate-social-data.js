@@ -818,6 +818,115 @@ assert(calcValidation.validateOtherCity({ pensionMin: '5000', pensionMax: '6000'
 assert(calcValidation.validateOtherCity({ pensionMin: '5000', pensionMax: '6000', pensionRate: '20', medicalBase: '4000', medicalRate: 'abc' })
   .otherMedicalRate.indexOf('只能填写数字') > -1, '医保费率非数字应报错');
 
+// ---------- 「其他城市」医保模式与养老上下限校验 ----------
+const otherCityLevel = {
+  isOther: true, pensionMin: 5000, pensionMax: 20000, medicalMin: 300, medicalMax: 300
+};
+const otherValidPension = {
+  pensionMin: '5000', pensionMax: '20000', pensionRate: '20'
+};
+
+// fixed 模式：清空/非法医保比例均不校验、不阻断
+['', 'abc', '-1'].forEach(function (raw) {
+  const fixedForm = calcValidation.validateForm({
+    pensionEnabled: true, medicalEnabled: true, mode: 'level',
+    customPensionBase: '', integerBase: '', medicalMode: 'auto', customMedicalBase: '',
+    city: otherCityLevel,
+    other: Object.assign({ medicalMode: 'fixed', medicalBase: '300', medicalRate: raw }, otherValidPension)
+  });
+  assert(!fixedForm.pensionBlocked && !fixedForm.medicalBlocked && !fixedForm.fields.otherMedicalRate,
+    `固定额医保模式医保比例 ${JSON.stringify(raw)} 不应阻断或报错`);
+});
+const fixedDirect = calcValidation.validateOtherCity(
+  Object.assign({ medicalMode: 'fixed', medicalBase: '300', medicalRate: '' }, otherValidPension)
+);
+assert(!fixedDirect.otherMedicalRate, '固定额医保模式 validateOtherCity 不应校验医保比例');
+assert(!calcValidation.validateOtherCity(
+  Object.assign({ medicalMode: 'fixed', medicalBase: '300', medicalRate: 'abc' }, otherValidPension)
+).otherMedicalRate, '固定额医保模式非法医保比例不应报错');
+
+// ratio 模式：医保比例非法应阻断
+const ratioBad = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: true, mode: 'level',
+  customPensionBase: '', integerBase: '', medicalMode: 'auto', customMedicalBase: '',
+  city: otherCityLevel,
+  other: Object.assign({ medicalMode: 'ratio', medicalBase: '4000', medicalRate: 'abc' }, otherValidPension)
+});
+assert(ratioBad.medicalBlocked && /只能填写数字/.test(ratioBad.fields.otherMedicalRate || ''),
+  '比例医保模式下医保比例非法应阻断并报错');
+
+// 医保基数 / 固定额：空值、非数字、负数、0 应分别给出明确错误
+const medicalBaseCases = [
+  { raw: '', expect: '不能为空' },
+  { raw: 'abc', expect: '只能填写数字' },
+  { raw: '-1', expect: '不能为负数' },
+  { raw: '0', expect: '必须大于 0' }
+];
+['ratio', 'fixed'].forEach(function (mode) {
+  medicalBaseCases.forEach(function (c) {
+    const errs = calcValidation.validateOtherCity(
+      Object.assign({ medicalMode: mode, medicalBase: c.raw, medicalRate: '8' }, otherValidPension)
+    );
+    assert(errs.otherMedicalBase && errs.otherMedicalBase.indexOf(c.expect) > -1,
+      `${mode} 模式医保基数/固定额 ${JSON.stringify(c.raw)} 应提示“${c.expect}”，实际“${errs.otherMedicalBase || ''}”`);
+  });
+});
+
+// level/integer 模式养老上下限必须大于 0；custom 模式允许作为提示阈值为 0
+const levelMinZero = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: false, mode: 'level',
+  customPensionBase: '', integerBase: '', medicalMode: 'auto', customMedicalBase: '',
+  city: { isOther: true, pensionMin: 0, pensionMax: 20000, medicalMin: 300, medicalMax: 300 },
+  other: Object.assign({ medicalMode: 'ratio', medicalBase: '4000', medicalRate: '8' }, otherValidPension, { pensionMin: '0' })
+});
+assert(levelMinZero.pensionBlocked && /必须大于 0/.test(levelMinZero.fields.otherPensionMin || ''),
+  'level 模式养老基数下限为 0 应阻断并提示必须大于 0');
+const levelMaxZero = calcValidation.validateOtherCity(
+  Object.assign({ medicalMode: 'ratio', medicalBase: '4000', medicalRate: '8' }, otherValidPension, { pensionMax: '0' })
+);
+assert(/必须大于 0/.test(levelMaxZero.otherPensionMax || ''),
+  '非自定义模式养老基数上限为 0 应阻断并提示必须大于 0');
+const integerMinZero = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: false, mode: 'integer',
+  customPensionBase: '', integerBase: '6843', medicalMode: 'auto', customMedicalBase: '',
+  city: { isOther: true, pensionMin: 0, pensionMax: 20000, medicalMin: 300, medicalMax: 300 },
+  other: Object.assign({ medicalMode: 'ratio', medicalBase: '4000', medicalRate: '8' }, otherValidPension, { pensionMin: '0' })
+});
+assert(integerMinZero.pensionBlocked && /必须大于 0/.test(integerMinZero.fields.otherPensionMin || ''),
+  'integer 模式养老基数下限为 0 应阻断');
+
+const customZeroLimits = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: false, mode: 'custom',
+  customPensionBase: '8000', integerBase: '', medicalMode: 'auto', customMedicalBase: '',
+  city: { isOther: true, pensionMin: 0, pensionMax: 0, medicalMin: 300, medicalMax: 300 },
+  other: Object.assign({ medicalMode: 'ratio', medicalBase: '4000', medicalRate: '8' }, otherValidPension, { pensionMin: '0', pensionMax: '0' })
+});
+assert(!customZeroLimits.pensionBlocked && !customZeroLimits.fields.otherPensionMin
+  && !customZeroLimits.fields.otherPensionMax,
+  'custom 模式养老上下限为 0 仅作提示阈值，不应阻断');
+const customZeroEmptyBase = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: false, mode: 'custom',
+  customPensionBase: '', integerBase: '', medicalMode: 'auto', customMedicalBase: '',
+  city: { isOther: true, pensionMin: 0, pensionMax: 0, medicalMin: 300, medicalMax: 300 },
+  other: Object.assign({ medicalMode: 'ratio', medicalBase: '4000', medicalRate: '8' }, otherValidPension, { pensionMin: '0', pensionMax: '0' })
+});
+assert(customZeroEmptyBase.pensionBlocked && !!customZeroEmptyBase.fields.customPensionBase,
+  'custom 模式仍需按现有规则校验实际自定义养老基数');
+
+// 取消勾选医保：隐藏的医保基数/固定额不参与阻断
+const medicalUnchecked = calcValidation.validateForm({
+  pensionEnabled: true, medicalEnabled: false, mode: 'level',
+  customPensionBase: '', integerBase: '', medicalMode: 'auto', customMedicalBase: '',
+  city: otherCityLevel,
+  other: Object.assign({ medicalMode: 'fixed', medicalBase: '', medicalRate: '' }, otherValidPension)
+});
+assert(!medicalUnchecked.medicalBlocked && !medicalUnchecked.fields.otherMedicalBase,
+  '取消勾选医保后隐藏的医保固定额字段不应残留错误或阻断');
+
+const calcValidationSrc = fs.readFileSync(calcValidationPath, 'utf8');
+assert(calcValidationSrc.includes('validateOtherCity(s.other || {}, s.mode)'),
+  'validateForm 应将当前基数模式传入其他城市校验');
+
 const mockCity = { pensionMin: 4106, pensionMax: 20529, medicalMin: 4000, medicalMax: 20000, isOther: false };
 const pensionOff = calcValidation.validateForm({
   pensionEnabled: false, medicalEnabled: true, mode: 'custom',
@@ -956,6 +1065,12 @@ assert(html.includes('id="rangeHint" class="form-warning"')
 assert(html.includes('aria-invalid'), '计算器缺少 aria-invalid 错误标记');
 assert(html.includes('field-error'), '计算器缺少字段级错误样式类');
 assert(html.includes('validateForm'), '计算器未调用 validateForm');
+assert(html.includes('id="otherMedicalRateItem"'), '其他城市医保比例表单项缺少 id 以便按模式显隐');
+assert(html.includes('otherMedicalRateItem.hidden = !isOther || otherMedicalFixed')
+  && html.includes('otherMedicalRate.disabled = otherMedicalFixed'),
+  '医保固定额模式应隐藏并禁用医保比例输入');
+assert(html.includes('medicalMode: city.medicalMode'), '其他城市校验应传入当前医保模式');
+assert(/syncFieldErrors\(formCheck\.fields\)/.test(html), '每次计算应同步清除隐藏字段的旧错误');
 
 // 内联脚本语法：不依赖额外 npm 包，用 vm.Script 解析（跳过外链脚本与 JSON-LD）
 (function () {
@@ -1077,8 +1192,8 @@ const sitemapPath = path.join(__dirname, '../sitemap.xml');
 const sitemap = fs.readFileSync(sitemapPath, 'utf8');
 assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-comparison\.html<\/loc>\s*<lastmod>2026-12-28<\/lastmod>\s*<changefreq>monthly<\/changefreq>\s*<priority>0\.7<\/priority>/.test(sitemap),
   'sitemap 缺少对照表条目或其 lastmod/changefreq/priority 不符合要求');
-assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-calculator\.html<\/loc>\s*<lastmod>2026-12-26<\/lastmod>/.test(sitemap),
-  'sitemap 中灵活就业计算器条目的 lastmod 应更新为 2026-12-26');
+assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-calculator\.html<\/loc>\s*<lastmod>2026-12-28<\/lastmod>/.test(sitemap),
+  'sitemap 中灵活就业计算器条目的 lastmod 应更新为 2026-12-28');
 
 const indexHtmlPath = path.join(__dirname, '../index.html');
 const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');

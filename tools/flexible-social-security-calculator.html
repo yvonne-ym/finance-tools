@@ -472,7 +472,7 @@ var _hmt = _hmt || [];
             <div class="hint">比例模式填缴费基数，固定额模式填每月金额</div>
           </div>
 
-          <div class="form-item other-only" hidden>
+          <div class="form-item other-only" id="otherMedicalRateItem" hidden>
             <label for="otherMedicalRate">医保缴费比例</label>
             <div class="input-wrap">
               <input type="number" id="otherMedicalRate" value="8" min="0" max="100" step="0.5" inputmode="decimal">
@@ -658,6 +658,7 @@ var _hmt = _hmt || [];
     var otherMedicalMode = document.getElementById('otherMedicalMode');
     var otherMedicalBase = document.getElementById('otherMedicalBase');
     var otherMedicalRate = document.getElementById('otherMedicalRate');
+    var otherMedicalRateItem = document.getElementById('otherMedicalRateItem');
 
     var cityStandard = document.getElementById('cityStandard');
     var cityStandardPension = document.getElementById('cityStandardPension');
@@ -895,6 +896,11 @@ var _hmt = _hmt || [];
 
       otherItems.forEach(function (el) { el.hidden = !isOther; });
 
+      // 「其他」城市医保固定额模式：隐藏并禁用医保比例输入，切回比例模式恢复显示并重新校验
+      var otherMedicalFixed = isOther && otherMedicalMode.value === 'fixed';
+      if (otherMedicalRateItem) otherMedicalRateItem.hidden = !isOther || otherMedicalFixed;
+      if (otherMedicalRate) otherMedicalRate.disabled = otherMedicalFixed;
+
       renderCityStandard(city);
       renderSocialSource();
 
@@ -1044,6 +1050,7 @@ var _hmt = _hmt || [];
             pensionMin: otherPensionMin.value,
             pensionMax: otherPensionMax.value,
             pensionRate: otherPensionRate.value,
+            medicalMode: city.medicalMode,
             medicalBase: otherMedicalBase.value,
             medicalRate: otherMedicalRate.value
           }
