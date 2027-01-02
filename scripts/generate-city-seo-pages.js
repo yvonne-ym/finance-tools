@@ -296,6 +296,22 @@ function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
+function endSentence(value) {
+  const text = String(value == null ? '' : value).trim();
+  if (!text) return '';
+  return /[。！？!?]$/.test(text) ? text : text + '。';
+}
+
+function formatPolicyText(value) {
+  return esc(value).replace(/(https?:\/\/[^\s<。；，、）)]+)/g, function (url) {
+    return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>';
+  });
+}
+
+function normalizedText(value) {
+  return String(value || '').replace(/\s+/g, '');
+}
+
 function money(value, digits) {
   const n = Number(value);
   if (!isFinite(n)) return '—';
@@ -373,9 +389,12 @@ function lowerExample(record) {
     medicalBase = Number(record.medicalMin);
     const extra = Number(record.medicalExtraMonthly) || 0;
     medicalMonthly = medicalBase * Number(record.medicalRate) / 100 + extra;
-    medicalClause = '若医保申报基数也取下限 ' + money(medicalBase) + ' 元，按 '
-      + money(record.medicalRate) + '% 计算'
-      + (extra ? '并加固定费用' : '')
+    const fixedMedicalBase = Number(record.medicalMin) === Number(record.medicalMax);
+    const baseClause = fixedMedicalBase
+      ? '医保按公布的固定基数 ' + money(medicalBase) + ' 元、费率 ' + money(record.medicalRate) + '% 计算'
+      : '若医保申报基数也取下限 ' + money(medicalBase) + ' 元，按 ' + money(record.medicalRate) + '% 计算';
+    medicalClause = baseClause
+      + (extra ? '，并加固定费用 ' + money(extra) + ' 元/月' : '')
       + '，医保月缴约 ' + money(medicalMonthly, 2) + ' 元';
   }
 
@@ -407,31 +426,65 @@ function wageInfo(record) {
   return { wage: wage, text: parts.join('；') };
 }
 
-function buildFaqs(record, example) {
+function buildRawPolicyNotes(record) {
+  const entries = [];
+
+  function add(label, text) {
+    const trimmed = String(text || '').trim();
+    if (!trimmed) return;
+    const norm = normalizedText(trimmed);
+    const duplicateIndex = entries.findIndex(function (item) {
+      return item.norm === norm || item.norm.includes(norm) || norm.includes(item.norm);
+    });
+
+    if (duplicateIndex < 0) {
+      entries.push({ label: label, text: trimmed, norm: norm });
+    } else if (norm.length > entries[duplicateIndex].norm.length) {
+      entries[duplicateIndex] = { label: entries[duplicateIndex].label, text: trimmed, norm: norm };
+    }
+  }
+
+  add('养老期间备注', record.dataRemark);
+  add('医保参数备注', record.medicalNote);
+  add('医保期间备注', record.medicalPeriod && record.medicalPeriod.remark);
+  return entries;
+}
+
+function buildFaqs(config, record, example) {
   const name = record.name;
   const medicalIsFixed = record.medicalMode === 'fixed';
+  const fixedMedicalBase = !medicalIsFixed
+    && Number(record.medicalMin) === Number(record.medicalMax);
+  const medicalUsesDeclaredWage = !medicalIsFixed && !fixedMedicalBase
+    && /申报工资|本人申报/.test(record.medicalNote || '');
 
   const firstAnswer = '按当前已核验期间做静态下限测算：养老基数下限为 '
     + money(example.pensionBase) + ' 元，按 ' + money(record.pensionRate)
     + '% 计算，养老月缴约 ' + money(example.pensionMonthly, 2) + ' 元；'
     + example.medicalClause + '。两项合计约 ' + money(example.totalMonthly, 2)
-    + ' 元/月、' + money(example.totalYearly, 2)
-    + ' 元/年。该结果未包含可能另收的大病补助、长期护理保险等费用，也不代表实际扣款金额。';
+    + ' 元/月；若当前标准连续 12 个月不变，年化参考约 ' + money(example.totalYearly, 2)
+    + ' 元（并非费款所属期不完整时的自然年实际合计）。除本示例已列明的固定附加费用外，未包含其他可能另收的大病补助、长期护理保险等费用，也不代表实际扣款金额。';
 
-  const medicalDifferenceAnswer = medicalIsFixed
-    ? name + '医保当前展示为固定月缴额，通常不随个人选择的养老基数档次同步变化；养老保险则按缴费基数乘以费率计算。两项险种的基数规则、执行月份和附加费用应分别核对。'
-    : name + '养老和医保的缴费基数、费率及调整月份由不同规则规定。养老保险按基数上下限和 '
-      + money(record.pensionRate) + '% 费率计算；医保按'
-      + (record.medicalNote ? '个人申报工资等口径确定基数，并适用 ' : '独立基数区间和 ')
-      + money(record.medicalRate) + '% 费率计算。因此养老选择 60% 档并不必然意味着医保也按同一基数缴费。';
-
-  const periodParts = [];
-  periodParts.push('本页养老参数对应“' + record.periodLabel + '”。');
-  if (record.dataRemark) periodParts.push(record.dataRemark);
-  if (record.medicalPeriod && record.medicalPeriod.remark) {
-    periodParts.push('医保口径：' + record.medicalPeriod.remark);
+  let medicalBaseRule;
+  if (medicalIsFixed) {
+    medicalBaseRule = '医保当前展示为固定月缴额，通常不随个人选择的养老基数档次同步变化';
+  } else if (fixedMedicalBase) {
+    medicalBaseRule = '医保按公布的固定缴费基数和费率计算，也不必然随养老档次同步变化';
+  } else if (medicalUsesDeclaredWage) {
+    medicalBaseRule = '医保按个人申报工资等口径确定基数，并适用 ' + money(record.medicalRate) + '% 费率';
+  } else {
+    medicalBaseRule = '医保按独立基数区间和 ' + money(record.medicalRate) + '% 费率计算';
   }
-  periodParts.push('若页面提示历史期间尚未结构化或医保起始月待核，不应把当前金额回溯到未核实月份；实际费款所属期以官方公告和缴费系统为准。');
+
+  const medicalDifferenceAnswer = name + '养老和医保的缴费基数、费率及调整月份由不同规则规定。养老保险按基数上下限和 '
+    + money(record.pensionRate) + '% 费率计算；' + medicalBaseRule
+    + '。因此养老选择较低档次并不必然意味着医保也按同一基数缴费，两项险种的执行月份和附加费用应分别核对。';
+
+  const periodParts = [
+    '本页养老参数对应“' + record.periodLabel + '”。',
+    ...(Array.isArray(config.focus) ? config.focus : []),
+    '若页面提示历史期间尚未结构化或医保起始月待核，不应把当前金额回溯到未核实月份；实际费款所属期以官方公告和缴费系统为准。'
+  ].map(endSentence);
 
   const wage = wageInfo(record);
   const wageAnswer = '不是。社保缴费基数用于计算养老、医保等社会保险费；经济补偿封顶、离职补偿金个税免税分别采用人社部门工资口径、统计工资或税务机关公布标准。'
@@ -517,8 +570,12 @@ function cityCard(config) {
 function renderCitySwitch(currentId) {
   const links = CITY_CONFIG
     .filter(function (c) { return c.id !== currentId; })
-    .map(cityCard);
-  return '<div class="related-grid">' + links.join('') + '</div>';
+    .map(function (c) {
+      const r = byId[c.id];
+      return '<a class="city-chip" href="' + c.slug + '-flexible-social-security-guide.html">'
+        + esc(r.name) + '</a>';
+    });
+  return '<div class="city-link-cloud">' + links.join('') + '</div>';
 }
 
 const COMPARISON_PATH = path.join(toolsDir, 'flexible-social-security-comparison.html');
@@ -552,7 +609,8 @@ function renderPage(config) {
   if (!record) throw new Error('缺少城市数据：' + config.id);
 
   const example = lowerExample(record);
-  const faqs = buildFaqs(record, example);
+  const faqs = buildFaqs(config, record, example);
+  const rawPolicyNotes = buildRawPolicyNotes(record);
   const year = String(record.effectiveFrom || dataMonth).slice(0, 4);
   const fileName = config.slug + '-flexible-social-security-guide.html';
   const canonical = SITE_ORIGIN + '/tools/' + fileName;
@@ -596,10 +654,7 @@ function renderPage(config) {
     ]
   };
 
-  const localNotes = config.focus.concat([
-    record.dataRemark ? '养老期间备注：' + record.dataRemark : '',
-    record.medicalPeriod && record.medicalPeriod.remark ? '医保期间备注：' + record.medicalPeriod.remark : ''
-  ].filter(Boolean));
+  const localNotes = Array.isArray(config.focus) ? config.focus : [];
 
   return `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -649,6 +704,13 @@ function renderPage(config) {
     .city-faq h3 { margin: 16px 0 6px; font-size: 15px; color: var(--color-text); }
     .city-faq h3:first-child { margin-top: 0; }
     .city-faq p { margin: 0; font-size: 13.5px; line-height: 1.9; color: var(--color-text-sub); }
+    .city-link-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
+    .city-chip { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--border-color, #e5e7eb); border-radius: 999px; color: var(--color-primary, #2563eb); font-size: 13px; text-decoration: none; background: var(--color-card-bg, #fff); }
+    .city-chip:hover { border-color: var(--color-primary, #2563eb); }
+    .city-data-details { margin-top: 14px; border-top: 1px solid var(--border-color, #e5e7eb); padding-top: 12px; }
+    .city-data-details summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: var(--color-text); }
+    .city-data-details p { margin: 10px 0 0; font-size: 12.5px; line-height: 1.85; color: var(--color-text-sub); }
+    .city-data-details a { color: var(--color-primary); text-decoration: underline; word-break: break-all; }
     @media (max-width: 768px) {
       .city-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .city-metric .value { font-size: 19px; }
@@ -714,11 +776,11 @@ function renderPage(config) {
 
         <p class="city-small-note">
           静态示例假设：养老保险按下限基数、费率 ${money(record.pensionRate)}% 计算；${esc(example.medicalClause)}。
-          全年参考约 <strong>${money(example.totalYearly, 2)} 元</strong>。若医保按个人实际申报工资计算、存在附加费用，或选择更高养老档次，金额会变化。
+          按当前标准连续 12 个月不变的年化参考约 <strong>${money(example.totalYearly, 2)} 元</strong>，并非费款所属期不完整时的自然年实际合计。若医保按个人实际申报工资计算、存在其他附加费用，或选择更高养老档次，金额会变化。
         </p>
 
         <div class="city-cta-row">
-          <a class="city-btn city-btn-primary" href="${esc(calcHref)}">打开${esc(record.name)}计算器核对</a>
+          <a class="city-btn city-btn-primary" href="${esc(calcHref)}">按100%目标档打开计算器</a>
           <a class="city-btn city-btn-secondary" href="flexible-social-security-comparison.html">查看25城对照表</a>
         </div>
       </section>
@@ -748,7 +810,6 @@ function renderPage(config) {
             </tbody>
           </table>
         </div>
-        ${record.medicalNote ? '<p class="city-small-note">医保备注：' + esc(record.medicalNote) + '</p>' : ''}
       </section>
 
       <section class="panel">
@@ -757,14 +818,21 @@ function renderPage(config) {
           ${localNotes.map(function (note) { return '<li>' + esc(note) + '</li>'; }).join('')}
           <li>参保登记条件、户籍或居住证要求、缴费渠道、是否允许养老/医保分别缴纳，以${esc(record.name)}社保、医保和税务经办机构最新规则为准。</li>
         </ul>
+        ${rawPolicyNotes.length ? `
+        <details class="city-data-details">
+          <summary>展开完整政策备注、执行期间与来源限制</summary>
+          ${rawPolicyNotes.map(function (item) {
+            return '<p><strong>' + esc(item.label) + '：</strong>' + formatPolicyText(item.text) + '</p>';
+          }).join('')}
+        </details>` : ''}
       </section>
 
       <section class="panel">
         <h2 class="panel-title">计算过程示例</h2>
         <p><strong>第一步：养老月缴。</strong>按下限基数 ${money(example.pensionBase)} 元 × ${money(record.pensionRate)}%，约为 ${money(example.pensionMonthly, 2)} 元/月。</p>
         <p><strong>第二步：医保费用。</strong>${esc(example.medicalClause)}。</p>
-        <p><strong>第三步：合计与全年。</strong>两项合计约 ${money(example.totalMonthly, 2)} 元/月；若连续按同一标准缴纳 12 个月，约为 ${money(example.totalYearly, 2)} 元。基数调整、附加费用、补缴或实际申报工资变化时，应重新计算。</p>
-        <p><a class="city-text-link" href="${esc(calcHref)}">进入计算器选择 60%、100% 或自定义基数 →</a></p>
+        <p><strong>第三步：合计与连续 12 个月参考。</strong>两项合计约 ${money(example.totalMonthly, 2)} 元/月；若当前标准连续 12 个月不变，年化参考约为 ${money(example.totalYearly, 2)} 元，并非费款所属期不完整时的自然年实际合计。基数调整、附加费用、补缴或实际申报工资变化时，应重新计算。</p>
+        <p><a class="city-text-link" href="${esc(calcHref)}">进入计算器（默认按 100% 目标档打开，进入后可切换档次或输入基数）→</a></p>
       </section>
 
       ${renderCompensationSection(record)}
@@ -849,7 +917,7 @@ const written = [];
 CITY_CONFIG.forEach(function (config) {
   const fileName = config.slug + '-flexible-social-security-guide.html';
   const outputPath = path.join(toolsDir, fileName);
-  fs.writeFileSync(outputPath, renderPage(config), 'utf8');
+  fs.writeFileSync(outputPath, renderPage(config).replace(/[ \t]+(?=\r?\n)/g, ''), 'utf8');
   written.push(fileName);
 });
 

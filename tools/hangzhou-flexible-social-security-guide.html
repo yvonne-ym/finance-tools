@@ -46,6 +46,13 @@
     .city-faq h3 { margin: 16px 0 6px; font-size: 15px; color: var(--color-text); }
     .city-faq h3:first-child { margin-top: 0; }
     .city-faq p { margin: 0; font-size: 13.5px; line-height: 1.9; color: var(--color-text-sub); }
+    .city-link-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
+    .city-chip { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--border-color, #e5e7eb); border-radius: 999px; color: var(--color-primary, #2563eb); font-size: 13px; text-decoration: none; background: var(--color-card-bg, #fff); }
+    .city-chip:hover { border-color: var(--color-primary, #2563eb); }
+    .city-data-details { margin-top: 14px; border-top: 1px solid var(--border-color, #e5e7eb); padding-top: 12px; }
+    .city-data-details summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: var(--color-text); }
+    .city-data-details p { margin: 10px 0 0; font-size: 12.5px; line-height: 1.85; color: var(--color-text-sub); }
+    .city-data-details a { color: var(--color-primary); text-decoration: underline; word-break: break-all; }
     @media (max-width: 768px) {
       .city-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .city-metric .value { font-size: 19px; }
@@ -110,12 +117,12 @@
         </div>
 
         <p class="city-small-note">
-          静态示例假设：养老保险按下限基数、费率 20% 计算；若医保申报基数也取下限 4986 元，按 9.50% 计算，医保月缴约 473.67 元。
-          全年参考约 <strong>17976.84 元</strong>。若医保按个人实际申报工资计算、存在附加费用，或选择更高养老档次，金额会变化。
+          静态示例假设：养老保险按下限基数、费率 20% 计算；医保按公布的固定基数 4986 元、费率 9.50% 计算，医保月缴约 473.67 元。
+          按当前标准连续 12 个月不变的年化参考约 <strong>17976.84 元</strong>，并非费款所属期不完整时的自然年实际合计。若医保按个人实际申报工资计算、存在其他附加费用，或选择更高养老档次，金额会变化。
         </p>
 
         <div class="city-cta-row">
-          <a class="city-btn city-btn-primary" href="flexible-social-security-calculator.html?city=%E6%9D%AD%E5%B7%9E&amp;pension=100&amp;medical=current">打开杭州计算器核对</a>
+          <a class="city-btn city-btn-primary" href="flexible-social-security-calculator.html?city=%E6%9D%AD%E5%B7%9E&amp;pension=100&amp;medical=current">按100%目标档打开计算器</a>
           <a class="city-btn city-btn-secondary" href="flexible-social-security-comparison.html">查看25城对照表</a>
         </div>
       </section>
@@ -145,23 +152,27 @@
             </tbody>
           </table>
         </div>
-        <p class="city-small-note">医保备注：杭州市医保局、税务局公布：灵活就业人员医保（含生育）基数4986元/月，按9.5%缴纳，月缴473.67元；2027年1月1日起调整为5122元、486.59元。</p>
       </section>
 
       <section class="panel">
         <h2 class="panel-title">本地执行口径与历史期间提示</h2>
         <ul class="city-source-list">
-          <li>杭州养老基数按浙江省 2025 年度非私营和私营单位就业人员加权平均工资 8537 元/月确定，下限 5122 元、上限 25611 元，自 2026 年 1 月起执行。</li><li>杭州灵活就业医保当前基数为 4986 元、费率 9.5%（含生育），月缴 473.67 元；2027 年 1 月 1 日起调整为 5122 元、486.59 元，不能把新基数提前套用到 2026 年。</li><li>养老期间备注：浙江省五部门2026-10-08公布：2025年度浙江省非私营和私营单位就业人员加权平均工资102446元（8537元/月），社保缴费基数下限5122元、上限25611元；文件规定自2026-01-01起按上一年度加权工资确定下限，并要求计算相关待遇、调整基数上下限。该通知含省医保局，但杭州灵活就业人员职工医保具体缴费基数和执行期以杭州市医保局、税务局年度医保数据通告为准。</li><li>医保期间备注：杭州医保通告落款2025-12-23、公开日期2025-12-23，明确2026年数据自2026-01-01执行：99722元（2023年浙江省非私营和私营单位就业人员加权平均工资）×60%÷12=4986元，4986×9.5%=473.67元，含生育保险。浙人社发〔2026〕52号公布新工资基数后，杭州市医保局、税务局2026-12-16落款的2027年度通告明确5122元、486.59元自2027-01-01执行；未检索到杭州本级将该医保基数提前至2026年10月费款期执行的通知，因此不按台州、湖州口径推断杭州2026年10月已切换。</li>
+          <li>杭州养老基数按浙江省 2025 年度非私营和私营单位就业人员加权平均工资 8537 元/月确定，下限 5122 元、上限 25611 元，自 2026 年 1 月起执行。</li><li>杭州灵活就业医保当前基数为 4986 元、费率 9.5%（含生育），月缴 473.67 元；2027 年 1 月 1 日起调整为 5122 元、486.59 元，不能把新基数提前套用到 2026 年。</li>
           <li>参保登记条件、户籍或居住证要求、缴费渠道、是否允许养老/医保分别缴纳，以杭州社保、医保和税务经办机构最新规则为准。</li>
         </ul>
+
+        <details class="city-data-details">
+          <summary>展开完整政策备注、执行期间与来源限制</summary>
+          <p><strong>养老期间备注：</strong>浙江省五部门2026-10-08公布：2025年度浙江省非私营和私营单位就业人员加权平均工资102446元（8537元/月），社保缴费基数下限5122元、上限25611元；文件规定自2026-01-01起按上一年度加权工资确定下限，并要求计算相关待遇、调整基数上下限。该通知含省医保局，但杭州灵活就业人员职工医保具体缴费基数和执行期以杭州市医保局、税务局年度医保数据通告为准。</p><p><strong>医保参数备注：</strong>杭州市医保局、税务局公布：灵活就业人员医保（含生育）基数4986元/月，按9.5%缴纳，月缴473.67元；2027年1月1日起调整为5122元、486.59元。</p><p><strong>医保期间备注：</strong>杭州医保通告落款2025-12-23、公开日期2025-12-23，明确2026年数据自2026-01-01执行：99722元（2023年浙江省非私营和私营单位就业人员加权平均工资）×60%÷12=4986元，4986×9.5%=473.67元，含生育保险。浙人社发〔2026〕52号公布新工资基数后，杭州市医保局、税务局2026-12-16落款的2027年度通告明确5122元、486.59元自2027-01-01执行；未检索到杭州本级将该医保基数提前至2026年10月费款期执行的通知，因此不按台州、湖州口径推断杭州2026年10月已切换。</p>
+        </details>
       </section>
 
       <section class="panel">
         <h2 class="panel-title">计算过程示例</h2>
         <p><strong>第一步：养老月缴。</strong>按下限基数 5122 元 × 20%，约为 1024.40 元/月。</p>
-        <p><strong>第二步：医保费用。</strong>若医保申报基数也取下限 4986 元，按 9.50% 计算，医保月缴约 473.67 元。</p>
-        <p><strong>第三步：合计与全年。</strong>两项合计约 1498.07 元/月；若连续按同一标准缴纳 12 个月，约为 17976.84 元。基数调整、附加费用、补缴或实际申报工资变化时，应重新计算。</p>
-        <p><a class="city-text-link" href="flexible-social-security-calculator.html?city=%E6%9D%AD%E5%B7%9E&amp;pension=100&amp;medical=current">进入计算器选择 60%、100% 或自定义基数 →</a></p>
+        <p><strong>第二步：医保费用。</strong>医保按公布的固定基数 4986 元、费率 9.50% 计算，医保月缴约 473.67 元。</p>
+        <p><strong>第三步：合计与连续 12 个月参考。</strong>两项合计约 1498.07 元/月；若当前标准连续 12 个月不变，年化参考约为 17976.84 元，并非费款所属期不完整时的自然年实际合计。基数调整、附加费用、补缴或实际申报工资变化时，应重新计算。</p>
+        <p><a class="city-text-link" href="flexible-social-security-calculator.html?city=%E6%9D%AD%E5%B7%9E&amp;pension=100&amp;medical=current">进入计算器（默认按 100% 目标档打开，进入后可切换档次或输入基数）→</a></p>
       </section>
 
       <section class="panel">
@@ -182,7 +193,7 @@
 
       <section class="panel city-faq">
         <h2 class="panel-title">杭州灵活就业社保常见问题</h2>
-        <h3>杭州灵活就业社保按较低基数每月交多少？</h3><p>按当前已核验期间做静态下限测算：养老基数下限为 5122 元，按 20% 计算，养老月缴约 1024.40 元；若医保申报基数也取下限 4986 元，按 9.50% 计算，医保月缴约 473.67 元。两项合计约 1498.07 元/月、17976.84 元/年。该结果未包含可能另收的大病补助、长期护理保险等费用，也不代表实际扣款金额。</p><h3>杭州灵活就业养老和医保基数为什么不一样？</h3><p>杭州养老和医保的缴费基数、费率及调整月份由不同规则规定。养老保险按基数上下限和 20% 费率计算；医保按个人申报工资等口径确定基数，并适用 9.50% 费率计算。因此养老选择 60% 档并不必然意味着医保也按同一基数缴费。</p><h3>杭州社保基数年中调整后，上半年按什么标准？</h3><p>本页养老参数对应“2026年度（当前执行口径）”。浙江省五部门2026-10-08公布：2025年度浙江省非私营和私营单位就业人员加权平均工资102446元（8537元/月），社保缴费基数下限5122元、上限25611元；文件规定自2026-01-01起按上一年度加权工资确定下限，并要求计算相关待遇、调整基数上下限。该通知含省医保局，但杭州灵活就业人员职工医保具体缴费基数和执行期以杭州市医保局、税务局年度医保数据通告为准。医保口径：杭州医保通告落款2025-12-23、公开日期2025-12-23，明确2026年数据自2026-01-01执行：99722元（2023年浙江省非私营和私营单位就业人员加权平均工资）×60%÷12=4986元，4986×9.5%=473.67元，含生育保险。浙人社发〔2026〕52号公布新工资基数后，杭州市医保局、税务局2026-12-16落款的2027年度通告明确5122元、486.59元自2027-01-01执行；未检索到杭州本级将该医保基数提前至2026年10月费款期执行的通知，因此不按台州、湖州口径推断杭州2026年10月已切换。若页面提示历史期间尚未结构化或医保起始月待核，不应把当前金额回溯到未核实月份；实际费款所属期以官方公告和缴费系统为准。</p><h3>杭州社保基数是否等于经济补偿或离职补偿个税使用的平均工资？</h3><p>不是。社保缴费基数用于计算养老、医保等社会保险费；经济补偿封顶、离职补偿金个税免税分别采用人社部门工资口径、统计工资或税务机关公布标准。本页参考工资序列为“城镇非私营单位在岗职工平均工资”，年工资 173817 元；月工资 14484.75 元。这些工资数据可用于理解补偿或个税口径，但不能直接替代社保缴费基数。</p><h3>杭州灵活就业社保计算器结果为什么和实际扣款不同？</h3><p>计算器结果是按所选城市、险种、档次或申报基数和当前数据层参数计算的参考值。实际扣款还可能受参保地政策、申报工资、险种组合、大病医疗互助、长期护理保险、生育保险、补缴、减免、费款所属期和系统取整影响。若与税务或医保经办机构的缴费通知不一致，以经办机构正式记录和实际扣款为准。</p>
+        <h3>杭州灵活就业社保按较低基数每月交多少？</h3><p>按当前已核验期间做静态下限测算：养老基数下限为 5122 元，按 20% 计算，养老月缴约 1024.40 元；医保按公布的固定基数 4986 元、费率 9.50% 计算，医保月缴约 473.67 元。两项合计约 1498.07 元/月；若当前标准连续 12 个月不变，年化参考约 17976.84 元（并非费款所属期不完整时的自然年实际合计）。除本示例已列明的固定附加费用外，未包含其他可能另收的大病补助、长期护理保险等费用，也不代表实际扣款金额。</p><h3>杭州灵活就业养老和医保基数为什么不一样？</h3><p>杭州养老和医保的缴费基数、费率及调整月份由不同规则规定。养老保险按基数上下限和 20% 费率计算；医保按公布的固定缴费基数和费率计算，也不必然随养老档次同步变化。因此养老选择较低档次并不必然意味着医保也按同一基数缴费，两项险种的执行月份和附加费用应分别核对。</p><h3>杭州社保基数年中调整后，上半年按什么标准？</h3><p>本页养老参数对应“2026年度（当前执行口径）”。杭州养老基数按浙江省 2025 年度非私营和私营单位就业人员加权平均工资 8537 元/月确定，下限 5122 元、上限 25611 元，自 2026 年 1 月起执行。杭州灵活就业医保当前基数为 4986 元、费率 9.5%（含生育），月缴 473.67 元；2027 年 1 月 1 日起调整为 5122 元、486.59 元，不能把新基数提前套用到 2026 年。若页面提示历史期间尚未结构化或医保起始月待核，不应把当前金额回溯到未核实月份；实际费款所属期以官方公告和缴费系统为准。</p><h3>杭州社保基数是否等于经济补偿或离职补偿个税使用的平均工资？</h3><p>不是。社保缴费基数用于计算养老、医保等社会保险费；经济补偿封顶、离职补偿金个税免税分别采用人社部门工资口径、统计工资或税务机关公布标准。本页参考工资序列为“城镇非私营单位在岗职工平均工资”，年工资 173817 元；月工资 14484.75 元。这些工资数据可用于理解补偿或个税口径，但不能直接替代社保缴费基数。</p><h3>杭州灵活就业社保计算器结果为什么和实际扣款不同？</h3><p>计算器结果是按所选城市、险种、档次或申报基数和当前数据层参数计算的参考值。实际扣款还可能受参保地政策、申报工资、险种组合、大病医疗互助、长期护理保险、生育保险、补缴、减免、费款所属期和系统取整影响。若与税务或医保经办机构的缴费通知不一致，以经办机构正式记录和实际扣款为准。</p>
       </section>
 
       <section class="panel related-tax">
@@ -209,7 +220,7 @@
 
       <section class="panel related-tax">
         <h2 class="panel-title">其他城市指南</h2>
-        <div class="related-grid"><a class="related-card" href="beijing-flexible-social-security-guide.html"><h3>北京灵活就业指南</h3><p>养老基数、医保固定额、历史期间与官方来源</p></a><a class="related-card" href="shanghai-flexible-social-security-guide.html"><h3>上海灵活就业指南</h3><p>养老医保基数比例、全口径工资与补偿口径区分</p></a><a class="related-card" href="guangzhou-flexible-social-security-guide.html"><h3>广州灵活就业指南</h3><p>广东省养老区间、广州医保申报基数与计算示例</p></a><a class="related-card" href="shenzhen-flexible-social-security-guide.html"><h3>深圳灵活就业指南</h3><p>养老医保参数、个税免税口径与官方来源</p></a><a class="related-card" href="chengdu-flexible-social-security-guide.html"><h3>成都灵活就业指南</h3><p>养老档次选择、医保固定额三种口径与来源</p></a><a class="related-card" href="chongqing-flexible-social-security-guide.html"><h3>重庆灵活就业指南</h3><p>养老基数、医保一档/二档固定额与长护险</p></a><a class="related-card" href="wuhan-flexible-social-security-guide.html"><h3>武汉灵活就业指南</h3><p>2026 社保年度基数、医保 4.8%＋大额与补差提示</p></a><a class="related-card" href="xian-flexible-social-security-guide.html"><h3>西安灵活就业指南</h3><p>养老基数、医保固定额与阶段性减征费率</p></a><a class="related-card" href="suzhou-flexible-social-security-guide.html"><h3>苏州灵活就业指南</h3><p>12 个固定基数档、医保固定 407 元与来源</p></a><a class="related-card" href="nanjing-flexible-social-security-guide.html"><h3>南京灵活就业指南</h3><p>养老基数、医保 8%＋大病救助 10 元测算</p></a><a class="related-card" href="qingdao-flexible-social-security-guide.html"><h3>青岛灵活就业指南</h3><p>养老与医保同区间基数、医保 9% 测算</p></a><a class="related-card" href="changsha-flexible-social-security-guide.html"><h3>长沙灵活就业指南</h3><p>区间自选整数基数、医保 372.22 元执行期间</p></a><a class="related-card" href="zhengzhou-flexible-social-security-guide.html"><h3>郑州灵活就业指南</h3><p>省基数 6520 元、医保 80% 核定与补缴提示</p></a><a class="related-card" href="dongguan-flexible-social-security-guide.html"><h3>东莞灵活就业指南</h3><p>广东养老区间、医保申报工资与统账 7.5%</p></a><a class="related-card" href="tianjin-flexible-social-security-guide.html"><h3>天津灵活就业指南</h3><p>养老 9 月新基数、医保 8.5% 不同步调整</p></a><a class="related-card" href="dalian-flexible-social-security-guide.html"><h3>大连灵活就业指南</h3><p>养老基数、医保固定 499.59 元与来源补充说明</p></a><a class="related-card" href="shenyang-flexible-social-security-guide.html"><h3>沈阳灵活就业指南</h3><p>养老基数、医保 484.56 元与 2027 年调整</p></a><a class="related-card" href="wuxi-flexible-social-security-guide.html"><h3>无锡灵活就业指南</h3><p>12 个固定基数档、医保 8% 推导口径</p></a><a class="related-card" href="foshan-flexible-social-security-guide.html"><h3>佛山灵活就业指南</h3><p>广东养老区间、医保统账 6.5% 与基数区间</p></a><a class="related-card" href="hefei-flexible-social-security-guide.html"><h3>合肥灵活就业指南</h3><p>养老基数、医保 6.4% 自 7 月执行</p></a><a class="related-card" href="jinan-flexible-social-security-guide.html"><h3>济南灵活就业指南</h3><p>养老基数、医保个人账户与非账户两档</p></a><a class="related-card" href="fuzhou-flexible-social-security-guide.html"><h3>福州灵活就业指南</h3><p>养老 1 月、医保 7 月分别执行的基数</p></a><a class="related-card" href="nanchang-flexible-social-security-guide.html"><h3>南昌灵活就业指南</h3><p>养老省标准、医保专用全口径与按年缴纳</p></a><a class="related-card" href="ningbo-flexible-social-security-guide.html"><h3>宁波灵活就业指南</h3><p>省加权工资口径、医保 10.5% 与长护险</p></a></div>
+        <div class="city-link-cloud"><a class="city-chip" href="beijing-flexible-social-security-guide.html">北京</a><a class="city-chip" href="shanghai-flexible-social-security-guide.html">上海</a><a class="city-chip" href="guangzhou-flexible-social-security-guide.html">广州</a><a class="city-chip" href="shenzhen-flexible-social-security-guide.html">深圳</a><a class="city-chip" href="chengdu-flexible-social-security-guide.html">成都</a><a class="city-chip" href="chongqing-flexible-social-security-guide.html">重庆</a><a class="city-chip" href="wuhan-flexible-social-security-guide.html">武汉</a><a class="city-chip" href="xian-flexible-social-security-guide.html">西安</a><a class="city-chip" href="suzhou-flexible-social-security-guide.html">苏州</a><a class="city-chip" href="nanjing-flexible-social-security-guide.html">南京</a><a class="city-chip" href="qingdao-flexible-social-security-guide.html">青岛</a><a class="city-chip" href="changsha-flexible-social-security-guide.html">长沙</a><a class="city-chip" href="zhengzhou-flexible-social-security-guide.html">郑州</a><a class="city-chip" href="dongguan-flexible-social-security-guide.html">东莞</a><a class="city-chip" href="tianjin-flexible-social-security-guide.html">天津</a><a class="city-chip" href="dalian-flexible-social-security-guide.html">大连</a><a class="city-chip" href="shenyang-flexible-social-security-guide.html">沈阳</a><a class="city-chip" href="wuxi-flexible-social-security-guide.html">无锡</a><a class="city-chip" href="foshan-flexible-social-security-guide.html">佛山</a><a class="city-chip" href="hefei-flexible-social-security-guide.html">合肥</a><a class="city-chip" href="jinan-flexible-social-security-guide.html">济南</a><a class="city-chip" href="fuzhou-flexible-social-security-guide.html">福州</a><a class="city-chip" href="nanchang-flexible-social-security-guide.html">南昌</a><a class="city-chip" href="ningbo-flexible-social-security-guide.html">宁波</a></div>
       </section>
     </div>
   </main>
@@ -266,7 +277,7 @@
           "name": "杭州灵活就业社保按较低基数每月交多少？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "按当前已核验期间做静态下限测算：养老基数下限为 5122 元，按 20% 计算，养老月缴约 1024.40 元；若医保申报基数也取下限 4986 元，按 9.50% 计算，医保月缴约 473.67 元。两项合计约 1498.07 元/月、17976.84 元/年。该结果未包含可能另收的大病补助、长期护理保险等费用，也不代表实际扣款金额。"
+            "text": "按当前已核验期间做静态下限测算：养老基数下限为 5122 元，按 20% 计算，养老月缴约 1024.40 元；医保按公布的固定基数 4986 元、费率 9.50% 计算，医保月缴约 473.67 元。两项合计约 1498.07 元/月；若当前标准连续 12 个月不变，年化参考约 17976.84 元（并非费款所属期不完整时的自然年实际合计）。除本示例已列明的固定附加费用外，未包含其他可能另收的大病补助、长期护理保险等费用，也不代表实际扣款金额。"
           }
         },
         {
@@ -274,7 +285,7 @@
           "name": "杭州灵活就业养老和医保基数为什么不一样？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "杭州养老和医保的缴费基数、费率及调整月份由不同规则规定。养老保险按基数上下限和 20% 费率计算；医保按个人申报工资等口径确定基数，并适用 9.50% 费率计算。因此养老选择 60% 档并不必然意味着医保也按同一基数缴费。"
+            "text": "杭州养老和医保的缴费基数、费率及调整月份由不同规则规定。养老保险按基数上下限和 20% 费率计算；医保按公布的固定缴费基数和费率计算，也不必然随养老档次同步变化。因此养老选择较低档次并不必然意味着医保也按同一基数缴费，两项险种的执行月份和附加费用应分别核对。"
           }
         },
         {
@@ -282,7 +293,7 @@
           "name": "杭州社保基数年中调整后，上半年按什么标准？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "本页养老参数对应“2026年度（当前执行口径）”。浙江省五部门2026-10-08公布：2025年度浙江省非私营和私营单位就业人员加权平均工资102446元（8537元/月），社保缴费基数下限5122元、上限25611元；文件规定自2026-01-01起按上一年度加权工资确定下限，并要求计算相关待遇、调整基数上下限。该通知含省医保局，但杭州灵活就业人员职工医保具体缴费基数和执行期以杭州市医保局、税务局年度医保数据通告为准。医保口径：杭州医保通告落款2025-12-23、公开日期2025-12-23，明确2026年数据自2026-01-01执行：99722元（2023年浙江省非私营和私营单位就业人员加权平均工资）×60%÷12=4986元，4986×9.5%=473.67元，含生育保险。浙人社发〔2026〕52号公布新工资基数后，杭州市医保局、税务局2026-12-16落款的2027年度通告明确5122元、486.59元自2027-01-01执行；未检索到杭州本级将该医保基数提前至2026年10月费款期执行的通知，因此不按台州、湖州口径推断杭州2026年10月已切换。若页面提示历史期间尚未结构化或医保起始月待核，不应把当前金额回溯到未核实月份；实际费款所属期以官方公告和缴费系统为准。"
+            "text": "本页养老参数对应“2026年度（当前执行口径）”。杭州养老基数按浙江省 2025 年度非私营和私营单位就业人员加权平均工资 8537 元/月确定，下限 5122 元、上限 25611 元，自 2026 年 1 月起执行。杭州灵活就业医保当前基数为 4986 元、费率 9.5%（含生育），月缴 473.67 元；2027 年 1 月 1 日起调整为 5122 元、486.59 元，不能把新基数提前套用到 2026 年。若页面提示历史期间尚未结构化或医保起始月待核，不应把当前金额回溯到未核实月份；实际费款所属期以官方公告和缴费系统为准。"
           }
         },
         {
