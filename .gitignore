@@ -5,6 +5,7 @@
 .trae-html-share-packages/
 .screenshots/
 *.trae-html-share.zip
+.trae/
 
 # 编辑器本地配置与调试缓存
 .vscode/
