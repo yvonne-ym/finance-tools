@@ -1190,10 +1190,40 @@ assert(/<script type="application\/ld\+json">[\s\S]*"@type": "FAQPage"[\s\S]*<\/
 
 const sitemapPath = path.join(__dirname, '../sitemap.xml');
 const sitemap = fs.readFileSync(sitemapPath, 'utf8');
-assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-comparison\.html<\/loc>\s*<lastmod>2026-12-28<\/lastmod>\s*<changefreq>monthly<\/changefreq>\s*<priority>0\.7<\/priority>/.test(sitemap),
+assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-comparison\.html<\/loc>\s*<lastmod>2027-01-02<\/lastmod>\s*<changefreq>monthly<\/changefreq>\s*<priority>0\.7<\/priority>/.test(sitemap),
   'sitemap 缺少对照表条目或其 lastmod/changefreq/priority 不符合要求');
 assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-calculator\.html<\/loc>\s*<lastmod>2026-12-28<\/lastmod>/.test(sitemap),
   'sitemap 中灵活就业计算器条目的 lastmod 应更新为 2026-12-28');
+
+const citySeoGuides = [
+  { name: '北京', slug: 'beijing' },
+  { name: '上海', slug: 'shanghai' },
+  { name: '广州', slug: 'guangzhou' },
+  { name: '深圳', slug: 'shenzhen' }
+];
+citySeoGuides.forEach(function (city) {
+  const fileName = city.slug + '-flexible-social-security-guide.html';
+  const guidePath = path.join(__dirname, '../tools', fileName);
+  assert(fs.existsSync(guidePath), '缺少城市 SEO 指南页：' + fileName);
+
+  const guideHtml = fs.existsSync(guidePath) ? fs.readFileSync(guidePath, 'utf8') : '';
+  assert(guideHtml.includes('<title>') && guideHtml.includes(city.name + '灵活就业社保'),
+    fileName + ' 缺少城市标题');
+  assert(guideHtml.includes('<link rel="canonical" href="https://crfmc.com.cn/tools/' + fileName + '">'),
+    fileName + ' 缺少正确 canonical');
+  assert(/<script type="application\/ld\+json">[\s\S]*"@type": "FAQPage"[\s\S]*<\/script>/.test(guideHtml),
+    fileName + ' 缺少 FAQPage JSON-LD');
+  assert(!guideHtml.includes('undefined') && !guideHtml.includes('NaN') && !guideHtml.includes('[object Object]'),
+    fileName + ' 包含未渲染的数据占位文本');
+  assert(comparisonHtml.includes('href="' + fileName + '"'),
+    '对照表缺少 ' + city.name + ' SEO 指南内链');
+
+  const sitemapPattern = new RegExp(
+    '<loc>https://crfmc\\.com\\.cn/tools/' + fileName.replace(/\./g, '\\.') + '</loc>\\s*'
+    + '<lastmod>2027-01-02</lastmod>\\s*<changefreq>monthly</changefreq>\\s*<priority>0\\.7</priority>'
+  );
+  assert(sitemapPattern.test(sitemap), 'sitemap 缺少 ' + fileName + ' 或 lastmod/priority 不符合要求');
+});
 
 const indexHtmlPath = path.join(__dirname, '../index.html');
 const indexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
