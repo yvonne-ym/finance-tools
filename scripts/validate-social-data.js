@@ -1195,12 +1195,9 @@ assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-compariso
 assert(/<loc>https:\/\/crfmc\.com\.cn\/tools\/flexible-social-security-calculator\.html<\/loc>\s*<lastmod>2026-12-28<\/lastmod>/.test(sitemap),
   'sitemap 中灵活就业计算器条目的 lastmod 应更新为 2026-12-28');
 
-const citySeoGuides = [
-  { name: '北京', slug: 'beijing' },
-  { name: '上海', slug: 'shanghai' },
-  { name: '广州', slug: 'guangzhou' },
-  { name: '深圳', slug: 'shenzhen' }
-];
+const citySeoGuides = active.map(function (record) {
+  return { name: record.name, slug: record.id };
+});
 citySeoGuides.forEach(function (city) {
   const fileName = city.slug + '-flexible-social-security-guide.html';
   const guidePath = path.join(__dirname, '../tools', fileName);

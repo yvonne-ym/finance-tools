@@ -1,11 +1,12 @@
 /*
- * 生成北京、上海、广州、深圳四个一线城市的灵活就业社保 SEO 指南页。
+ * 生成 25 个城市的灵活就业社保 SEO 指南页（当前数据层覆盖的全部城市）。
  *
  * 数据来源：
  *   js/data/social-standards.js
  *   js/data/social-standards-store.js
  *
  * 运行：node scripts/generate-city-seo-pages.js
+ * 同时刷新 tools/flexible-social-security-comparison.html 中的城市指南内链区块。
  *
  * 设计原则：
  * 1. 核心基数、费率、来源 URL、执行期间均来自数据层，不在本脚本中手写政策数字；
@@ -37,6 +38,7 @@ const CITY_CONFIG = [
   {
     id: 'beijing',
     slug: 'beijing',
+    card: '养老基数、医保固定额、历史期间与官方来源',
     lead: '面向在北京以灵活就业身份参加职工养老、医疗保险的自由职业者、个体工商户和换工作空档期人员，核对当前基数、医保固定额、历史期间和官方来源。',
     focus: [
       '北京当前养老期间自 2026 年 7 月起执行；2026 年 1—6 月仍沿用旧标准，不能用新下限倒推上半年缴费。',
@@ -46,6 +48,7 @@ const CITY_CONFIG = [
   {
     id: 'shanghai',
     slug: 'shanghai',
+    card: '养老医保基数比例、全口径工资与补偿口径区分',
     lead: '面向在上海以灵活就业身份缴纳职工养老、医疗保险的人员，区分养老基数、医保比例、全口径平均工资以及经济补偿和个税口径。',
     focus: [
       '上海医保采用基数乘以比例的计算方式，养老与医保的执行期间需要分别核对。',
@@ -55,6 +58,7 @@ const CITY_CONFIG = [
   {
     id: 'guangzhou',
     slug: 'guangzhou',
+    card: '广东省养老区间、广州医保申报基数与计算示例',
     lead: '面向在广州以灵活就业身份参保的人员，核对广东省养老基数区间、广州医保申报基数与比例，以及缴费测算中的常见口径差异。',
     focus: [
       '广州养老保险使用广东省统一公布的基数区间；广州医保以个人申报工资收入为缴费基数，长期护理保险等按当地规定执行。',
@@ -64,10 +68,221 @@ const CITY_CONFIG = [
   {
     id: 'shenzhen',
     slug: 'shenzhen',
+    card: '养老医保参数、个税免税口径与官方来源',
     lead: '面向在深圳以灵活就业身份缴纳职工养老、医疗保险的人员，核对养老和医保参数，并区分社保缴费、离职补偿个税免税等不同工资口径。',
     focus: [
       '深圳养老保险使用广东省统一公布的基数区间；医保按深圳本地基数和比例计算。',
       '深圳税务公布的一次性补偿收入个税免税标准属于个税口径，不是社保缴费基数，也不是每月灵活就业缴费金额。'
+    ]
+  },
+  {
+    id: 'hangzhou',
+    slug: 'hangzhou',
+    card: '省加权工资口径、医保 2027 年切换提示与来源',
+    lead: '面向在杭州以灵活就业身份缴纳职工养老、医疗保险的人员，核对浙江省加权平均工资口径、养老基数区间，以及医保当前标准与 2027 年调整。',
+    focus: [
+      '杭州养老基数按浙江省 2025 年度非私营和私营单位就业人员加权平均工资 8537 元/月确定，下限 5122 元、上限 25611 元，自 2026 年 1 月起执行。',
+      '杭州灵活就业医保当前基数为 4986 元、费率 9.5%（含生育），月缴 473.67 元；2027 年 1 月 1 日起调整为 5122 元、486.59 元，不能把新基数提前套用到 2026 年。'
+    ]
+  },
+  {
+    id: 'chengdu',
+    slug: 'chengdu',
+    card: '养老档次选择、医保固定额三种口径与来源',
+    lead: '面向在成都以灵活就业身份参保的人员，核对养老基数与可选档次，以及统账结合、含生育、单建统筹三种医保固定额口径。',
+    focus: [
+      '成都医保当前按统账结合（不含生育）固定 595.18 元/月展示，含生育为 645.30 元/月、单建统筹为 313.24 元/月；该金额自 2026 年 10 月起执行。',
+      '成都养老基数 4699–23493 元/月，档次为 60%、80%、100%、150%、200%、250%、300%，医保固定额不随养老档次变化。'
+    ]
+  },
+  {
+    id: 'chongqing',
+    slug: 'chongqing',
+    card: '养老基数、医保一档/二档固定额与长护险',
+    lead: '面向在重庆以灵活就业身份缴纳职工养老、医疗保险的人员，核对养老基数区间、医保一档与二档固定额，以及长期护理保险等另收项目。',
+    focus: [
+      '重庆医保当前按二档 569.25 元/月展示，一档为 258.75 元/月，长期护理保险另计；医保起始月份待核，不能据此推算全年同一标准。',
+      '重庆养老基数 4553–22765 元/月；医保为固定额模式，不随养老所选缴费档次同步变化。'
+    ]
+  },
+  {
+    id: 'wuhan',
+    slug: 'wuhan',
+    card: '2026 社保年度基数、医保 4.8%＋大额与补差提示',
+    lead: '面向在武汉以灵活就业身份参保的人员，核对 2026 社保年度基数标准、养老基数区间、医保 4.8% 费率与大额医疗保险费，以及基数调整后的补差安排。',
+    focus: [
+      '湖北 2026 社保年度缴费基数月标准为 7587 元，个人基数下限 4552 元、上限 22761 元；基数调整后的补差金额、费款所属期和扣款时间以税务、人社经办指引及征收系统为准。',
+      '武汉医保按 7587 元 × 4.8% + 7 元大额医疗保险费 = 371.18 元/月，新基数启用后由系统自动核定，无需个人选档。'
+    ]
+  },
+  {
+    id: 'xian',
+    slug: 'xian',
+    card: '养老基数、医保固定额与阶段性减征费率',
+    lead: '面向在西安以灵活就业身份缴纳职工养老、医疗保险的人员，核对养老基数、医保固定月缴额及其中的大额医疗补助和阶段性减征费率。',
+    focus: [
+      '西安医保按固定 407.20 元/月展示，其中含每月 8 元大额医疗补助；8% 为 2026 年阶段性减征费率，政策到期后可能恢复。',
+      '西安养老基数 4737–23685 元/月；医保固定额不随养老档次变化，医保起始月份待核。'
+    ]
+  },
+  {
+    id: 'suzhou',
+    slug: 'suzhou',
+    card: '12 个固定基数档、医保固定 407 元与来源',
+    lead: '面向在苏州以灵活就业身份参保的人员，核对官方 12 个固定养老基数档、医保固定月缴额构成，以及固定档次与百分比档的差异。',
+    focus: [
+      '苏州养老采用官方 12 个固定基数档（5025—25127 元），百分比档与固定档不完全对应，精确测算需在计算器中切换自定义基数并输入官方档次金额。',
+      '苏州医保固定 407 元/月，由 5025 × 8% 与 5 元大额医疗费用社会共济基金构成，与养老所选档次不联动。'
+    ]
+  },
+  {
+    id: 'nanjing',
+    slug: 'nanjing',
+    card: '养老基数、医保 8%＋大病救助 10 元测算',
+    lead: '面向在南京以灵活就业身份缴纳职工养老、医疗保险的人员，核对养老基数区间，以及医保基数乘费率并另加大病医疗救助费的计算方式。',
+    focus: [
+      '南京医保按缴费基数 × 8% 计算，并另计大病医疗救助费 10 元/月，两项均已计入本页测算。',
+      '南京养老基数 5025–25127 元/月；医保实际金额随申报基数变化，不能只按养老下限估算。'
+    ]
+  },
+  {
+    id: 'qingdao',
+    slug: 'qingdao',
+    card: '养老与医保同区间基数、医保 9% 测算',
+    lead: '面向在青岛以灵活就业身份参保的人员，核对养老基数区间、医保基数与 9% 费率，以及医保起始月待核带来的测算边界。',
+    focus: [
+      '青岛养老基数 4573–22863 元/月，医保当前按同一基数区间、9% 费率展示。',
+      '青岛医保起始月份待核，当前金额为核验时点快照，不宜直接回溯到未核实月份或据此推算全年。'
+    ]
+  },
+  {
+    id: 'changsha',
+    slug: 'changsha',
+    card: '区间自选整数基数、医保 372.22 元执行期间',
+    lead: '面向在长沙以灵活就业身份参保的人员，核对区间内自选整数基数的规则、医保 372.22 元/月的执行期间及其包含的生育和大病保险。',
+    focus: [
+      '长沙养老允许在 4106–20529 元区间内自选任一整数基数，不与固定百分比档一一对应，计算器需使用整数基数输入。',
+      '长沙医保 372.22 元/月自 2026 年 10 月 1 日起执行，含生育保险与每月 15 元大病保险费；2026 年 1—9 月不适用该金额。'
+    ]
+  },
+  {
+    id: 'zhengzhou',
+    slug: 'zhengzhou',
+    card: '省基数 6520 元、医保 80% 核定与补缴提示',
+    lead: '面向在郑州以灵活就业身份缴纳职工养老、医疗保险的人员，核对河南省 2026 社保年度基数基准、医保 80% 核定口径，以及基数调整后的补缴要求。',
+    focus: [
+      '河南自 2026 年 7 月 1 日起以 6520 元/月确定缴费基数上下限，下限 3912 元、上限 19560 元；因基数调整产生的差额应在 2026 年 12 月底前补缴，期间免收滞纳金。',
+      '郑州医保按上年度在岗职工月平均工资 80% 即 5216 元为基数，基本医保 9% 与生育保险 1% 合计 10%，月缴 521.6 元；职工大额医疗费用补充保险 130 元/年未计入月缴。'
+    ]
+  },
+  {
+    id: 'dongguan',
+    slug: 'dongguan',
+    card: '广东养老区间、医保申报工资与统账 7.5%',
+    lead: '面向在东莞以灵活就业身份参保的人员，核对广东省养老基数区间、医保按本人申报工资核定及 2026 年下半年统账结合费率。',
+    focus: [
+      '东莞养老使用广东省统一基数区间，2026 年 1—6 月下限为 5510 元、7 月起为 5521 元；上半年历史期间与当时上限待补录。',
+      '东莞医保按本人申报工资收入核定，2026 年 7—12 月统账结合（有个账）为 5% + 2% + 大额补助 0.5%，合计 7.5%，与养老基数不联动。'
+    ]
+  },
+  {
+    id: 'tianjin',
+    slug: 'tianjin',
+    card: '养老 9 月新基数、医保 8.5% 不同步调整',
+    lead: '面向在天津以灵活就业身份缴纳职工养老、医疗保险的人员，核对养老基数 9 月调整前后的差异，以及医保基数与 8.5% 费率的执行月份。',
+    focus: [
+      '天津 2026 年 1—8 月养老基数为 5124—25620 元，9—12 月为 5180—25902 元；本页展示的是 9 月起口径，上半年不能按新下限计算。',
+      '天津医保基数为 5180 元、费率 8.5%，8.5% 费率自 2026 年 3 月起执行，医保与养老的调整月份不同步。'
+    ]
+  },
+  {
+    id: 'dalian',
+    slug: 'dalian',
+    card: '养老基数、医保固定 499.59 元与来源补充说明',
+    lead: '面向在大连以灵活就业身份参保的人员，核对养老基数、医保固定月缴额构成，以及官方 2026 年直接通知仍在补充的说明。',
+    focus: [
+      '大连医保按固定 499.59 元/月展示：基数 8190 元，基本医疗 5.8% 为 475.02 元，大额医疗费用补助 0.3% 为 24.57 元，2026 年继续执行。',
+      '大连官方 2026 年直接通知链接仍在补充中，当前数值另经公开缴费资料交叉核对，实际以医保、税务征收结果为准。'
+    ]
+  },
+  {
+    id: 'shenyang',
+    slug: 'shenyang',
+    card: '养老基数、医保 484.56 元与 2027 年调整',
+    lead: '面向在沈阳以灵活就业身份缴纳职工养老、医疗保险的人员，核对养老基数、医保固定月缴额，以及 2027 年起的医保金额调整。',
+    focus: [
+      '沈阳医保 484.56 元/月为 2026 年口径，2027 年 1 月 1 日起调整为 514.08 元/月，跨年测算应按新期间重新计算。',
+      '沈阳养老基数 4533–22665 元/月；医保按固定额缴纳，不随养老所选档次变化，医保起始月份待核。'
+    ]
+  },
+  {
+    id: 'wuxi',
+    slug: 'wuxi',
+    card: '12 个固定基数档、医保 8% 推导口径',
+    lead: '面向在无锡以灵活就业身份参保的人员，核对养老与医保共用的 12 个固定基数档、医保 8% 费率的推导方式及未计入的大额补助。',
+    focus: [
+      '无锡养老与医保均采用 12 个固定基数档（5025—25127 元），百分比档与固定档不完全对应，精确测算需在计算器输入官方档次金额。',
+      '无锡医保 8% 按单位 7% + 个人 2% 之和降 1 个百分点执行；职工大额医疗费用补助 0.2% 未计入本页测算，实际以当地核定为准。'
+    ]
+  },
+  {
+    id: 'foshan',
+    slug: 'foshan',
+    card: '广东养老区间、医保统账 6.5% 与基数区间',
+    lead: '面向在佛山以灵活就业身份参保的人员，核对广东省养老基数区间、医保独立的基数区间与统账结合费率。',
+    focus: [
+      '佛山养老使用广东省统一基数区间，2026 年 7 月起下限 5521 元、上限 27603 元。',
+      '佛山医保基数区间为 4669–9660 元，统账结合口径 6.5%（4.5% + 2%），单建统筹为 4.5%；医保基数区间与养老不同，需分别核对。'
+    ]
+  },
+  {
+    id: 'hefei',
+    slug: 'hefei',
+    card: '养老基数、医保 6.4% 自 7 月执行',
+    lead: '面向在合肥以灵活就业身份缴纳职工养老、医疗保险的人员，核对养老基数区间，以及医保企业费率与执行月份的差异。',
+    focus: [
+      '合肥医保自 2026 年 7 月起按企业费率 6.4%、以基数下限 4354 元计算，月缴 278.66 元（官方示例四舍五入为 278.7 元）。',
+      '合肥养老基数 4354–21772 元/月，自 2026 年 1 月起执行；医保执行月份晚于养老，不能按养老起始月套用。'
+    ]
+  },
+  {
+    id: 'jinan',
+    slug: 'jinan',
+    card: '养老基数、医保个人账户与非账户两档',
+    lead: '面向在济南以灵活就业身份参保的人员，核对养老基数区间、医保建立个人账户与不建账户两种固定月缴口径。',
+    focus: [
+      '济南医保按建立个人账户口径 411.57 元/月展示，不建账户为 330.11 元/月，选择哪种口径以个人参保登记为准。',
+      '济南养老基数 4573–22863 元/月；医保起始月份待核，实际金额以济南医保、税务核定为准。'
+    ]
+  },
+  {
+    id: 'fuzhou',
+    slug: 'fuzhou',
+    card: '养老 1 月、医保 7 月分别执行的基数',
+    lead: '面向在福州以灵活就业身份缴纳职工养老、医疗保险的人员，核对养老与医保分别执行的基数及 10% 医保费率。',
+    focus: [
+      '福州养老自 2026 年 1 月起执行 4579—22893 元；医保基数 4579 元、费率 10%，自 2026 年 7 月 1 日起执行。',
+      '福州养老与医保执行月份不同，不能把医保新基数回溯到 2026 年上半年。'
+    ]
+  },
+  {
+    id: 'nanchang',
+    slug: 'nanchang',
+    card: '养老省标准、医保专用全口径与按年缴纳',
+    lead: '面向在南昌以灵活就业身份参保的人员，核对江西省养老基数标准、医保专用全口径工资与 8.8% 费率，以及基本医保按年缴纳的征收节奏。',
+    focus: [
+      '南昌养老基数下限 3990 元、上限 19947 元（2026 年省缴费基数标准 6649 元），灵活就业 60% 档月缴 798 元，低于 60% 档的已缴费人员需补齐差额。',
+      '南昌医保使用另一套全口径月平均工资 8238 元、费率 8.8%（含生育 0.8%），月度折算约 724.94 元；大病保险 0.5% 另计，且基本医保按年一次性缴纳，不能与养老基数混用。'
+    ]
+  },
+  {
+    id: 'ningbo',
+    slug: 'ningbo',
+    card: '省加权工资口径、医保 10.5% 与长护险',
+    lead: '面向在宁波以灵活就业身份缴纳职工养老、医疗保险的人员，核对浙江省养老基数区间、医保 60% 基数核定与 10.5% 费率。',
+    focus: [
+      '宁波养老基数 5122–25611 元/月，与浙江省 2025 年度加权平均工资口径一致。',
+      '宁波医保基数按省社平 60% 核定为 5122 元、费率 10.5%（含生育 0.5%），长期护理保险另按当地规定执行；医保起始月份待核。'
     ]
   }
 ];
@@ -113,7 +328,7 @@ function medicalPlain(record) {
   }
   const same = Number(record.medicalMin) === Number(record.medicalMax);
   const range = same
-    ? money(record.medicalMin) + ' 元'
+    ? money(record.medicalMin) + ' 元/月'
     : money(record.medicalMin) + '–' + money(record.medicalMax) + ' 元/月';
   let text = '医保基数' + range + '、比例 ' + money(record.medicalRate) + '%';
   if (Number(record.medicalExtraMonthly) > 0) {
@@ -136,7 +351,10 @@ function medicalHtml(record) {
     html += '，并按规定另加 <strong>' + money(record.medicalExtraMonthly) + '</strong> 元/月固定费用';
   }
   html += '。';
-  if (record.medicalNote) html += '<br><span class="city-note-inline">' + esc(record.medicalNote) + '。</span>';
+  if (record.medicalNote) {
+    const note = String(record.medicalNote).replace(/。+$/, '');
+    html += '<br><span class="city-note-inline">' + esc(note) + '。</span>';
+  }
   return html;
 }
 
@@ -288,17 +506,45 @@ function renderCompensationSection(record) {
   ].filter(Boolean).join('\n');
 }
 
+function cityCard(config) {
+  const record = byId[config.id];
+  return '<a class="related-card" href="' + config.slug + '-flexible-social-security-guide.html">'
+    + '<h3>' + esc(record.name) + '灵活就业指南</h3>'
+    + '<p>' + esc(config.card) + '</p>'
+    + '</a>';
+}
+
 function renderCitySwitch(currentId) {
   const links = CITY_CONFIG
     .filter(function (c) { return c.id !== currentId; })
-    .map(function (c) {
-      const r = byId[c.id];
-      return '<a class="related-card" href="' + c.slug + '-flexible-social-security-guide.html">'
-        + '<h3>' + esc(r.name) + '灵活就业指南</h3>'
-        + '<p>养老、医保参数与官方来源</p>'
-        + '</a>';
-    });
+    .map(cityCard);
   return '<div class="related-grid">' + links.join('') + '</div>';
+}
+
+const COMPARISON_PATH = path.join(toolsDir, 'flexible-social-security-comparison.html');
+const COMPARISON_CARDS_START = '<!-- CITY_GUIDE_CARDS_START -->';
+const COMPARISON_CARDS_END = '<!-- CITY_GUIDE_CARDS_END -->';
+const COMPARISON_INDENT = '          ';
+
+function updateComparisonGuideCards() {
+  const html = fs.readFileSync(COMPARISON_PATH, 'utf8');
+  const start = html.indexOf(COMPARISON_CARDS_START);
+  const end = html.indexOf(COMPARISON_CARDS_END);
+  if (start < 0 || end < 0 || end < start) {
+    throw new Error('对照表缺少城市指南内链标记：' + COMPARISON_CARDS_START + ' / ' + COMPARISON_CARDS_END);
+  }
+
+  const cards = CITY_CONFIG.map(function (config) {
+    return COMPARISON_INDENT + cityCard(config);
+  }).join('\n');
+
+  fs.writeFileSync(
+    COMPARISON_PATH,
+    html.slice(0, start + COMPARISON_CARDS_START.length)
+      + '\n' + cards + '\n' + COMPARISON_INDENT
+      + html.slice(end),
+    'utf8'
+  );
 }
 
 function renderPage(config) {
@@ -559,7 +805,7 @@ function renderPage(config) {
       </section>
 
       <section class="panel related-tax">
-        <h2 class="panel-title">其他一线城市指南</h2>
+        <h2 class="panel-title">其他城市指南</h2>
         ${renderCitySwitch(config.id)}
       </section>
     </div>
@@ -590,6 +836,15 @@ function renderPage(config) {
 `;
 }
 
+const configuredIds = new Set(CITY_CONFIG.map(function (c) { return c.id; }));
+const dataIds = details.map(function (item) { return item.id; });
+const missingConfig = dataIds.filter(function (id) { return !configuredIds.has(id); });
+const extraConfig = CITY_CONFIG.map(function (c) { return c.id; }).filter(function (id) { return !byId[id]; });
+if (missingConfig.length || extraConfig.length || CITY_CONFIG.length !== details.length) {
+  throw new Error('城市配置与数据层不一致：缺配置 ' + missingConfig.join('、')
+    + '；多余配置 ' + extraConfig.join('、'));
+}
+
 const written = [];
 CITY_CONFIG.forEach(function (config) {
   const fileName = config.slug + '-flexible-social-security-guide.html';
@@ -598,5 +853,8 @@ CITY_CONFIG.forEach(function (config) {
   written.push(fileName);
 });
 
+updateComparisonGuideCards();
+
 console.log('已生成城市 SEO 页面：');
 written.forEach(function (fileName) { console.log(' - tools/' + fileName); });
+console.log('已更新 tools/flexible-social-security-comparison.html 城市指南内链：' + CITY_CONFIG.length + ' 个');
